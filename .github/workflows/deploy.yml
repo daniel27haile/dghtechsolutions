@@ -1,7 +1,11 @@
 name: Deploy
 
+# Deploy only after the CI workflow has passed for a push to main, so a commit
+# that fails to build or test is never shipped.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
 
 # Only one deploy can run at a time; a new push cancels any in-progress deploy
@@ -14,9 +18,12 @@ jobs:
   build-and-push:
     name: Build & push images
     runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Log in to Docker Hub
         uses: docker/login-action@v4
@@ -34,7 +41,7 @@ jobs:
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/dgh-backend:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/dgh-backend:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/dgh-backend:${{ github.event.workflow_run.head_sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -45,11 +52,11 @@ jobs:
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/dgh-frontend:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/dgh-frontend:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/dgh-frontend:${{ github.event.workflow_run.head_sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # ── Pull & restart on DigitalOcean Droplet via SSH ───────────────────────────
+  # ── Deploy to the DigitalOcean droplet ───────────────────────────────────────
   deploy:
     name: Deploy to DigitalOcean
     runs-on: ubuntu-latest
@@ -57,20 +64,64 @@ jobs:
     environment: production
 
     steps:
-      - name: Deploy via SSH
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      # Keep the server's compose/Caddy config in step with the commit being deployed.
+      - name: Copy stack config to the droplet
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host:     ${{ secrets.DO_HOST }}
+          username: ${{ secrets.DO_USER }}
+          key:      ${{ secrets.DO_SSH_KEY }}
+          source:   "docker-compose.yml,deploy/Caddyfile"
+          target:   /opt/dghtechsolutions
+
+      - name: Pull images and restart
         uses: appleboy/ssh-action@v1
         with:
           host:     ${{ secrets.DO_HOST }}
           username: ${{ secrets.DO_USER }}
           key:      ${{ secrets.DO_SSH_KEY }}
           script: |
+            set -euo pipefail
             cd /opt/dghtechsolutions
+            TAG="${{ github.event.workflow_run.head_sha }}"
 
-            # Pull latest images
+            # Record the version being deployed (and the previous one, for rollback).
+            touch .env
+            PREV=$(grep -E '^IMAGE_TAG=' .env | cut -d= -f2 || true)
+            sed -i '/^IMAGE_TAG=/d;/^PREVIOUS_IMAGE_TAG=/d' .env
+            echo "IMAGE_TAG=$TAG" >> .env
+            echo "PREVIOUS_IMAGE_TAG=${PREV:-latest}" >> .env
+
             docker compose pull
-
-            # Restart with zero-downtime (compose recreates only changed containers)
             docker compose up -d --remove-orphans
 
-            # Remove dangling images to keep disk clean
+            # Wait for the backend health check (database connected) before declaring success.
+            status=starting
+            for i in $(seq 1 40); do
+              status=$(docker inspect --format '{{.State.Health.Status}}' dgh-backend 2>/dev/null || echo starting)
+              [ "$status" = "healthy" ] && break
+              sleep 3
+            done
+            if [ "$status" != "healthy" ]; then
+              echo "Backend is not healthy (status: $status). Recent logs:"
+              docker compose logs --tail=100 backend
+              echo "Roll back with: sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=${PREV:-latest}/' .env && docker compose up -d"
+              exit 1
+            fi
             docker image prune -f
+
+      # End-to-end check through Caddy (HTTPS) → nginx → API. Set the repository variable
+      # PUBLIC_URL (e.g. https://dghtechsolutions.com) to enable it.
+      - name: Smoke test the public site
+        if: ${{ vars.PUBLIC_URL != '' }}
+        run: |
+          for i in $(seq 1 10); do
+            if curl -fsS --max-time 10 "${{ vars.PUBLIC_URL }}/api/health"; then exit 0; fi
+            sleep 6
+          done
+          echo "Public health check failed: ${{ vars.PUBLIC_URL }}/api/health"
+          exit 1

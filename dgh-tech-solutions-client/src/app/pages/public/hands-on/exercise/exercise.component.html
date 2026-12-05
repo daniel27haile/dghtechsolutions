@@ -1,0 +1,271 @@
+@if (loading()) {
+  <div class="ex-state" role="status" aria-live="polite">
+    <span class="ex-spinner" aria-hidden="true"></span> Loading exercise…
+  </div>
+} @else if (notFound()) {
+  <div class="ex-state">
+    <h1>Exercise not found</h1>
+    <p>It may have been moved or unpublished.</p>
+    <a routerLink="/hands-on" class="btn btn--primary">Browse exercises</a>
+  </div>
+} @else if (loadError()) {
+  <div class="ex-state" role="alert">
+    <p>{{ loadError() }}</p>
+    <button type="button" class="btn btn--primary" (click)="retry()">Try again</button>
+  </div>
+} @else if (exercise()) {
+  @let ex = exercise()!;
+  <div class="ex">
+    <!-- Title bar -->
+    <header class="ex-bar">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a routerLink="/hands-on">Hands-on</a><span aria-hidden="true">/</span>
+        <a routerLink="/hands-on" [queryParams]="{ runtime: ex.runtime }">{{ labels[ex.runtime] }}</a>
+      </nav>
+      <div class="ex-bar__row">
+        <h1>{{ ex.title }}</h1>
+        <div class="ex-meta">
+          <span class="ex-lang"><app-lang-icon [runtime]="ex.runtime" />{{ labels[ex.runtime] }}</span>
+          <span>{{ ex.level }}</span>
+          <span>About {{ ex.estimatedMinutes }} min</span>
+          @if (isPassed()) { <span class="badge badge--success">Passed</span> }
+          @if (position(); as p) {
+            <span class="ex-pos">
+              <a class="ex-pos__btn" [class.is-off]="!p.prev" [routerLink]="p.prev ? ['/hands-on', p.prev.slug] : null"
+                 [attr.aria-disabled]="!p.prev" [attr.aria-label]="p.prev ? 'Previous exercise: ' + p.prev.title : 'No previous exercise'" [attr.tabindex]="p.prev ? null : -1">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+              </a>
+              <span class="ex-pos__text">Exercise {{ p.index + 1 }} of {{ p.total }}</span>
+              <a class="ex-pos__btn" [class.is-off]="!p.next" [routerLink]="p.next ? ['/hands-on', p.next.slug] : null"
+                 [attr.aria-disabled]="!p.next" [attr.aria-label]="p.next ? 'Next exercise: ' + p.next.title : 'No next exercise'" [attr.tabindex]="p.next ? null : -1">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              </a>
+            </span>
+          }
+        </div>
+      </div>
+    </header>
+
+    @if (ex.locked) {
+      <section class="ex-locked">
+        <div class="ex-locked__card">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <h2>This exercise is part of a course</h2>
+          @if (ex.summary) { <p>{{ ex.summary }}</p> }
+          <p>Enroll in <strong>{{ ex.course?.title }}</strong> to open it and save your progress.</p>
+          <div class="ex-locked__actions">
+            @if (ex.course) { <a [routerLink]="['/courses', ex.course.slug]" class="btn btn--primary">View course</a> }
+            @if (!userAuth.isLoggedIn()) { <a routerLink="/login" [queryParams]="signInParams()" class="btn btn--secondary">Sign in</a> }
+          </div>
+        </div>
+      </section>
+    } @else {
+      <div class="ex-work" [class.ex-work--preview]="isPreviewRuntime()">
+        <!-- Instructions / hints -->
+        <aside class="ex-info" aria-label="Exercise brief">
+          <div class="ex-tabs" role="tablist" aria-label="Exercise brief">
+            <button type="button" role="tab" id="ex-lt-i" aria-controls="ex-lp-i" [attr.aria-selected]="leftTab() === 'instructions'" [class.is-active]="leftTab() === 'instructions'" (click)="leftTab.set('instructions')">Instructions</button>
+            <button type="button" role="tab" id="ex-lt-h" aria-controls="ex-lp-h" [attr.aria-selected]="leftTab() === 'hints'" [class.is-active]="leftTab() === 'hints'" (click)="leftTab.set('hints')">
+              Hints @if (ex.hints?.length) { <span class="ex-count">{{ ex.hints!.length }}</span> }
+            </button>
+          </div>
+
+          @if (leftTab() === 'instructions') {
+            <div class="ex-info__body" role="tabpanel" id="ex-lp-i" aria-labelledby="ex-lt-i" tabindex="0">
+              <div class="ex-prose" [innerHTML]="instructionsHtml()"></div>
+              @if (ex.runtime === 'sql' && ex.setupSql) {
+                <details class="ex-setup" open>
+                  <summary>Database setup</summary>
+                  <p class="ex-muted">Runs before your SQL on every run, on a fresh database.</p>
+                  <pre><code>{{ ex.setupSql }}</code></pre>
+                </details>
+              }
+              @if (ex.tests?.length) {
+                <h2 class="ex-sub">Your code should</h2>
+                <ul class="ex-checks">
+                  @for (t of ex.tests; track $index; let i = $index) {
+                    @let r = results()?.[i];
+                    <li [class.is-ok]="r?.ok" [class.is-fail]="r && !r.ok">
+                      <span class="ex-checks__icon" aria-hidden="true">
+                        @if (r?.ok) { <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> }
+                        @else if (r) { <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg> }
+                      </span>
+                      <span>{{ t.name }}</span>
+                      <span class="sr-only">@if (r?.ok) { (passed) } @else if (r) { (failed) }</span>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          } @else {
+            <div class="ex-info__body" role="tabpanel" id="ex-lp-h" aria-labelledby="ex-lt-h" tabindex="0">
+              @if (!ex.hints?.length) {
+                <p class="ex-muted">No hints for this exercise.</p>
+              } @else {
+                <ol class="ex-hints">
+                  @for (h of ex.hints!.slice(0, hintsShown()); track $index) { <li>{{ h }}</li> }
+                </ol>
+                @if (hintsShown() < ex.hints!.length) {
+                  <button type="button" class="btn btn--secondary btn--sm" (click)="showNextHint()">
+                    Show hint {{ hintsShown() + 1 }} of {{ ex.hints!.length }}
+                  </button>
+                }
+              }
+
+              @if (ex.hasSolution) {
+                <h2 class="ex-sub">Solution</h2>
+                @if (!userAuth.isLoggedIn()) {
+                  <p class="ex-muted"><a routerLink="/login" [queryParams]="signInParams()">Sign in</a> to unlock the solution after a few attempts.</p>
+                } @else if (viewingSolution()) {
+                  <button type="button" class="btn btn--secondary btn--sm" (click)="closeSolution()">Back to my code</button>
+                } @else if (solutionUnlocked()) {
+                  <button type="button" class="btn btn--secondary btn--sm" (click)="openSolution()" [disabled]="solutionLoading()">
+                    {{ solutionLoading() ? 'Loading…' : 'Show solution' }}
+                  </button>
+                } @else {
+                  <p class="ex-muted">Run the tests {{ attemptsLeft() }} more {{ attemptsLeft() === 1 ? 'time' : 'times' }} to unlock the solution.</p>
+                }
+              }
+            </div>
+          }
+        </aside>
+
+        <!-- Editor + output -->
+        <section class="ex-code" aria-label="Code">
+          <div class="ex-toolbar">
+            <div class="ex-files" role="tablist" aria-label="Files">
+              @for (name of fileNames(); track name; let i = $index) {
+                <button type="button" role="tab" [id]="'ex-tab-' + name" [attr.aria-selected]="activeFile() === name"
+                        [attr.tabindex]="activeFile() === name ? 0 : -1" [class.is-active]="activeFile() === name"
+                        (click)="openFile(name)" (keydown)="onTabKey($event, i)">{{ name }}</button>
+              }
+            </div>
+            <div class="ex-actions">
+              <span class="ex-save" aria-live="polite">
+                @switch (saveState()) {
+                  @case ('saving') { Saving… }
+                  @case ('saved') { Saved }
+                  @case ('local') { Saved in this browser · <a routerLink="/login" [queryParams]="signInParams()">Sign in</a> to keep it }
+                  @case ('error') { Not saved yet }
+                  @default { @if (!userAuth.isLoggedIn()) { <a routerLink="/login" [queryParams]="signInParams()">Sign in</a> to save progress } }
+                }
+              </span>
+              <button type="button" class="btn btn--ghost btn--sm" (click)="resetCode()" [disabled]="editorState() !== 'ready' || !!running()" title="Restore the starter code">Reset</button>
+              <button type="button" class="btn btn--secondary btn--sm" (click)="execute('run')" [disabled]="editorState() !== 'ready' || !!running()" [attr.aria-busy]="running() === 'run'" [title]="'Run (' + shortcut + '+Enter)'">
+                @if (running() === 'run') { <span class="ex-spinner ex-spinner--sm" aria-hidden="true"></span> Running… } @else {
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5Z"/></svg> Run }
+              </button>
+              @if (ex.tests?.length) {
+                <button type="button" class="btn btn--primary btn--sm" (click)="execute('check')" [disabled]="editorState() !== 'ready' || !!running()" [attr.aria-busy]="running() === 'check'" [title]="'Run tests (' + shortcut + '+Shift+Enter)'">
+                  @if (running() === 'check') { <span class="ex-spinner ex-spinner--sm" aria-hidden="true"></span> Testing… } @else { Run tests }
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (viewingSolution()) {
+            <div class="ex-solution-bar" role="status">
+              <span>You're viewing the solution (read-only).</span>
+              <button type="button" class="btn btn--secondary btn--sm" (click)="closeSolution()">Back to my code</button>
+            </div>
+          }
+
+          <div class="ex-editor">
+            <div #editorHost class="ex-editor__host"></div>
+            @if (editorState() === 'loading') {
+              <div class="ex-editor__overlay" role="status"><span class="ex-spinner" aria-hidden="true"></span> Loading editor…</div>
+            } @else if (editorState() === 'error') {
+              <div class="ex-editor__overlay" role="alert">
+                The code editor could not be loaded.
+                <button type="button" class="btn btn--secondary btn--sm" (click)="retry()">Try again</button>
+              </div>
+            }
+          </div>
+
+          <div class="ex-output">
+            <div class="ex-tabs ex-tabs--output" role="tablist" aria-label="Output">
+              @if (isPreviewRuntime()) {
+                <button type="button" role="tab" id="ex-ot-p" aria-controls="ex-op-p" [attr.aria-selected]="outputTab() === 'preview'" [class.is-active]="outputTab() === 'preview'" (click)="outputTab.set('preview')">Preview</button>
+              }
+              <button type="button" role="tab" id="ex-ot-c" aria-controls="ex-op-c" [attr.aria-selected]="outputTab() === 'console'" [class.is-active]="outputTab() === 'console'" (click)="outputTab.set('console')">
+                @if (ex.runtime === 'sql') { Results } @else { Console @if (logs().length) { <span class="ex-count">{{ logs().length }}</span> } }
+              </button>
+              @if (ex.tests?.length) {
+                <button type="button" role="tab" id="ex-ot-t" aria-controls="ex-op-t" [attr.aria-selected]="outputTab() === 'tests'" [class.is-active]="outputTab() === 'tests'" (click)="outputTab.set('tests')">
+                  Tests @if (results(); as r) { <span class="ex-count" [class.ex-count--ok]="allPassed()">{{ passedCount() }}/{{ r.length }}</span> }
+                </button>
+              }
+              <span class="ex-output__status">
+                @if ((ex.runtime === 'python' || ex.runtime === 'sql') && pythonState() === 'loading') { Starting {{ ex.runtime === 'sql' ? 'PostgreSQL' : 'Python' }}… }
+                @else if ((ex.runtime === 'python' || ex.runtime === 'sql') && pythonState() === 'error') { {{ ex.runtime === 'sql' ? 'PostgreSQL' : 'Python' }} unavailable }
+                @else if (lastDuration() !== null) { Finished in {{ lastDuration() }} ms }
+              </span>
+            </div>
+
+            <div class="ex-output__body">
+              @if (isPreviewRuntime()) {
+                <div class="ex-pane ex-pane--preview" role="tabpanel" id="ex-op-p" aria-labelledby="ex-ot-p" [class.is-active]="outputTab() === 'preview'">
+                  <div #previewHost class="ex-preview"></div>
+                  @if (lastDuration() === null && !running()) {
+                    <p class="ex-empty ex-empty--overlay">Press <strong>Run</strong> to see your page.</p>
+                  }
+                </div>
+              }
+
+              <div class="ex-pane" role="tabpanel" id="ex-op-c" aria-labelledby="ex-ot-c" [class.is-active]="outputTab() === 'console'" tabindex="0">
+                @if (!logs().length && !runError() && !sqlOutput()) {
+                  <p class="ex-empty">
+                    @if (running()) { Running… } @else { Run your {{ ex.runtime === 'sql' ? 'SQL' : 'code' }} to see {{ ex.runtime === 'sql' ? 'the results' : 'its output' }} here. Shortcut: <kbd>{{ shortcut }}</kbd> + <kbd>Enter</kbd> }
+                  </p>
+                }
+                @if (logs().length) {
+                  <pre class="ex-console">@for (l of logs(); track $index) {<span [class]="'ex-log ex-log--' + l.level">{{ l.text }}</span>
+}</pre>
+                }
+                @if (sqlOutput(); as out) { <app-sql-results [output]="out" /> }
+                @if (logsTruncated()) { <p class="ex-muted ex-trunc">Output was cut off after {{ logs().length }} lines.</p> }
+                @if (runError() && outputTab() === 'console') { <pre class="ex-error" role="alert">{{ runError() }}</pre> }
+              </div>
+
+              @if (ex.tests?.length) {
+                <div class="ex-pane" role="tabpanel" id="ex-op-t" aria-labelledby="ex-ot-t" [class.is-active]="outputTab() === 'tests'" tabindex="0">
+                  @if (results(); as r) {
+                    @if (allPassed()) {
+                      <div class="ex-passed" role="status">
+                        <strong>All {{ r.length }} tests passed.</strong>
+                        <span>@if (userAuth.isLoggedIn()) { Your progress is saved. } @else { <a routerLink="/login" [queryParams]="signInParams()">Sign in</a> to record it. }</span>
+                        @if (position()?.next; as next) {
+                          <a [routerLink]="['/hands-on', next.slug]" class="btn btn--primary btn--sm">Next exercise</a>
+                        } @else if (position()) {
+                          <span class="ex-done-track">You've finished all {{ labels[ex.runtime] }} exercises.</span>
+                          <a routerLink="/hands-on" class="btn btn--primary btn--sm">Choose another language</a>
+                        }
+                      </div>
+                    } @else {
+                      <p class="ex-summary" role="status">{{ passedCount() }} of {{ r.length }} tests passed. Fix the ones marked below and run the tests again.</p>
+                    }
+                    @if (runError()) { <pre class="ex-error">{{ runError() }}</pre> }
+                    <ul class="ex-results">
+                      @for (t of r; track $index) {
+                        <li [class.is-ok]="t.ok">
+                          <span class="ex-results__icon" aria-hidden="true">{{ t.ok ? '✓' : '✕' }}</span>
+                          <div>
+                            <span class="sr-only">{{ t.ok ? 'Passed:' : 'Failed:' }}</span>
+                            {{ t.name }}
+                            @if (!t.ok && t.message) { <code class="ex-results__msg">{{ t.message }}</code> }
+                          </div>
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="ex-empty">@if (running() === 'check') { Testing… } @else { Press <strong>Run tests</strong> to test your code against the {{ ex.tests!.length }} tests for this exercise. }</p>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </section>
+      </div>
+    }
+  </div>
+}

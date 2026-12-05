@@ -1,0 +1,232 @@
+<div class="xf">
+  <header class="xf__head">
+    <div>
+      <a routerLink="/admin/exercises" class="xf__back">← All exercises</a>
+      <h1>{{ id ? 'Edit exercise' : 'New exercise' }}</h1>
+    </div>
+    <div class="xf__head-actions">
+      @if (saved()) { <span class="xf__saved" role="status">Saved</span> }
+      @if (id && m.isPublished && m.slug) { <a class="btn btn--secondary btn--sm" [href]="'/hands-on/' + m.slug" target="_blank" rel="noopener">View on site</a> }
+      <button type="button" class="btn btn--primary btn--sm" (click)="save()" [disabled]="saving() || loading()">{{ saving() ? 'Saving…' : 'Save exercise' }}</button>
+    </div>
+  </header>
+
+  @if (error()) { <div class="alert alert--error" role="alert">{{ error() }}</div> }
+
+  @if (loading()) {
+    <div class="xf__loading"><span class="spinner"></span></div>
+  } @else {
+    <div class="xf__main">
+      <!-- Basics -->
+      <section class="panel" aria-labelledby="xf-basics">
+        <h2 id="xf-basics">Basics</h2>
+        <div class="form-group">
+          <label class="form-label" for="x-title">Title *</label>
+          <input id="x-title" class="form-control" [(ngModel)]="m.title" maxlength="140" placeholder="e.g. Add up a list of numbers" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="x-summary">Summary</label>
+          <input id="x-summary" class="form-control" [(ngModel)]="m.summary" maxlength="300" placeholder="One sentence shown on the exercise card" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="x-runtime">Language</label>
+            <select id="x-runtime" class="form-control" [ngModel]="m.runtime" (ngModelChange)="onRuntimeChange($event)" [disabled]="!!id">
+              @for (r of runtimes; track r) { <option [value]="r">{{ labels[r] }}</option> }
+            </select>
+            @if (id) { <span class="form-hint">The language can't change after creation. Create a new exercise instead.</span> }
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="x-level">Level</label>
+            <select id="x-level" class="form-control" [(ngModel)]="m.level">@for (l of levels; track l) { <option [value]="l">{{ l }}</option> }</select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="x-min">Estimated minutes</label>
+            <input id="x-min" class="form-control" type="number" min="1" max="600" [(ngModel)]="m.estimatedMinutes" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="x-slug">URL slug</label>
+            <input id="x-slug" class="form-control" [(ngModel)]="m.slug" maxlength="80" placeholder="Generated from the title" />
+            <span class="form-hint">/hands-on/{{ m.slug || 'generated-from-title' }}</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="x-tags">Tags</label>
+          <input id="x-tags" class="form-control" [(ngModel)]="tagsText" placeholder="arrays, loops" />
+          <span class="form-hint">Separate with commas.</span>
+        </div>
+      </section>
+
+      <!-- Instructions -->
+      <section class="panel" aria-labelledby="xf-instr">
+        <div class="panel__head">
+          <h2 id="xf-instr">Instructions</h2>
+          <button type="button" class="text-btn" (click)="showPreview.set(!showPreview())">{{ showPreview() ? 'Edit' : 'Preview' }}</button>
+        </div>
+        @if (showPreview()) {
+          <div class="xf__prose" [innerHTML]="instructionsHtml || '<p>Nothing to preview yet.</p>'"></div>
+        } @else {
+          <textarea id="x-instr" class="form-control xf__code xf__code--prose" rows="9" [(ngModel)]="m.instructions" aria-label="Instructions"
+                    placeholder="Describe the task. Supports `code`, **bold**, - lists and ``` code blocks."></textarea>
+          <span class="form-hint">Supports <code>`code`</code>, <code>**bold**</code>, lists starting with <code>- </code> and <code>```</code> code blocks.</span>
+        }
+      </section>
+
+      @if (m.runtime === 'sql') {
+        <!-- Database setup (SQL) -->
+        <section class="panel" aria-labelledby="xf-setup">
+          <h2 id="xf-setup">Database setup</h2>
+          <p class="panel__hint">PostgreSQL that creates the tables and sample data. It runs on a fresh database before the learner's SQL, on every run and check. Learners can read it under the instructions.</p>
+          <textarea id="x-setup" class="form-control xf__code" rows="14" spellcheck="false" [(ngModel)]="m.setupSql" aria-label="Database setup SQL"
+                    placeholder="CREATE TABLE customers (id SERIAL PRIMARY KEY, name TEXT NOT NULL);&#10;INSERT INTO customers (name) VALUES ('Ada'), ('Grace');"></textarea>
+        </section>
+      }
+
+      <!-- Starter files -->
+      <section class="panel" aria-labelledby="xf-starter">
+        <h2 id="xf-starter">Starter code</h2>
+        <p class="panel__hint">What learners see when they open the exercise. Allowed files: {{ filePattern.hint }}.</p>
+        @for (f of m.starterFiles; track $index; let i = $index) {
+          <div class="file">
+            <div class="file__head">
+              <label class="sr-only" [for]="'sf-name-' + i">File name</label>
+              <input [id]="'sf-name-' + i" class="form-control file__name" [(ngModel)]="f.name" placeholder="main.js" [class.is-invalid]="fileNameInvalid(f.name)" />
+              <button type="button" class="icon-btn icon-btn--danger" (click)="removeFile(m.starterFiles, i)" [disabled]="m.starterFiles.length === 1" [attr.aria-label]="'Remove ' + (f.name || 'file')">✕</button>
+            </div>
+            <textarea class="form-control xf__code" rows="10" spellcheck="false" [(ngModel)]="f.content" [attr.aria-label]="(f.name || 'File') + ' starter code'"></textarea>
+          </div>
+        }
+        <button type="button" class="text-btn" (click)="addFile(m.starterFiles)" [disabled]="m.starterFiles.length >= 6">+ Add file</button>
+      </section>
+
+      <!-- Tests -->
+      <section class="panel" aria-labelledby="xf-tests">
+        <h2 id="xf-tests">Tests</h2>
+        <p class="panel__hint">{{ testHelp }} Learners see each test's name; the code stays out of view.</p>
+        @for (t of m.tests; track $index; let i = $index) {
+          <div class="file">
+            <div class="file__head">
+              <span class="file__num">{{ i + 1 }}</span>
+              <label class="sr-only" [for]="'t-name-' + i">Test name</label>
+              <input [id]="'t-name-' + i" class="form-control" [(ngModel)]="t.name" maxlength="200" placeholder="What the learner's code should do, e.g. sum([1, 2, 3]) returns 6" />
+              <button type="button" class="icon-btn" (click)="move(m.tests, i, -1)" [disabled]="i === 0" aria-label="Move up">↑</button>
+              <button type="button" class="icon-btn" (click)="move(m.tests, i, 1)" [disabled]="i === m.tests.length - 1" aria-label="Move down">↓</button>
+              <button type="button" class="icon-btn icon-btn--danger" (click)="removeTest(i)" [attr.aria-label]="'Remove test ' + (i + 1)">✕</button>
+            </div>
+            <textarea class="form-control xf__code" rows="3" spellcheck="false" [(ngModel)]="t.code" [attr.aria-label]="'Test ' + (i + 1) + ' code'"
+                      [placeholder]="m.runtime === 'python' ? 'assert add(2, 3) == 5' : m.runtime === 'sql' ? 'assertEqual(rows.length, 3);' : 'assertEqual(sum([1, 2, 3]), 6);'"></textarea>
+          </div>
+        }
+        <button type="button" class="text-btn" (click)="addTest()">+ Add test</button>
+
+        <div class="xf__check">
+          <div class="xf__check-actions">
+            <button type="button" class="btn btn--secondary btn--sm" (click)="runChecks('solution')" [disabled]="!!checking() || !solutionEnabled">
+              {{ checking() === 'solution' ? 'Testing…' : 'Test the solution' }}
+            </button>
+            <button type="button" class="btn btn--ghost btn--sm" (click)="runChecks('starter')" [disabled]="!!checking()">
+              {{ checking() === 'starter' ? 'Testing…' : 'Test the starter code' }}
+            </button>
+            <span class="form-hint">Runs in this browser. The solution should pass every test; the starter code usually shouldn't.</span>
+          </div>
+          @if (check(); as c) {
+            <div class="xf__results" role="status">
+              <p class="xf__results-title" [class.is-ok]="c.results.length && passed() === c.results.length">
+                {{ c.label }}: {{ passed() }} of {{ c.results.length }} tests passed
+              </p>
+              @if (c.error) { <pre class="xf__err">{{ c.error }}</pre> }
+              @if (c.sql) { <div class="xf__sql"><app-sql-results [output]="c.sql" /></div> }
+              <ul>
+                @for (r of c.results; track $index) {
+                  <li [class.is-ok]="r.ok"><span aria-hidden="true">{{ r.ok ? '✓' : '✕' }}</span> {{ r.name }}@if (!r.ok && r.message) { <code>{{ r.message }}</code> }</li>
+                }
+              </ul>
+              @if (c.logs.length) {
+                <details><summary>Console output ({{ c.logs.length }})</summary><pre class="xf__log">@for (l of c.logs; track $index) {{{ l.text }}
+}</pre></details>
+              }
+            </div>
+          }
+          @if (isPreviewRuntime) {
+            <div #checkPreview class="xf__preview" [class.is-hidden]="!check()" aria-label="Rendered page from the last check"></div>
+          }
+        </div>
+      </section>
+
+      <!-- Hints & solution -->
+      <section class="panel" aria-labelledby="xf-help">
+        <h2 id="xf-help">Hints &amp; solution</h2>
+        <p class="panel__hint">Hints show one at a time. The solution unlocks after the learner runs the tests 3 times or passes.</p>
+        @for (h of m.hints; track $index; let i = $index) {
+          <div class="hint">
+            <span class="file__num">{{ i + 1 }}</span>
+            <label class="sr-only" [for]="'h-' + i">Hint {{ i + 1 }}</label>
+            <input [id]="'h-' + i" class="form-control" [(ngModel)]="m.hints[i]" placeholder="A nudge, not the answer" />
+            <button type="button" class="icon-btn icon-btn--danger" (click)="removeHint(i)" [attr.aria-label]="'Remove hint ' + (i + 1)">✕</button>
+          </div>
+        }
+        <button type="button" class="text-btn" (click)="addHint()">+ Add hint</button>
+
+        <label class="form-check xf__sol-toggle">
+          <input type="checkbox" [ngModel]="solutionEnabled" (ngModelChange)="toggleSolution($event)" />
+          Include a reference solution
+        </label>
+        @if (solutionEnabled) {
+          @for (f of m.solutionFiles; track $index; let i = $index) {
+            <div class="file">
+              <div class="file__head">
+                <label class="sr-only" [for]="'sol-name-' + i">Solution file name</label>
+                <input [id]="'sol-name-' + i" class="form-control file__name" [(ngModel)]="f.name" [class.is-invalid]="fileNameInvalid(f.name)" />
+                <button type="button" class="icon-btn icon-btn--danger" (click)="removeFile(m.solutionFiles, i)" [attr.aria-label]="'Remove ' + (f.name || 'file')">✕</button>
+              </div>
+              <textarea class="form-control xf__code" rows="10" spellcheck="false" [(ngModel)]="f.content" [attr.aria-label]="(f.name || 'File') + ' solution'"></textarea>
+            </div>
+          }
+          <button type="button" class="text-btn" (click)="addFile(m.solutionFiles)" [disabled]="m.solutionFiles.length >= 6">+ Add file</button>
+          <span class="form-hint">Files left out of the solution use the starter version.</span>
+        }
+      </section>
+
+      <!-- Access & publishing -->
+      <section class="panel" aria-labelledby="xf-pub">
+        <h2 id="xf-pub">Access &amp; publishing</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="x-access">Who can open it</label>
+            <select id="x-access" class="form-control" [(ngModel)]="m.access">
+              <option value="free">Everyone (free)</option>
+              <option value="enrolled">Learners enrolled in a course</option>
+            </select>
+          </div>
+          @if (m.access === 'enrolled') {
+            <div class="form-group">
+              <label class="form-label" for="x-course">Course *</label>
+              <select id="x-course" class="form-control" [(ngModel)]="m.courseId">
+                <option [ngValue]="null" disabled>Choose a course</option>
+                @for (c of courses(); track c._id) { <option [ngValue]="c._id">{{ c.title }}</option> }
+              </select>
+            </div>
+          }
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="x-order">Sort order</label>
+            <input id="x-order" class="form-control" type="number" [(ngModel)]="m.sortOrder" />
+            <span class="form-hint">Lower numbers appear first.</span>
+          </div>
+        </div>
+        <label class="form-check">
+          <input type="checkbox" [(ngModel)]="m.isPublished" />
+          Published (visible on /hands-on)
+        </label>
+      </section>
+
+      <div class="xf__foot">
+        <a routerLink="/admin/exercises" class="btn btn--ghost">Cancel</a>
+        <button type="button" class="btn btn--primary" (click)="save()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save exercise' }}</button>
+      </div>
+    </div>
+  }
+</div>

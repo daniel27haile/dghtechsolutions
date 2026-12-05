@@ -1,0 +1,30 @@
+# Caddy — HTTPS front door for the Docker stack.
+# Obtains and renews Let's Encrypt certificates automatically for DOMAIN (DNS A records for
+# DOMAIN and www.DOMAIN must point at the droplet, and ports 80/443 must be open).
+# With no DOMAIN set it serves https://localhost with a locally trusted certificate.
+{
+	email {$ACME_EMAIL:admin@example.com}
+}
+
+# www → apex (one canonical URL for SEO, cookies and Stripe redirect URLs)
+www.{$DOMAIN:localhost} {
+	redir https://{$DOMAIN:localhost}{uri} permanent
+}
+
+{$DOMAIN:localhost} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# nginx (frontend container) serves the Angular app and proxies /api and /q to the backend.
+	reverse_proxy frontend:80 {
+		# Uploads up to 50 MB can take a while on slow connections.
+		transport http {
+			read_timeout 2m
+			write_timeout 2m
+		}
+	}
+}

@@ -45,10 +45,10 @@ import { ContactMessage } from '../../../../core/models';
       display:flex; align-items:center; justify-content:space-between;
       padding:1.1rem 1.5rem; border-bottom:1px solid rgba(0,0,0,.06);
     }
-    .panel-header h3 { font-size:.95rem; font-weight:700; color:var(--clr-dark); margin:0; }
-    .view-all { font-size:.78rem; font-weight:600; color:var(--clr-primary); text-decoration:none; }
+    .panel-header h3 { font-size:var(--fs-base); font-weight:700; color:var(--clr-dark); margin:0; }
+    .view-all { font-size:var(--fs-sm); font-weight:600; color:var(--clr-primary); text-decoration:none; }
     .view-all:hover { text-decoration:underline; }
-    .empty { padding:2rem 1.5rem; color:var(--clr-text-muted); font-size:.875rem; }
+    .empty { padding:2rem 1.5rem; color:var(--clr-text-muted); font-size:var(--fs-md); }
     .msg-list { }
     .msg-item {
       padding:.9rem 1.5rem; border-bottom:1px solid rgba(0,0,0,.05);
@@ -59,20 +59,20 @@ import { ContactMessage } from '../../../../core/models';
     .msg-item.is-new .msg-sender strong { color:var(--clr-primary); }
     .msg-top { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:.3rem; gap:.5rem; }
     .msg-sender { display:flex; align-items:baseline; gap:.4rem; flex-wrap:wrap; }
-    .msg-sender strong { font-size:.875rem; font-weight:700; color:var(--clr-dark); }
-    .company { font-size:.75rem; color:var(--clr-text-muted); }
+    .msg-sender strong { font-size:var(--fs-md); font-weight:700; color:var(--clr-dark); }
+    .company { font-size:var(--fs-xs); color:var(--clr-text-muted); }
     .msg-right { display:flex; align-items:center; gap:.5rem; flex-shrink:0; }
     .status-dot {
-      font-size:.65rem; font-weight:700; text-transform:uppercase;
+      font-size:var(--fs-xs); font-weight:700; text-transform:uppercase;
       padding:.15rem .5rem; border-radius:999px; letter-spacing:.04em; white-space:nowrap;
     }
     .status-new      { background:rgba(var(--clr-primary-rgb),.12); color:var(--clr-primary); }
     .status-read     { background:rgba(16,185,129,.1);  color:#065f46; }
     .status-replied  { background:rgba(245,158,11,.1);  color:#92400e; }
     .status-archived { background:var(--clr-gray-100);  color:var(--clr-text-muted); }
-    .date { font-size:.73rem; color:var(--clr-text-muted); }
-    .msg-preview { font-size:.8rem; color:var(--clr-text-sub); line-height:1.5; }
-    .service-tag { margin-top:.4rem; font-size:.7rem; font-weight:600; color:var(--clr-primary); background:rgba(var(--clr-primary-rgb),.08); padding:.15rem .55rem; border-radius:999px; display:inline-block; }
+    .date { font-size:var(--fs-xs); color:var(--clr-text-muted); }
+    .msg-preview { font-size:var(--fs-sm); color:var(--clr-text-sub); line-height:1.5; }
+    .service-tag { margin-top:.4rem; font-size:var(--fs-xs); font-weight:600; color:var(--clr-primary); background:rgba(var(--clr-primary-rgb),.08); padding:.15rem .55rem; border-radius:999px; display:inline-block; }
   `],
 })
 export class RecentMessagesComponent {

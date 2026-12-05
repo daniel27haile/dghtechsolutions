@@ -24,7 +24,7 @@ export class AdminProjectsComponent implements OnInit {
     this.loading.set(true);
     this.projectSvc.getAll().subscribe({
       next: (r) => { this.projects.set(r.data ?? []); this.loading.set(false); },
-      error: () => this.loading.set(false),
+      error: () => { this.errorMsg.set('Could not load projects. Please refresh.'); this.loading.set(false); },
     });
   }
 
@@ -56,7 +56,7 @@ export class AdminProjectsComponent implements OnInit {
     if (!confirm('Delete this project? This cannot be undone.')) return;
     this.projectSvc.delete(id).subscribe({
       next: () => this.load(),
-      error: () => { this.errorMsg.set('Failed to delete project. Please try again.'); },
+      error: (e: { error?: { message?: string } }) => { this.errorMsg.set(e?.error?.message || 'Failed to delete project. Please try again.'); },
     });
   }
 }

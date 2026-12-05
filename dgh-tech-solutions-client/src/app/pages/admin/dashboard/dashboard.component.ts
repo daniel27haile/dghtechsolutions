@@ -7,7 +7,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AnalyticsService } from '../../../core/services/analytics.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ProjectService } from '../../../core/services/project.service';
-import { ContactService } from '../../../core/services/contact.service';
+import { ContactService, MessageCounts, MessagesPage } from '../../../core/services/contact.service';
 import { AnalyticsSummary, ContactMessage, Project } from '../../../core/models';
 import { StatCardComponent } from './components/stat-card.component';
 import { RecentMessagesComponent } from './components/recent-messages.component';
@@ -27,6 +27,8 @@ export class DashboardComponent implements OnInit {
   analytics    = signal<AnalyticsSummary | null>(null);
   projects     = signal<Project[]>([]);
   messages     = signal<ContactMessage[]>([]);
+  /** Inbox-wide totals from the API (the message list itself is only the latest page). */
+  messageCounts = signal<MessageCounts | null>(null);
   loading      = signal(true);
   error        = signal(false);
   refreshing   = signal(false);
@@ -34,7 +36,8 @@ export class DashboardComponent implements OnInit {
   lastUpdated  = signal<Date | null>(null);
 
   recentMessages = computed(() => this.messages().slice(0, 6));
-  newMsgCount    = computed(() => this.messages().filter((m) => m.status === 'new').length);
+  newMsgCount    = computed(() => this.messageCounts()?.new ?? 0);
+  totalMsgCount  = computed(() => this.messageCounts()?.all ?? 0);
   publishedCount = computed(() => this.projects().filter((p) => p.isPublished).length);
   featuredCount  = computed(() => this.projects().filter((p) => p.isFeatured).length);
 
@@ -80,7 +83,7 @@ export class DashboardComponent implements OnInit {
             catchError(() => of({ data: null } as { data: AnalyticsSummary | null }))
           ),
           projects: this.projectSvc.getAll().pipe(catchError(() => of({ data: [] }))),
-          messages: this.contactSvc.getMessages(1, 20).pipe(catchError(() => of({ data: [] }))),
+          messages: this.contactSvc.getMessages(1, 6).pipe(catchError(() => of<MessagesPage>({ success: false, data: [] }))),
         }).pipe(
           catchError(() => {
             if (this.isFirstLoad) {
@@ -99,6 +102,7 @@ export class DashboardComponent implements OnInit {
       this.analytics.set(analytics.data ?? null);
       this.projects.set(projects.data ?? []);
       this.messages.set(messages.data ?? []);
+      this.messageCounts.set(messages.counts ?? null);
       this.lastUpdated.set(new Date());
       this.loading.set(false);
       this.refreshing.set(false);

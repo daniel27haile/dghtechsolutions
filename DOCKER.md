@@ -1,167 +1,58 @@
-# Docker Deployment — DGH Tech Solutions
+# Docker — DGH Tech Solutions
+
+> **Production deployment (DigitalOcean, HTTPS, Stripe, S3, CI/CD): see [DEPLOYMENT.md](DEPLOYMENT.md).**
+> This page covers running the same Docker stack on your own machine.
 
 ## Architecture
 
 ```
-Browser → nginx (port 80) ──┬── /api/* → backend:8000 (internal)
-                            └── /*     → Angular SPA (index.html)
+Browser ─▶ caddy :443 (HTTPS) ─▶ frontend/nginx :80 ─┬─ /api/*, /q/* ─▶ backend :8000 (internal)
+                                                    └─ /*            ─▶ Angular app (index.html)
 ```
 
-MongoDB is external (Atlas). No local MongoDB container is included.
-
----
+MongoDB is external (Atlas, or a local `mongod`). No database container is included.
 
 ## Prerequisites
 
-- Docker Engine 24+
-- Docker Compose v2 (`docker compose`, not `docker-compose`)
-- A filled-in `dgh-tech-solutions-api/.env` (see Required Variables below)
+- Docker Engine 24+ with the Compose plugin (`docker compose`, not `docker-compose`)
+- `dgh-tech-solutions-api/.env` — copy from `dgh-tech-solutions-api/.env.example` and fill it in.
+  For local Docker use `FRONTEND_URL=https://localhost`. Use a **development/test database**, never production.
 
----
-
-## Required .env Variables
-
-Create `dgh-tech-solutions-api/.env` with the following keys (no secret values shown):
-
-```
-PORT=8000
-NODE_ENV=production
-
-MONGO_URI=
-JWT_SECRET=
-JWT_EXPIRES_IN=7d
-
-FRONTEND_URL=http://localhost
-SERVER_URL=http://localhost
-
-STRIPE_SECRET_KEY=
-STRIPE_WEBHOOK_SECRET=
-
-AWS_ACCESS_KEY_ID=
-AWS_SECRET_ACCESS_KEY=
-AWS_REGION=
-AWS_S3_BUCKET=
-```
-
-> The `.env` file is never copied into the image. It is injected at container start via `env_file` in docker-compose.yml.
-
----
-
-## Build Images
+## Run locally
 
 ```bash
-# From the project root (where docker-compose.yml lives)
-docker compose build
+docker compose up --build          # first run / after code changes
+docker compose up -d               # start in the background
 ```
 
-To force a clean rebuild (no layer cache):
+Open **https://localhost**. Caddy serves `localhost` with its own locally-trusted certificate; your
+browser may ask you to accept it the first time (or run `docker compose exec caddy caddy trust`).
+
+## Everyday commands
 
 ```bash
-docker compose build --no-cache
+docker compose ps                      # status and health
+docker compose logs -f backend         # API logs (also: frontend, caddy)
+docker compose restart backend         # after editing dgh-tech-solutions-api/.env
+docker compose up -d --build frontend  # rebuild one service
+docker compose down                    # stop everything
+curl -k https://localhost/api/health   # → {"success":true,"db":"connected",...}
+docker compose exec backend npm run preflight   # verify MongoDB / Stripe / S3 configuration
 ```
 
----
+## Images
 
-## Run
+| Service | Image | Notes |
+|---|---|---|
+| backend | `${DOCKERHUB_USERNAME}/dgh-backend:${IMAGE_TAG}` | Node 22 Alpine, runs as the non-root `node` user, health check on `/api/health`. `.env` is never baked in. |
+| frontend | `${DOCKERHUB_USERNAME}/dgh-frontend:${IMAGE_TAG}` | Multi-stage: Angular build on Node 22 → nginx 1.27 Alpine. |
+| caddy | `caddy:2.8-alpine` | HTTPS, HTTP/3, `www` → apex redirect, HSTS. Config: `deploy/Caddyfile`. |
+
+`IMAGE_TAG` defaults to `latest`; CI tags every image with the commit SHA as well (used for rollbacks).
+
+## Local development without Docker
 
 ```bash
-docker compose up -d
+cd dgh-tech-solutions-api && npm run dev       # API on :8000
+cd dgh-tech-solutions-client && npm start      # Angular on :4200 (talks to http://localhost:8000/api)
 ```
-
-The app will be available at **http://localhost** (port 80).
-
----
-
-## View Logs
-
-```bash
-# All services
-docker compose logs -f
-
-# Backend only
-docker compose logs -f backend
-
-# Frontend / nginx only
-docker compose logs -f frontend
-```
-
----
-
-## Stop
-
-```bash
-docker compose down
-```
-
----
-
-## Restart a Single Container
-
-```bash
-docker compose restart backend
-docker compose restart frontend
-```
-
----
-
-## Rebuild After Code Changes
-
-```bash
-# Rebuild and restart in one command
-docker compose up -d --build
-
-# Or rebuild a specific service
-docker compose up -d --build backend
-docker compose up -d --build frontend
-```
-
----
-
-## Health Check
-
-```bash
-curl http://localhost/api/health
-```
-
-Expected response:
-```json
-{ "success": true, "db": "connected", ... }
-```
-
----
-
-## Local Development (non-Docker)
-
-Local development is unchanged:
-
-```bash
-# Backend
-cd dgh-tech-solutions-api
-npm run dev        # nodemon server.js on :8000
-
-# Frontend
-cd dgh-tech-solutions-client
-npm start          # ng serve on :4200
-```
-
-The `src/environments/environment.ts` still points to `http://localhost:8000/api`, so `ng serve` works as before.
-
----
-
-## DigitalOcean Deployment Notes
-
-1. **Push code** to your repository (GitHub/GitLab).
-2. On your Droplet, install Docker and Docker Compose.
-3. Clone the repo and fill in `.env`.
-4. Run `docker compose up -d --build`.
-5. To serve on HTTPS, put **nginx** or **Caddy** in front on the host (or use a DigitalOcean Load Balancer), terminating TLS and forwarding to port 80 of the frontend container.
-6. Point your DNS `A` record to the Droplet IP.
-7. For the Stripe webhook endpoint, update your Stripe dashboard to `https://yourdomain.com/api/payments/webhook`.
-
-### Resource recommendation (minimum)
-
-| Resource | Recommended |
-|---|---|
-| Droplet | 2 GB RAM / 1 vCPU |
-| MongoDB | Atlas M0 (free) or M10+ |
-| S3 | AWS S3 or DigitalOcean Spaces |

@@ -3,6 +3,7 @@ import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { UserAuthService } from '../../../core/services/user-auth.service';
 import { CartService } from '../../../core/services/cart.service';
+import { AFTER_SIGN_IN, safeReturnUrl } from '../../../core/utils/return-url';
 
 @Component({
   selector: 'app-user-login',
@@ -20,7 +21,7 @@ export class UserLoginComponent {
   loading  = signal(false);
   errorMsg = signal('');
 
-  private returnUrl = '/my-library';
+  private returnUrl = AFTER_SIGN_IN;
 
   constructor(
     private fb:       FormBuilder,
@@ -29,8 +30,8 @@ export class UserLoginComponent {
     private router:   Router,
     route:            ActivatedRoute,
   ) {
-    this.returnUrl = route.snapshot.queryParams['returnUrl'] ?? '/my-library';
-    if (userAuth.isLoggedIn()) router.navigate([this.returnUrl]);
+    this.returnUrl = safeReturnUrl(route.snapshot.queryParams['returnUrl']);
+    if (userAuth.isLoggedIn()) router.navigateByUrl(this.returnUrl);
   }
 
   submit(): void {

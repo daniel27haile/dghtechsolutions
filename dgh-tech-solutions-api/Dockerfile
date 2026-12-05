@@ -1,6 +1,7 @@
 # ── Backend Dockerfile ────────────────────────────────────────────────────────
-# Pin to Alpine 3.21 for reproducible builds; apk upgrade patches all OS CVEs
-FROM node:20-alpine3.21
+# Node 22 LTS (Node 20 reached end-of-life in April 2026). Alpine 3.21 pinned for
+# reproducible builds; apk upgrade patches OS CVEs.
+FROM node:22-alpine3.21
 
 # Upgrade all Alpine packages to latest patch versions (fixes OS-level CVEs)
 # Install wget for the HEALTHCHECK — lighter than curl on Alpine
@@ -12,11 +13,17 @@ WORKDIR /app
 # Copy manifests first so Docker layer cache is reused when only source changes
 COPY package*.json ./
 
-# Install production dependencies only
-RUN npm ci --omit=dev
+# Install all dependencies (including devDeps for TypeScript compilation)
+RUN npm ci
 
 # Copy application source (node_modules excluded via .dockerignore)
 COPY . .
+
+# Compile TypeScript to dist/
+RUN npm run build
+
+# Remove dev dependencies after build
+RUN npm prune --omit=dev
 
 # Never bake .env into the image — secrets are injected at runtime via env_file
 ENV NODE_ENV=production
@@ -30,4 +37,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD wget -qO- http://localhost:8000/api/health || exit 1
 
-CMD ["node", "server.js"]
+CMD ["node", "dist/server.js"]

@@ -3,29 +3,50 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse, ContactMessage } from '../models';
+import { InquiryType } from '../data/contact-options';
+
+export type MessageCounts = Record<'all' | 'new' | 'read' | 'replied' | 'archived', number>;
+export interface MessagesPage extends ApiResponse<ContactMessage[]> { counts?: MessageCounts }
 
 export interface ContactFormData {
   name: string;
   email: string;
   phone?: string;
   company?: string;
-  serviceInterest?: string;
   message: string;
+  inquiryType?: InquiryType;
+  details?: {
+    service?: string;
+    courseId?: string;
+    courseFormat?: string;
+    budget?: string;
+    timeline?: string;
+    teamSize?: string;
+    supportTopic?: string;
+  };
+  /** Honeypot — must stay empty. */
+  website?: string;
+  /** Legacy field, still accepted by the API. */
+  serviceInterest?: string;
 }
+
+export interface ContactSubmitResponse { success: boolean; message: string; id?: string }
+export interface ContactFieldError { path: string; msg: string }
 
 @Injectable({ providedIn: 'root' })
 export class ContactService {
   private readonly base = `${environment.apiUrl}/contact`;
   constructor(private http: HttpClient) {}
 
-  submit(form: ContactFormData): Observable<{ success: boolean; message: string }> {
-    return this.http.post<{ success: boolean; message: string }>(this.base, form);
+  submit(form: ContactFormData): Observable<ContactSubmitResponse> {
+    return this.http.post<ContactSubmitResponse>(this.base, form);
   }
 
-  getMessages(page = 1, limit = 20): Observable<ApiResponse<ContactMessage[]>> {
-    return this.http.get<ApiResponse<ContactMessage[]>>(
-      `${this.base}/messages?page=${page}&limit=${limit}`
-    );
+  /** One page of the admin inbox, optionally filtered by status, plus inbox-wide counts per status. */
+  getMessages(page = 1, limit = 20, status: ContactMessage['status'] | '' = ''): Observable<MessagesPage> {
+    const params: Record<string, string> = { page: String(page), limit: String(limit) };
+    if (status) params['status'] = status;
+    return this.http.get<MessagesPage>(`${this.base}/messages`, { params });
   }
 
   updateStatus(id: string, status: ContactMessage['status']): Observable<ApiResponse<ContactMessage>> {

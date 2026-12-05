@@ -6,14 +6,13 @@ import {
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { Resource, ResourceCategory } from '../../../../core/models';
-import { StarRatingComponent } from '../../../../shared/components/star-rating/star-rating.component';
 
 const PAGE_SIZE = 8;
 
 @Component({
   selector: 'app-resource-contents-modal',
   standalone: true,
-  imports: [StarRatingComponent],
+  imports: [],
   templateUrl: './resource-contents-modal.component.html',
   styleUrls: ['./resource-contents-modal.component.scss'],
 })
@@ -129,7 +128,7 @@ export class ResourceContentsModalComponent implements OnInit, AfterViewInit, On
 
   typeBadge(type: string): string {
     const m: Record<string, string> = {
-      PDF: 'PDF Guide', MULTIPLE_CHOICE: 'Multiple Choice',
+      PDF: 'PDF guide', MULTIPLE_CHOICE: 'Practice quiz',
       SHORT_ANSWER: 'Flashcards', BUNDLE: 'Bundle',
     };
     return m[type] ?? type;

@@ -1,19 +1,17 @@
 # ── Frontend Dockerfile (multi-stage) ────────────────────────────────────────
 
 # ── Stage 1: Build Angular app ────────────────────────────────────────────────
-# Builder stage is never shipped — vulnerabilities here don't affect the final image
-FROM node:20-alpine3.21 AS builder
+# Builder stage is never shipped — vulnerabilities here don't affect the final image.
+# Node 22 LTS (Node 20 reached end-of-life in April 2026; Angular 18 supports 18.19+/20/22).
+FROM node:22-alpine3.21 AS builder
 
 WORKDIR /app
 
 # Copy manifests first for layer caching
 COPY package*.json ./
 
-# Install all dependencies (dev deps required for Angular build tools)
-# npm install is used here because the lock file must be generated inside the
-# container to match this exact Node/npm version. Once a lock file produced
-# inside the container is committed, this can be switched to `npm ci`.
-RUN npm install --no-audit --prefer-offline 2>/dev/null || npm install --no-audit
+# Reproducible install from the committed lock file (dev deps are needed for the Angular build).
+RUN npm ci --no-audit --no-fund
 
 # Copy source and build for production
 # Produces output at dist/dgh-tech-solutions-client/browser/

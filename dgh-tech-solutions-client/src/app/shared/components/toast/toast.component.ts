@@ -42,7 +42,7 @@ import { ToastService } from '../../../core/services/toast.service';
       @media (max-width: 480px) { max-width: 100%; }
       &:is(.toast--success) { background: #059669; color: #fff; }
       &:is(.toast--error)   { background: #dc2626; color: #fff; }
-      &:is(.toast--info)    { background: #2563eb; color: #fff; }
+      &:is(.toast--info)    { background: #1b5bd9; color: #fff; }
     }
     .toast__msg  { flex: 1; }
     .toast__close {

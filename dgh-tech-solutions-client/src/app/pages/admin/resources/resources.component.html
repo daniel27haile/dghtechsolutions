@@ -57,7 +57,8 @@
                   </div>
                 </div>
               </td>
-              <td><span class="type-chip {{ typeClass(r.type) }}">{{ typeBadge(r.type) }}</span></td>
+              <td><span class="type-chip {{ typeClass(r.type) }}">{{ typeBadge(r.type) }}</span>
+                <span class="content-note" [class.content-note--missing]="contentNote(r).missing">{{ contentNote(r).text }}</span></td>
               <td>
                 @if (r.isPaid) { <span class="paid-chip">${{ r.price }}</span> }
                 @else { <span class="free-chip">Free</span> }
@@ -132,6 +133,7 @@
               <td class="cat-cell">{{ r.category }}</td>
               <td>
                 <span class="type-chip {{ typeClass(r.type) }}">{{ typeBadge(r.type) }}</span>
+                <span class="content-note" [class.content-note--missing]="contentNote(r).missing">{{ contentNote(r).text }}</span>
               </td>
               <td>
                 @if (r.isPaid) { <span class="paid-chip">${{ r.price }}</span> }

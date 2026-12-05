@@ -34,6 +34,15 @@ export class CartService {
   private _open        = signal(false);
   private _loading     = signal(false);
 
+  private readonly channel: BroadcastChannel | null =
+    typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('dgh-cart') : null;
+
+  constructor() {
+    this.channel?.addEventListener('message', (e: MessageEvent) => {
+      if (e.data === 'CART_UPDATED') this.load();
+    });
+  }
+
   readonly cart           = this._cart.asReadonly();
   readonly guestItems     = this._guestItems.asReadonly();
   readonly open           = this._open.asReadonly();
@@ -54,31 +63,31 @@ export class CartService {
 
   addItem(resourceId: string): Observable<ApiResponse<CartData>> {
     return this.http.post<ApiResponse<CartData>>(`${this.base}/items`, { resourceId }).pipe(
-      tap(r => { if (r.data) this._cart.set(r.data); })
+      tap(r => { if (r.data) { this._cart.set(r.data); this.notifyOtherTabs(); } })
     );
   }
 
   removeItem(resourceId: string): Observable<ApiResponse<CartData>> {
     return this.http.delete<ApiResponse<CartData>>(`${this.base}/items/${resourceId}`).pipe(
-      tap(r => { if (r.data) this._cart.set(r.data); })
+      tap(r => { if (r.data) { this._cart.set(r.data); this.notifyOtherTabs(); } })
     );
   }
 
   clear(): Observable<ApiResponse<CartData>> {
     return this.http.delete<ApiResponse<CartData>>(this.base).pipe(
-      tap(r => { if (r.data) this._cart.set(r.data); })
+      tap(r => { if (r.data) { this._cart.set(r.data); this.notifyOtherTabs(); } })
     );
   }
 
   applyCoupon(code: string): Observable<ApiResponse<CartData>> {
     return this.http.post<ApiResponse<CartData>>(`${this.base}/coupon`, { code }).pipe(
-      tap(r => { if (r.data) this._cart.set(r.data); })
+      tap(r => { if (r.data) { this._cart.set(r.data); this.notifyOtherTabs(); } })
     );
   }
 
   removeCoupon(): Observable<ApiResponse<CartData>> {
     return this.http.delete<ApiResponse<CartData>>(`${this.base}/coupon`).pipe(
-      tap(r => { if (r.data) this._cart.set(r.data); })
+      tap(r => { if (r.data) { this._cart.set(r.data); this.notifyOtherTabs(); } })
     );
   }
 
@@ -114,17 +123,54 @@ export class CartService {
     localStorage.removeItem(GUEST_CART_KEY);
   }
 
-  /** Merge guest cart into backend cart after login/signup. Clears guest cart on success. */
+  /**
+   * Merge guest cart into backend cart after login/signup.
+   * 409 RESOURCE_ALREADY_OWNED errors are silently swallowed (item is skipped).
+   * 409 RESOURCE_ALREADY_IN_CART errors are also swallowed (already there).
+   * Clears guest cart on completion.
+   */
   mergeGuestCart(): Observable<void> {
     const items = this._guestItems();
     if (!items.length) return of(undefined as void);
     const adds = items.map(item =>
-      this.addItem(item.resourceId).pipe(catchError(() => of(null)))
+      this.addItem(item.resourceId).pipe(
+        catchError((e: { error?: { errorCode?: string } }) => {
+          return of(null); // swallow all errors during merge
+        })
+      )
     );
     return forkJoin(adds).pipe(
       tap(() => this.clearGuestCart()),
       map(() => undefined as void),
     );
+  }
+
+  /**
+   * Like mergeGuestCart but returns the titles of courses already owned
+   * so the caller can show an informational notification.
+   */
+  mergeGuestCartAndReport(): Observable<{ removedOwned: string[] }> {
+    const items = this._guestItems();
+    if (!items.length) return of({ removedOwned: [] });
+    const removedOwned: string[] = [];
+    const adds = items.map(item =>
+      this.addItem(item.resourceId).pipe(
+        catchError((e: { error?: { errorCode?: string } }) => {
+          if (e?.error?.errorCode === 'RESOURCE_ALREADY_OWNED') {
+            removedOwned.push(item.title);
+          }
+          return of(null);
+        })
+      )
+    );
+    return forkJoin(adds).pipe(
+      tap(() => this.clearGuestCart()),
+      map(() => ({ removedOwned })),
+    );
+  }
+
+  private notifyOtherTabs(): void {
+    try { this.channel?.postMessage('CART_UPDATED'); } catch { /* ignore */ }
   }
 
   private empty(): CartData {

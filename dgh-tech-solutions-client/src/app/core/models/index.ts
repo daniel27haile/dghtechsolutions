@@ -53,6 +53,7 @@ export interface Service {
   sortOrder?: number;
   createdAt?: string;
   updatedAt?: string;
+  features?: string[];
 }
 
 export interface ContactMessage {
@@ -64,6 +65,12 @@ export interface ContactMessage {
   company?: string;
   serviceInterest?: string;
   message: string;
+  inquiryType?: 'general' | 'course' | 'project' | 'training' | 'support';
+  details?: {
+    service?: string; courseId?: string | null; courseTitle?: string; courseFormat?: string;
+    budget?: string; timeline?: string; teamSize?: string; supportTopic?: string;
+  };
+  userId?: string | null;
   status: 'new' | 'read' | 'replied' | 'archived';
   createdAt: string;
 }
@@ -169,6 +176,13 @@ export interface LibraryResponse {
   savedFree: LibraryItem[];
 }
 
+// ─── Resource access state ────────────────────────────────────────────────────
+
+export interface ResourceAccessState {
+  isPurchased: boolean;
+  isInLibrary: boolean;
+}
+
 // ─── Resources / Learning Hub ────────────────────────────────────────────────
 
 export type ResourceType     = 'PDF' | 'MULTIPLE_CHOICE' | 'SHORT_ANSWER' | 'BUNDLE';
@@ -209,6 +223,8 @@ export interface Resource {
   type: ResourceType;
   thumbnailUrl?: string;
   pdfUrl?: string;
+  /** True when a PDF exists; pdfUrl itself is only returned to users with access. */
+  hasPdf?: boolean;
   previewPageLimit?: number;
   isPaid: boolean;
   price?: number;
@@ -231,6 +247,8 @@ export interface Resource {
   requirements?: string[];
   targetAudience?: string[];
   ownerId?: string | null;
+  accessState?: ResourceAccessState;
+  publishedAt?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -336,10 +354,10 @@ export interface Coupon {
   scope: 'global' | 'course' | 'publisher';
   courseIds?: string[];
   publisherId?: string;
-  maxRedemptions?: number;
+  maxRedemptions?: number | null;
   redemptionCount?: number;
   oneTimePerUser?: boolean;
-  expiresAt?: string;
+  expiresAt?: string | null;
   minimumCartAmount?: number;
   active: boolean;
   createdBy?: string;
@@ -442,6 +460,156 @@ export interface PublisherSale {
   paidAt: string;
 }
 
+// ─── QR Codes ────────────────────────────────────────────────────────────────
+
+export interface QrCode {
+  _id?: string;
+  name: string;
+  slug: string;
+  destinationUrl: string;
+  isActive: boolean;
+  scanCount: number;
+  lastScannedAt?: string | null;
+  notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface QrScanDaily {
+  _id: string; // 'YYYY-MM-DD'
+  count: number;
+}
+
+export interface QrAnalytics {
+  qrCode: QrCode;
+  daily: QrScanDaily[];
+  totalScans: number;
+  lastScannedAt: string | null;
+}
+
+// ─── Workspace — Tasks & Job Applications ────────────────────────────────────
+
+export interface UserTask {
+  _id?: string;
+  userId?: string;
+  title: string;
+  details?: string;
+  dueDate?: string;
+  /** Optional "HH:mm" on dueDate. */
+  dueTime?: string;
+  completed: boolean;
+  completedAt?: string;
+  jobApplicationId?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type InterviewRoundType = 'Phone screen' | 'Technical' | 'System design' | 'Behavioral' | 'Onsite' | 'Final' | 'HR' | 'Other';
+export type InterviewRoundStatus = 'scheduled' | 'completed' | 'cancelled';
+export const INTERVIEW_ROUND_TYPES: InterviewRoundType[] = ['Phone screen', 'Technical', 'System design', 'Behavioral', 'Onsite', 'Final', 'HR', 'Other'];
+
+export interface InterviewRound {
+  _id?: string;
+  date: string;
+  /** "HH:mm" */
+  time?: string;
+  type?: InterviewRoundType;
+  /** scheduled → completed (logged after the interview) or cancelled. Always set by the API. */
+  status?: InterviewRoundStatus;
+  /** Known after the interview. */
+  difficulty?: 'Easy' | 'Medium' | 'Hard';
+  questions: string;
+  outcome?: string;
+  lessonsLearned?: string;
+}
+
+export interface FollowUp {
+  _id?: string;
+  recruiterName?: string;
+  recruiterEmail?: string;
+  contactMethod?: string;
+  date: string;
+  notes?: string;
+  futureFollowUpDate?: string;
+}
+
+/**
+ * Preparing → Applied → Interview scheduled → Interviewed → Offer (Rejected / Withdrawn / No Response
+ * at any point). The API moves between the interview stages automatically as rounds are scheduled
+ * and logged; older "Interviewing" records come back as one of the two.
+ */
+export type ApplicationStatus =
+  | 'Preparing' | 'Applied' | 'Interview scheduled' | 'Interviewed' | 'Offer'
+  | 'Rejected' | 'Withdrawn' | 'No Response';
+
+export interface JobApplication {
+  _id?: string;
+  userId?: string;
+  company: string;
+  jobTitle: string;
+  jobId?: string;
+  description?: string;
+  applicationDate?: string;
+  status: ApplicationStatus;
+  notes?: string;
+  interviewRounds: InterviewRound[];
+  followUps: FollowUp[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+// ─── Study Track ─────────────────────────────────────────────────────────────
+
+export type TaskPriority = 'low' | 'medium' | 'high';
+
+export interface StudySubtask {
+  _id?: string;
+  title: string;
+  completed: boolean;
+  estimateHours?: number;
+}
+
+export interface StudyTask {
+  _id?: string;
+  title: string;
+  details?: string;
+  dueDate?: string;
+  priority: TaskPriority;
+  estimateHours?: number;
+  completed: boolean;
+  subtasks: StudySubtask[];
+}
+
+export interface StudyTopic {
+  _id?: string;
+  title: string;
+  description?: string;
+  progressPct: number;
+  tasks: StudyTask[];
+}
+
+export interface StudyTrack {
+  _id?: string;
+  userId?: string;
+  name: string;
+  description?: string;
+  isActive: boolean;
+  progressPct: number;
+  topics: StudyTopic[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type InsightPeriod = 'week' | 'month' | 'year' | 'all';
+
+export interface WorkspaceInsights {
+  period: InsightPeriod;
+  applicationsSubmitted: number;
+  interviewsCompleted: number;
+  followUpsSent: number;
+  tasksCompleted: number;
+}
+
 // ─── Analytics ───────────────────────────────────────────────────────────────
 
 export interface AnalyticsSummary {
@@ -453,3 +621,151 @@ export interface AnalyticsSummary {
   daily: { date: string; count: number }[];
   devices: { device: string; count: number }[];
 }
+
+// ── Courses & enrollment ─────────────────────────────────────────────────────
+export type CourseLevel = 'Beginner' | 'Intermediate' | 'Advanced' | 'All Levels';
+export type EnrollmentFormat = 'SELF_PACED' | 'LIVE';
+
+export interface CourseCohort {
+  _id: string;
+  label: string;
+  startDate: string;
+  endDate?: string | null;
+  schedule: string;
+  timezone: string;
+  seatsTotal: number;
+  /** Public API only — null means unlimited. */
+  seatsLeft?: number | null;
+  hasStarted?: boolean;
+  /** Admin API only. */
+  seatsTaken?: number;
+  status?: 'OPEN' | 'CLOSED';
+  /** Admin API and enrolled learners only. */
+  meetingUrl?: string;
+}
+
+export interface LinkedResource { _id: string; title: string; type: ResourceType; isPaid: boolean; }
+
+export interface CourseLesson {
+  _id?: string;
+  title: string;
+  duration: string;
+  isPreview: boolean;
+  /** Present publicly only for preview lessons; always present for enrolled learners/admin. */
+  videoUrl?: string;
+  content?: string;
+  hasVideo?: boolean;
+  /** Admin payload: id of a linked study resource. */
+  resourceId?: string | null;
+  /** Public/learner payload: summary of the linked study resource. */
+  resource?: LinkedResource | null;
+}
+export interface CourseModule { _id?: string; title: string; summary: string; lessons: CourseLesson[]; }
+
+/** Free/Paid is independent of learning format and evaluated per offered format. */
+export type PricingType = 'free' | 'paid';
+export interface CoursePricing { selfPaced: PricingType | null; live: PricingType | null; type: PricingType | 'mixed'; }
+
+export interface CourseSelfPaced {
+  enabled: boolean;
+  price: number;
+  salePrice: number | null;
+  durationHours: number;
+  lessonCount: number;
+  accessDays: number;
+  includes: string[];
+}
+
+export interface CourseLive {
+  enabled: boolean;
+  price: number;
+  salePrice: number | null;
+  durationWeeks: number;
+  sessionsPerWeek: number;
+  sessionLength: string;
+  includes: string[];
+  cohorts: CourseCohort[];
+}
+
+export interface Course {
+  _id: string;
+  title: string;
+  slug: string;
+  subtitle: string;
+  description: string;
+  category: string;
+  level: CourseLevel;
+  language: string;
+  thumbnailUrl: string;
+  tags: string[];
+  outcomes: string[];
+  requirements: string[];
+  audience: string[];
+  tools: string[];
+  curriculum: CourseModule[];
+  instructor: { name: string; title: string; bio: string; avatarUrl: string; linkedinUrl: string };
+  faqs: { question: string; answer: string }[];
+  certificate: boolean;
+  selfPaced: CourseSelfPaced;
+  live: CourseLive;
+  isFeatured: boolean;
+  isPublished: boolean;
+  sortOrder: number;
+  createdAt?: string;
+  updatedAt?: string;
+  pricing?: CoursePricing;
+  enrolledCount?: number;
+  myEnrollments?: { _id: string; format: EnrollmentFormat; cohortId: string | null; cohortLabel: string; cohortStartDate: string | null; progressPercent?: number; lastLessonId?: string; completedAt?: string | null }[];
+  enrollmentCounts?: { selfPaced: number; live: number };
+}
+
+export interface CourseCategory { name: string; count: number; }
+
+export interface UpcomingCohort extends CourseCohort {
+  course: { _id: string; title: string; slug: string; category: string; level: CourseLevel; durationWeeks: number; price: number; salePrice: number | null };
+}
+
+export interface Enrollment {
+  _id: string;
+  userId: string;
+  userEmail: string;
+  userName: string;
+  courseId: string | null;
+  courseTitle: string;
+  courseSlug: string;
+  format: EnrollmentFormat;
+  cohortId: string | null;
+  cohortLabel: string;
+  cohortStartDate: string | null;
+  status: 'PENDING' | 'ACTIVE' | 'CANCELLED' | 'REFUNDED';
+  amount: number;
+  currency: string;
+  activatedAt: string | null;
+  createdAt: string;
+  completedLessonIds?: string[];
+  lastLessonId?: string;
+  progressPercent?: number;
+  lastAccessedAt?: string | null;
+  completedAt?: string | null;
+  /** Admin list only: lessons done / in the course now. */
+  completedLessons?: number;
+  totalLessons?: number | null;
+  course?: Partial<Course> | null;
+  cohort?: { label: string; startDate: string; endDate?: string | null; schedule: string; timezone: string } | null;
+}
+
+export interface EnrollResult { enrollment: Enrollment; checkoutUrl: string | null; }
+
+export interface LearnLesson { _id: string; title: string; duration: string; isPreview: boolean; videoUrl: string; content: string; resource: LinkedResource | null; }
+export interface LearnData {
+  course: {
+    _id: string; title: string; slug: string; subtitle: string; category: string; level: CourseLevel; thumbnailUrl: string;
+    instructor: Course['instructor']; certificate: boolean;
+    live: { sessionsPerWeek: number; sessionLength: string; durationWeeks: number };
+    curriculum: { _id: string; title: string; summary: string; lessons: LearnLesson[] }[];
+  };
+  formats: EnrollmentFormat[];
+  cohort: { _id: string; label: string; startDate: string; endDate?: string | null; schedule: string; timezone: string; meetingUrl: string } | null;
+  progress: { completedLessonIds: string[]; lastLessonId: string; totalLessons: number; percent: number };
+}
+export interface ProgressResult { completedLessonIds: string[]; lastLessonId: string; percent: number; totalLessons: number; }

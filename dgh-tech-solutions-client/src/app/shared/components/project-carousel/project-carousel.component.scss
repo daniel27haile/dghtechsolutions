@@ -110,7 +110,7 @@
   align-items: center;
   gap: .4rem;
   padding: .6rem 1.5rem;
-  background: var(--clr-primary, #2563eb);
+  background: var(--clr-primary, #1b5bd9);
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -121,8 +121,8 @@
   transition: background .15s, transform .15s;
   margin-top: .25rem;
 
-  &:hover { background: var(--clr-primary-hover, #1d4ed8); transform: translateY(-1px); }
-  &:focus-visible { outline: 3px solid var(--clr-primary, #2563eb); outline-offset: 3px; }
+  &:hover { background: var(--clr-primary-hover, #154ab5); transform: translateY(-1px); }
+  &:focus-visible { outline: 3px solid var(--clr-primary, #1b5bd9); outline-offset: 3px; }
 }
 
 // ── Project card ───────────────────────────────────────────────────────────
@@ -143,7 +143,7 @@
   }
 
   &:focus-within {
-    outline: 2px solid var(--clr-primary, #2563eb);
+    outline: 2px solid var(--clr-primary, #1b5bd9);
     outline-offset: 2px;
   }
 }
@@ -175,7 +175,7 @@
   justify-content: center;
   background: linear-gradient(135deg, #e0e7ff 0%, #dbeafe 100%);
   font-size: 3.5rem;
-  font-weight: 800;
+  font-weight: 700;
   color: rgba(37,99,235,.22);
   text-transform: uppercase;
   user-select: none;
@@ -246,7 +246,7 @@
   padding: .18rem .55rem;
   border-radius: 4px;
   background: rgba(37,99,235,.07);
-  color: var(--clr-primary, #2563eb);
+  color: var(--clr-primary, #1b5bd9);
   border: 1px solid rgba(37,99,235,.15);
   white-space: nowrap;
 }
@@ -275,7 +275,7 @@
   align-items: center;
   gap: .3rem;
   padding: .48rem 1rem;
-  background: var(--clr-primary, #2563eb);
+  background: var(--clr-primary, #1b5bd9);
   color: #fff;
   border: none;
   border-radius: 7px;
@@ -285,8 +285,8 @@
   transition: background .15s, transform .15s;
   flex-shrink: 0;
 
-  &:hover { background: var(--clr-primary-hover, #1d4ed8); transform: translateY(-1px); }
-  &:focus-visible { outline: 3px solid var(--clr-primary, #2563eb); outline-offset: 3px; }
+  &:hover { background: var(--clr-primary-hover, #154ab5); transform: translateY(-1px); }
+  &:focus-visible { outline: 3px solid var(--clr-primary, #1b5bd9); outline-offset: 3px; }
 }
 
 .btn-live {
@@ -304,6 +304,6 @@
   transition: color .15s, border-color .15s;
   flex-shrink: 0;
 
-  &:hover { color: var(--clr-primary, #2563eb); border-color: var(--clr-primary, #2563eb); }
-  &:focus-visible { outline: 3px solid var(--clr-primary, #2563eb); outline-offset: 3px; }
+  &:hover { color: var(--clr-primary, #1b5bd9); border-color: var(--clr-primary, #1b5bd9); }
+  &:focus-visible { outline: 3px solid var(--clr-primary, #1b5bd9); outline-offset: 3px; }
 }

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse, McqQuestion, Resource, ShortAnswerCard } from '../models';
@@ -22,6 +22,16 @@ export class ResourceService {
     return this.http.get<ApiResponse<Resource[]>>(`${this.base}/featured`);
   }
 
+  /** Resources published in the last 48 hours, newest first. */
+  getNewReleases(): Observable<ApiResponse<Resource[]>> {
+    return this.http.get<ApiResponse<Resource[]>>(`${this.base}/new-releases`);
+  }
+
+  /** Highest-rated resource with at least 5 reviews, or null. */
+  getTopRated(): Observable<ApiResponse<Resource | null>> {
+    return this.http.get<ApiResponse<Resource | null>>(`${this.base}/top-rated`);
+  }
+
   getById(id: string): Observable<ApiResponse<Resource>> {
     return this.http.get<ApiResponse<Resource>>(`${this.base}/${id}`);
   }
@@ -32,6 +42,11 @@ export class ResourceService {
 
   getCards(resourceId: string): Observable<ApiResponse<ShortAnswerCard[]>> {
     return this.http.get<ApiResponse<ShortAnswerCard[]>>(`${this.base}/${resourceId}/cards`);
+  }
+
+  /** Free preview of a paid PDF (first pages only). Headers carry the preview and full page counts. */
+  getPdfPreview(resourceId: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.base}/${resourceId}/preview.pdf`, { responseType: 'blob', observe: 'response' });
   }
 
   // ── Admin ─────────────────────────────────────────────────────────────────

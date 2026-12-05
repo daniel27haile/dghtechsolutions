@@ -1,1026 +1,640 @@
-@if (loading()) {
-  <div class="viewer-loading">
-    <div class="spinner"></div>
-    <p>Loading resource...</p>
-  </div>
+@if (loading() || autoStartPending()) {
+  <div class="state"><div class="spinner"></div><p>Loading…</p></div>
 } @else if (errorMsg()) {
-  <div class="viewer-error">
+  <div class="state">
     <p>{{ errorMsg() }}</p>
-    <a routerLink="/resources" class="btn btn--outline">Back to Resources</a>
+    <a routerLink="/resources" [queryParams]="{ tab: 'materials' }" class="btn btn--outline">Back to study materials</a>
   </div>
-} @else if (resource()) {
+} @else {
+@if (resource(); as r) {
 
-  <!-- ═══════════════════════════════════════════════════════════════════════
-       LEARNING SCREEN  (MCQ · Flashcard · PDF · Bundle)
-       Shown when learningMode() is 'learning' or 'review'
-       ═══════════════════════════════════════════════════════════════════════ -->
   @if (learningMode() !== 'off') {
-
-    <!-- ── Compact topbar ──────────────────────────────────────────────────── -->
-    <div class="learn-topbar">
-      <div class="container learn-topbar__inner">
-        <button class="learn-topbar__back btn--ghost" type="button" (click)="backToIntro()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
-          Back to Details
+    <!-- ═════════════════════════════ LEARNING ═════════════════════════════ -->
+    <div class="lv-bar">
+      <div class="container lv-bar__inner">
+        <button class="lv-bar__back" type="button" (click)="backToIntro()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          <span>Overview</span>
         </button>
-        <span class="learn-topbar__title">{{ normalizeText(resource()!.title) }}</span>
-        @if (progress()) {
-          <span class="learn-topbar__pos">{{ progress() }}</span>
+        <span class="lv-bar__title">{{ normalizeText(r.title) }}</span>
+        @if (position() && !finished() && !showPhaseComplete()) {
+          <span class="lv-bar__pos">{{ position() }}</span>
         }
       </div>
+      @if (!isPdf()) {
+        <div class="lv-bar__track" role="progressbar" [attr.aria-valuenow]="barPct()" aria-valuemin="0" aria-valuemax="100" aria-label="Progress">
+          <div class="lv-bar__fill" [style.width.%]="barPct()"></div>
+        </div>
+      }
     </div>
 
-    <!-- ── PDF progress band (PDF only) ───────────────────────────────────── -->
-    @if (canTrackProgress() && progressLoaded() && resource()!.type === 'PDF') {
-      <div class="cpb">
-        <div class="container">
-          <div class="cpb-top">
-            <div class="cpb-meta">
-              <span class="cpb-title">Course Progress</span>
-              <span class="cpb-pct-num" [class.cpb-pct-num--done]="isCompleted()">{{ displayPct() }}%</span>
-            </div>
-            <div class="cpb-actions">
-              @if (isCompleted()) {
-                <button class="btn btn--outline btn--sm" (click)="resetProgress()">Mark as Unread</button>
-              } @else {
-                <button class="btn btn--outline btn--sm" (click)="markPdfComplete()">Mark as Complete</button>
-              }
-            </div>
+    @if (isPdf() && isPreviewMode()) {
+      <!-- ── PDF free preview (first pages only) ── -->
+      <div class="container pdf-wrap" (contextmenu)="onContextMenu($event)">
+        <div class="pdf-preview-bar">
+          <div>
+            <p class="lv-flag">Free preview</p>
+            <p class="pdf-preview-bar__text">
+              @if (pdfTotalPages()) { You're reading the first {{ pdfPreviewPages() }} of {{ pdfTotalPages() }} pages. }
+              @else { You're reading the first {{ sampleCount() }} pages. }
+            </p>
           </div>
-          <div class="cpb-bar-row">
-            <app-progress-bar [pct]="displayPct()" />
+          <div class="pdf-preview-bar__buy">
+            <span class="price__now price__now--sm">${{ price().toFixed(2) }}</span>
+            <button class="btn btn--primary btn--sm" type="button" (click)="handleCartAction()" [disabled]="addingToCart()">
+              {{ addingToCart() ? 'Adding…' : cartSvc.isInCart(r._id ?? '') ? 'Go to cart' : 'Add to cart' }}
+            </button>
+            <button class="btn btn--outline btn--sm" type="button" (click)="startCheckout()" [disabled]="checkingOut()">{{ checkingOut() ? 'Opening…' : 'Buy now' }}</button>
           </div>
         </div>
-      </div>
-    }
-
-    <!-- ── Preview two-column layout (MCQ · Flashcard only) ─────────────── -->
-    @if (isPreviewMode()) {
-      <div class="container preview-body">
-        <div class="preview-layout">
-
-          <!-- ─ Left: preview question / flashcard ───────────────────────── -->
-          <div class="preview-main">
-            <div class="preview-badge">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              Preview &mdash; sample {{ resource()!.type === 'MULTIPLE_CHOICE' ? 'questions' : 'flashcards' }}
-            </div>
-
-            @if (resource()!.type === 'MULTIPLE_CHOICE' && questions().length > 0) {
-              <div class="mcq-card">
-                <p class="mcq-question">{{ currentQuestion()?.question }}</p>
-                <div class="choices-list" role="radiogroup" [attr.aria-label]="'Choices for preview question ' + (currentQIndex() + 1)">
-                  @for (label of ['A','B','C','D']; track label) {
-                    <button
-                      class="choice-btn"
-                      [class.choice--selected]="!currentAnswer().revealed && currentAnswer().selected === label"
-                      [class.choice--correct]="currentAnswer().revealed && label === (currentQuestion()?.correctAnswer ?? '')"
-                      [class.choice--wrong]="currentAnswer().revealed && label === currentAnswer().selected && label !== (currentQuestion()?.correctAnswer ?? '')"
-                      [disabled]="currentAnswer().revealed"
-                      (click)="selectAnswer(label)"
-                      [attr.aria-label]="label + ': ' + getChoice(label)"
-                    >
-                      <span class="choice-label">{{ label }}</span>
-                      <span class="choice-text">{{ getChoice(label) }}</span>
-                      @if (currentAnswer().revealed) {
-                        @if (label === (currentQuestion()?.correctAnswer ?? '')) {
-                          <span class="choice-icon">&#10003;</span>
-                        } @else if (label === currentAnswer().selected && label !== (currentQuestion()?.correctAnswer ?? '')) {
-                          <span class="choice-icon">&#10005;</span>
-                        }
-                      }
-                    </button>
-                  }
-                </div>
-                @if (currentAnswer().revealed) {
-                  <div class="answer-feedback" [class.correct]="currentAnswer().selected === (currentQuestion()?.correctAnswer ?? '')">
-                    @if (currentAnswer().selected === (currentQuestion()?.correctAnswer ?? '')) {
-                      Correct!
-                    } @else {
-                      Incorrect &mdash; the correct answer is {{ currentQuestion()?.correctAnswer ?? '' }}.
-                    }
-                  </div>
-                }
-              </div>
-
-              @if (questions().length > 1) {
-                <div class="mcq-nav preview-nav">
-                  <div class="nav-left">
-                    @if (!isFirstQuestion()) {
-                      <button class="nav-btn nav-btn--prev" (click)="prevQuestion()">&#8592; Previous</button>
-                    }
-                  </div>
-                  <div class="nav-center">
-                    @if (currentAnswer().revealed && currentQuestion()?.explanation) {
-                      <button class="btn btn--outline btn--sm" (click)="openExplanation()">Check Explanation</button>
-                    }
-                  </div>
-                  <div class="nav-right">
-                    @if (!isLastQuestion()) {
-                      <button class="nav-btn nav-btn--next" (click)="nextQuestion()">Next &#8594;</button>
-                    }
-                  </div>
-                </div>
-              }
-            }
-
-            @if (resource()!.type === 'SHORT_ANSWER' && cards().length > 0) {
-              <div class="flashcard-scene" [class.flipped]="cardFlipped()">
-                <div class="flashcard">
-                  <div class="flashcard-front">
-                    <span class="card-side-label">Question</span>
-                    <p class="card-content">{{ currentCard()?.question }}</p>
-                    <button class="flip-btn" (click)="flipCard()">Flip for Answer &#8595;</button>
-                  </div>
-                  <div class="flashcard-back">
-                    <span class="card-side-label">Answer</span>
-                    <p class="card-content">{{ currentCard()?.answer }}</p>
-                    @if (currentCard()?.explanation) {
-                      <p class="card-explanation">{{ currentCard()?.explanation }}</p>
-                    }
-                    <button class="flip-btn flip-btn--back" (click)="flipCard()">&#8593; Show Question</button>
-                  </div>
-                </div>
-              </div>
-
-              @if (cards().length > 1) {
-                <div class="mcq-nav preview-nav">
-                  <div class="nav-left">
-                    @if (!isFirstCard()) {
-                      <button class="nav-btn nav-btn--prev" (click)="prevCard()">&#8592; Previous</button>
-                    }
-                  </div>
-                  <div class="nav-center">
-                    <button class="btn btn--outline btn--sm" (click)="flipCard()">
-                      {{ cardFlipped() ? 'Show Question' : 'Flip for Answer' }}
-                    </button>
-                  </div>
-                  <div class="nav-right">
-                    @if (!isLastCard()) {
-                      <button class="nav-btn nav-btn--next" (click)="nextCard()">Next &#8594;</button>
-                    }
-                  </div>
-                </div>
-              }
-            }
-
-            <div class="preview-note">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              @if (resource()!.lessonCount) {
-                Showing {{ questions().length || cards().length }} of {{ resource()!.lessonCount }}
-                {{ resource()!.type === 'MULTIPLE_CHOICE' ? 'questions' : 'flashcards' }}. Unlock all with full access.
-              } @else {
-                Preview only — purchase to unlock the full resource.
-              }
-            </div>
-          </div>
-
-          <!-- ─ Right: purchase sidebar ───────────────────────────────────── -->
-          <aside class="preview-sidebar">
-            <h3 class="preview-sidebar__heading">Unlock Full Access</h3>
-
-            <div class="preview-sidebar__price">
-              @if (resource()!.pricing?.oldPrice && resource()!.pricing!.oldPrice! > (resource()!.pricing?.salePrice ?? resource()!.price ?? 0)) {
-                <span class="intro-old-price">${{ resource()!.pricing!.oldPrice!.toFixed(2) }}</span>
-              }
-              <span class="preview-sidebar__price-val">${{ (resource()!.pricing?.salePrice ?? resource()!.price ?? 0).toFixed(2) }}</span>
-              @if (resource()!.pricing?.discountPercent && resource()!.pricing!.discountPercent! > 0) {
-                <span class="intro-discount-badge">{{ resource()!.pricing!.discountPercent }}% OFF</span>
-              }
-            </div>
-
-            <div class="preview-sidebar__actions">
-              <button
-                class="btn btn--primary btn--lg preview-sidebar__cta"
-                type="button"
-                (click)="addToCart()"
-                [disabled]="cartSvc.isInCart(resource()!._id ?? '')"
-              >
-                {{ cartSvc.isInCart(resource()!._id ?? '') ? 'In Cart' : 'Add to Cart' }}
-              </button>
-              <button class="btn btn--outline preview-sidebar__cta" type="button" (click)="startCheckout()" [disabled]="checkingOut()">
-                {{ checkingOut() ? 'Redirecting…' : 'Buy Now' }}
-              </button>
-            </div>
-
-            @if (checkoutError()) {
-              <p class="intro-checkout-error">{{ checkoutError() }}</p>
-            }
-            @if (!userAuth.isLoggedIn()) {
-              <p class="intro-login-hint">
-                Already purchased? <a routerLink="/login" class="purchase-link">Sign in</a>
-              </p>
-            }
-
-            <ul class="intro-included-list preview-sidebar__features">
-              @if (resource()!.lessonCount) {
-                <li>
-                  {{ resource()!.lessonCount }}
-                  {{ resource()!.type === 'MULTIPLE_CHOICE' ? 'practice questions' : 'flashcards' }}
-                </li>
-              }
-              <li><span class="iil__icon">&#9889;</span> Lifetime Access</li>
-              <li><span class="iil__icon">&#8734;</span> Unlimited Attempts</li>
-              <li>
-                <span class="iil__icon">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                </span>
-                Progress Saved
-              </li>
-            </ul>
-          </aside>
-
-        </div>
-      </div>
-    }
-
-    <!-- ── Multiple Choice viewer ─────────────────────────────────────────── -->
-    @if (resource()!.type === 'MULTIPLE_CHOICE' && !isPreviewMode()) {
-      @if (questions().length === 0 && (!requiresPurchase() || hasAccess())) {
-        <div class="container viewer-body">
-          <div class="empty-state">
-            <div class="empty-state__icon">&#9998;</div>
-            <p class="empty-state__title">No questions yet</p>
-            <p class="empty-state__text">Questions will appear here once they are published.</p>
-          </div>
-        </div>
-      } @else if (showLearningContent()) {
-        <div class="container viewer-body">
-
-          @if (showPhaseComplete()) {
-            <!-- ── Phase 1 complete screen ── -->
-            <div class="phase-break">
-              <div class="phase-break__icon" aria-hidden="true">
-                <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
-              </div>
-              <p class="phase-break__label">Phase 1 Complete</p>
-              <h2 class="phase-break__heading">{{ phaseLabel1() }} section finished!</h2>
-              <p class="phase-break__sub">Great work. Ready to continue to the {{ phaseLabel2() }} section?</p>
-              <button class="btn btn--primary" (click)="continueToPhase2()">
-                Continue to Phase 2: {{ phaseLabel2() }} &#8594;
-              </button>
-            </div>
-          } @else {
-
-            <!-- Progress -->
-            <div class="viewer-progress">
-              <div class="viewer-progress__top">
-                <span class="viewer-progress__label">Progress</span>
-                <span class="viewer-progress__pct" [class.viewer-progress__pct--done]="localProgressPct() >= 100">{{ localProgressPct() }}%</span>
-              </div>
-              <p class="viewer-progress__count">{{ answeredCount() }} of {{ questions().length }} Questions Completed</p>
-              <div
-                class="viewer-progress__track"
-                role="progressbar"
-                [attr.aria-valuenow]="localProgressPct()"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-label="Quiz progress"
-              >
-                <div
-                  class="viewer-progress__fill"
-                  [class.viewer-progress__fill--done]="localProgressPct() >= 100"
-                  [style.width.%]="localProgressPct()"
-                ></div>
-              </div>
-            </div>
-
-            <!-- Phase label chip -->
-            @if (isPhased()) {
-              <div class="phase-chip" [class.phase-chip--2]="activeQPhase() === 2">
-                Phase {{ activeQPhase() }}: {{ activeQPhase() === 1 ? phaseLabel1() : phaseLabel2() }}
-              </div>
-            }
-
-            <!-- Question card -->
-            <div class="mcq-card">
-              <p class="mcq-question">{{ currentQuestion()?.question }}</p>
-
-              <div class="choices-list" role="radiogroup" [attr.aria-label]="'Choices for question ' + (currentQIndex() + 1)">
-                @for (label of ['A','B','C','D']; track label) {
-                  <button
-                    class="choice-btn"
-                    [class.choice--selected]="!currentAnswer().revealed && currentAnswer().selected === label"
-                    [class.choice--correct]="currentAnswer().revealed && label === (currentQuestion()?.correctAnswer ?? '')"
-                    [class.choice--wrong]="currentAnswer().revealed && label === currentAnswer().selected && label !== (currentQuestion()?.correctAnswer ?? '')"
-                    [disabled]="currentAnswer().revealed"
-                    (click)="selectAnswer(label)"
-                    [attr.aria-label]="label + ': ' + getChoice(label)"
-                  >
-                    <span class="choice-label">{{ label }}</span>
-                    <span class="choice-text">{{ getChoice(label) }}</span>
-                    @if (currentAnswer().revealed) {
-                      @if (label === (currentQuestion()?.correctAnswer ?? '')) {
-                        <span class="choice-icon">&#10003;</span>
-                      } @else if (label === currentAnswer().selected && label !== (currentQuestion()?.correctAnswer ?? '')) {
-                        <span class="choice-icon">&#10005;</span>
-                      }
-                    }
-                  </button>
-                }
-              </div>
-
-              @if (currentAnswer().revealed) {
-                <div class="answer-feedback" [class.correct]="currentAnswer().selected === (currentQuestion()?.correctAnswer ?? '')">
-                  @if (currentAnswer().selected === (currentQuestion()?.correctAnswer ?? '')) {
-                    Correct!
-                  } @else {
-                    Incorrect &mdash; the correct answer is {{ currentQuestion()?.correctAnswer ?? '' }}.
-                  }
-                </div>
-              }
-            </div>
-
-            <!-- Navigation -->
-            <div class="mcq-nav">
-              <div class="nav-left">
-                @if (!isFirstQuestion()) {
-                  <button class="nav-btn nav-btn--prev" (click)="prevQuestion()">&#8592; Previous</button>
-                }
-              </div>
-              <div class="nav-center">
-                @if (currentAnswer().revealed && currentQuestion()?.explanation) {
-                  <button class="btn btn--outline btn--sm" (click)="openExplanation()">Check Explanation</button>
-                }
-              </div>
-              <div class="nav-right">
-                @if (!isLastQuestion()) {
-                  @if (isPhased() && currentQIndex() === phase1QCount() - 1 && questions().length > phase1QCount()) {
-                    <button class="nav-btn nav-btn--next nav-btn--phase" (click)="nextQuestion()" [disabled]="!currentAnswer().revealed">
-                      Phase 2: {{ phaseLabel2() }} &#8594;
-                    </button>
-                  } @else {
-                    <button class="nav-btn nav-btn--next" (click)="nextQuestion()">Next &#8594;</button>
-                  }
-                } @else if (mcqComplete()) {
-                  <span class="finish-chip">Quiz Complete &#10003;</span>
-                }
-              </div>
-            </div>
-
-          }
-
-        </div>
-      }
-    }
-
-    <!-- ── Flashcard viewer ────────────────────────────────────────────────── -->
-    @if (resource()!.type === 'SHORT_ANSWER' && !isPreviewMode()) {
-      @if (cards().length === 0 && (!requiresPurchase() || hasAccess())) {
-        <div class="container viewer-body">
-          <div class="empty-state">
-            <div class="empty-state__icon">&#128276;</div>
-            <p class="empty-state__title">No flashcards yet</p>
-            <p class="empty-state__text">Cards will appear here once they are published.</p>
-          </div>
-        </div>
-      } @else if (showLearningContent()) {
-        <div class="container viewer-body">
-
-          @if (showPhaseComplete()) {
-            <!-- ── Phase 1 complete screen ── -->
-            <div class="phase-break">
-              <div class="phase-break__icon" aria-hidden="true">
-                <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
-              </div>
-              <p class="phase-break__label">Phase 1 Complete</p>
-              <h2 class="phase-break__heading">{{ phaseLabel1() }} section finished!</h2>
-              <p class="phase-break__sub">Great work. Ready to continue to the {{ phaseLabel2() }} section?</p>
-              <button class="btn btn--primary" (click)="continueToPhase2()">
-                Continue to Phase 2: {{ phaseLabel2() }} &#8594;
-              </button>
-            </div>
-          } @else {
-
-            <!-- Progress -->
-            <div class="viewer-progress">
-              <div class="viewer-progress__top">
-                <span class="viewer-progress__label">Progress</span>
-                <span class="viewer-progress__pct" [class.viewer-progress__pct--done]="localProgressPct() >= 100">{{ localProgressPct() }}%</span>
-              </div>
-              <p class="viewer-progress__count">Card {{ currentCardIndex() + 1 }} of {{ cards().length }}</p>
-              <div
-                class="viewer-progress__track"
-                role="progressbar"
-                [attr.aria-valuenow]="localProgressPct()"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-label="Flashcard progress"
-              >
-                <div
-                  class="viewer-progress__fill"
-                  [class.viewer-progress__fill--done]="localProgressPct() >= 100"
-                  [style.width.%]="localProgressPct()"
-                ></div>
-              </div>
-            </div>
-
-            <!-- Phase label chip -->
-            @if (isPhased()) {
-              <div class="phase-chip" [class.phase-chip--2]="activeCardPhase() === 2">
-                Phase {{ activeCardPhase() }}: {{ activeCardPhase() === 1 ? phaseLabel1() : phaseLabel2() }}
-              </div>
-            }
-
-            <!-- Flashcard -->
-            <div class="flashcard-scene" [class.flipped]="cardFlipped()">
-              <div class="flashcard">
-                <div class="flashcard-front">
-                  <span class="card-side-label">Question</span>
-                  <p class="card-content">{{ currentCard()?.question }}</p>
-                  <button class="flip-btn" (click)="flipCard()">Flip for Answer &#8595;</button>
-                </div>
-                <div class="flashcard-back">
-                  <span class="card-side-label">Answer</span>
-                  <p class="card-content">{{ currentCard()?.answer }}</p>
-                  @if (currentCard()?.explanation) {
-                    <p class="card-explanation">{{ currentCard()?.explanation }}</p>
-                  }
-                  <button class="flip-btn flip-btn--back" (click)="flipCard()">&#8593; Show Question</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Navigation -->
-            <div class="mcq-nav">
-              <div class="nav-left">
-                @if (!isFirstCard()) {
-                  <button class="nav-btn nav-btn--prev" (click)="prevCard()">&#8592; Previous</button>
-                }
-              </div>
-              <div class="nav-center">
-                <button class="btn btn--outline btn--sm" (click)="flipCard()">
-                  {{ cardFlipped() ? 'Show Question' : 'Flip for Answer' }}
-                </button>
-              </div>
-              <div class="nav-right">
-                @if (!isLastCard()) {
-                  @if (isPhased() && currentCardIndex() === phase1CardCount() - 1 && cards().length > phase1CardCount()) {
-                    <button class="nav-btn nav-btn--next nav-btn--phase" (click)="nextCard()">
-                      Phase 2: {{ phaseLabel2() }} &#8594;
-                    </button>
-                  } @else {
-                    <button class="nav-btn nav-btn--next" (click)="nextCard()">Next &#8594;</button>
-                  }
-                } @else {
-                  <button class="btn btn--primary btn--sm" (click)="markAllDone()">All Done &#10003;</button>
-                }
-              </div>
-            </div>
-
-          }
-
-        </div>
-      }
-    }
-
-    <!-- ── Bundle viewer ──────────────────────────────────────────────────── -->
-    @if (resource()!.type === 'BUNDLE') {
-      <div class="container viewer-body">
-        <div class="bundle-info">
-          <div class="bundle-info__icon">&#128230;</div>
-          <h2>What's Included</h2>
-          <p>This bundle gives you lifetime access to the following resources:</p>
-          @if ((resource()!.includedResourceIds?.length ?? 0) === 0) {
-            <p class="bundle-empty">No resources have been added to this bundle yet.</p>
-          } @else {
-            <ul class="bundle-list">
-              @for (id of resource()!.includedResourceIds ?? []; track id) {
-                <li class="bundle-list__item">
-                  <span class="bundle-check">&#10003;</span>
-                  <a [routerLink]="['/resources', id]" class="bundle-resource-link">View resource</a>
-                </li>
-              }
-            </ul>
-          }
-          @if (!hasAccess() && resource()!.isPaid) {
-            <div class="bundle-purchase">
-              @if (checkoutError()) { <p class="purchase-gate__error">{{ checkoutError() }}</p> }
-              <button class="btn btn--primary btn--lg" (click)="startCheckout()" [disabled]="checkingOut()">
-                {{ checkingOut() ? 'Redirecting…' : ('Get Bundle — $' + resource()!.price) }}
-              </button>
-              @if (!userAuth.isLoggedIn()) {
-                <p class="purchase-gate__login">
-                  Already purchased? <a routerLink="/login" class="purchase-link">Sign in</a> to access it.
-                </p>
-              }
-            </div>
-          } @else if (hasAccess()) {
-            <p class="bundle-owned">&#10003; You have lifetime access to this bundle.</p>
-          }
-        </div>
-      </div>
-    }
-
-    <!-- ── PDF viewer ─────────────────────────────────────────────────────── -->
-    @if (resource()!.type === 'PDF') {
-      <div class="container viewer-body">
-        @if (!resource()!.pdfUrl) {
-          <div class="empty-state">
-            <div class="empty-state__icon">&#128196;</div>
-            <p class="empty-state__title">PDF not available</p>
-            <p class="empty-state__text">The PDF for this resource has not been uploaded yet.</p>
+        @if (pdfPreviewSrc()) {
+          <iframe class="pdf-frame" [src]="pdfPreviewSrc()" [title]="r.title + ' (preview)'" allow="fullscreen"></iframe>
+        } @else if (pdfPreviewError()) {
+          <div class="empty">
+            <p class="empty__title">The preview isn't available right now</p>
+            <p>{{ pdfPreviewError() }}</p>
+            <button class="btn btn--outline btn--sm" type="button" style="margin-top:1rem" (click)="loadPdfPreview()">Try again</button>
           </div>
         } @else {
-          <div class="pdf-viewer-wrap" (contextmenu)="onContextMenu($event)">
-            @if (resource()!.isPaid && !hasAccess()) {
-              <div class="pdf-gate">
-                <div class="pdf-gate-icon">&#128274;</div>
-                <h2>Full Access Required</h2>
-                <p>This is a paid resource. Purchase one-time lifetime access to read the full PDF.</p>
-                @if (checkoutError()) {
-                  <p class="pdf-gate-error">{{ checkoutError() }}</p>
-                }
-                <button class="btn btn--primary" (click)="startCheckout()" [disabled]="checkingOut()">
-                  {{ checkingOut() ? 'Redirecting…' : ('Purchase Access — $' + resource()!.price) }}
-                </button>
-                @if (!userAuth.isLoggedIn()) {
-                  <p class="purchase-gate__login">
-                    Already purchased? <a routerLink="/login" class="purchase-link">Sign in</a> to access it.
-                  </p>
-                }
-              </div>
+          <div class="state"><div class="spinner"></div><p>Preparing the preview…</p></div>
+        }
+        <section class="sample-end" aria-labelledby="pdf-end-title">
+          <h2 id="pdf-end-title">That's the end of the free preview</h2>
+          <p>Get the full guide{{ pdfTotalPages() ? ' (all ' + pdfTotalPages() + ' pages)' : '' }} with lifetime access.</p>
+          <ng-container [ngTemplateOutlet]="buyButtons" />
+        </section>
+      </div>
+    } @else if (isPdf()) {
+      <!-- ── PDF reader ── -->
+      <div class="container pdf-wrap" (contextmenu)="onContextMenu($event)">
+        @if (pdfSrc()) {
+          <div class="pdf-bar">
+            @if (canTrackProgress()) {
+              @if (isCompleted()) {
+                <span class="pdf-bar__status pdf-bar__status--done">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                  Marked as read
+                </span>
+                <button class="btn btn--ghost btn--sm" type="button" (click)="resetProgress()">Mark as unread</button>
+              } @else {
+                <span class="pdf-bar__status">Finished reading? Mark it so it shows as done in your library.</span>
+                <button class="btn btn--outline btn--sm" type="button" (click)="markPdfComplete()">Mark as read</button>
+              }
             } @else {
-              <div class="pdf-frame-wrap">
-                <div class="pdf-security-notice">
-                  Viewing in secure read-only mode. Downloading and printing are disabled.
-                </div>
-                <iframe
-                  class="pdf-frame"
-                  [src]="resource()!.pdfUrl + '#toolbar=0&navpanes=0&scrollbar=0'"
-                  title="{{ resource()!.title }} PDF"
-                  allow="fullscreen"
-                  sandbox="allow-same-origin allow-scripts"
-                ></iframe>
-              </div>
+              <span class="pdf-bar__status">
+                <a [routerLink]="['/login']" [queryParams]="{ returnUrl: loginReturnUrl }">Sign in</a> to keep track of what you've read.
+              </span>
             }
           </div>
+          <iframe class="pdf-frame" [src]="pdfSrc()" [title]="r.title + ' (PDF)'" allow="fullscreen"></iframe>
+          <p class="pdf-note">Read-only view. Downloading and printing are turned off.</p>
+        } @else if (pdfFailed()) {
+          <div class="empty">
+            <p class="empty__title">We couldn't open the PDF right now</p>
+            <p>Please try again in a moment.</p>
+            <button class="btn btn--outline btn--sm" type="button" style="margin-top:1rem" (click)="retryPdf()">Try again</button>
+          </div>
+        } @else if (r.pdfUrl) {
+          <div class="empty">
+            <p class="empty__title">This PDF can't be shown here</p>
+            <p>Its link isn't a secure (https) address. Please let us know so we can fix it.</p>
+          </div>
+        } @else if (r.hasPdf) {
+          <div class="state"><div class="spinner"></div><p>Opening the PDF…</p></div>
+        } @else {
+          <div class="empty">
+            <p class="empty__title">The PDF isn't available yet</p>
+            <p>It will appear here as soon as it's uploaded.</p>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="container lv-body" [class.lv-body--side]="isPreviewMode()">
+        <div class="lv-main">
+
+          @if (isPreviewMode()) {
+            <p class="lv-flag">Free sample · {{ sampleCount() }} of {{ r.lessonCount || sampleCount() }} {{ itemNoun() }}</p>
+          } @else if (learningMode() === 'review' && !finished()) {
+            <p class="lv-flag lv-flag--muted">Reviewing your answers</p>
+          }
+
+          @if (finished() && isQuiz()) {
+            <!-- ── Quiz results ── -->
+            <section class="done" aria-labelledby="res-title">
+              <p class="done__eyebrow">Results</p>
+              <h1 class="done__title" id="res-title">You got {{ mcqScore() }} of {{ questions().length }} right</h1>
+              <div class="score">
+                <div class="score__ring" [style.--pct]="scorePct()" aria-hidden="true"><span>{{ scorePct() }}%</span></div>
+                <ul class="score__stats">
+                  <li><span class="dot dot--ok"></span>{{ mcqScore() }} correct</li>
+                  <li><span class="dot dot--bad"></span>{{ incorrectCount() }} incorrect</li>
+                  @if (unansweredCount() > 0) { <li><span class="dot"></span>{{ unansweredCount() }} skipped</li> }
+                </ul>
+              </div>
+
+              @if (unansweredCount() > 0) {
+                <div class="notice">
+                  <span>You skipped {{ unansweredCount() }} {{ unansweredCount() === 1 ? 'question' : 'questions' }}.</span>
+                  <button class="btn btn--outline btn--sm" type="button" (click)="goToQuestion(firstUnanswered())">Answer {{ unansweredCount() === 1 ? 'it' : 'them' }} now</button>
+                </div>
+              }
+
+              <div class="done__actions">
+                <button class="btn btn--primary" type="button" (click)="resetProgress(true)">Retake quiz</button>
+                <button class="btn btn--outline" type="button" (click)="goToQuestion(0)">Go through all answers</button>
+                <button class="btn btn--ghost" type="button" (click)="backToIntro()">Back to overview</button>
+              </div>
+
+              @if (!canTrackProgress()) {
+                <p class="done__hint"><a [routerLink]="['/login']" [queryParams]="{ returnUrl: loginReturnUrl }">Sign in</a> to save your score and pick up where you left off.</p>
+              }
+
+              @if (missed().length > 0) {
+                <h2 class="done__sub">Questions to revisit</h2>
+                <ol class="missed">
+                  @for (m of missed(); track m.index) {
+                    <li class="missed__item">
+                      <p class="missed__q"><span class="missed__num">Q{{ m.index + 1 }}</span>{{ m.question.question }}</p>
+                      <p class="missed__row missed__row--bad"><span>Your answer</span>{{ m.selected }}. {{ choiceText(m.question, m.selected) }}</p>
+                      <p class="missed__row missed__row--ok"><span>Correct answer</span>{{ m.question.correctAnswer }}. {{ choiceText(m.question, m.question.correctAnswer) }}</p>
+                      @if (m.question.explanation) { <p class="missed__why">{{ m.question.explanation }}</p> }
+                    </li>
+                  }
+                </ol>
+              } @else if (unansweredCount() === 0) {
+                <p class="done__perfect">Every answer correct. Nicely done.</p>
+              }
+            </section>
+
+          } @else if (finished() && isCards()) {
+            <!-- ── Flashcards finished ── -->
+            <section class="done" aria-labelledby="fin-title">
+              <p class="done__eyebrow">All done</p>
+              <h1 class="done__title" id="fin-title">You went through all {{ cards().length }} cards</h1>
+              <p class="done__lead">Going through them again in a few days is the quickest way to make the answers stick.</p>
+              <div class="done__actions">
+                <button class="btn btn--primary" type="button" (click)="reviewAgain()">Study again</button>
+                <button class="btn btn--ghost" type="button" (click)="backToIntro()">Back to overview</button>
+              </div>
+              @if (!canTrackProgress()) {
+                <p class="done__hint"><a [routerLink]="['/login']" [queryParams]="{ returnUrl: loginReturnUrl }">Sign in</a> to keep track of the materials you've finished.</p>
+              }
+            </section>
+
+          } @else if (showPhaseComplete()) {
+            <!-- ── Between the two parts ── -->
+            <section class="done" aria-labelledby="phase-title">
+              <p class="done__eyebrow">{{ phaseLabel1() }} part complete</p>
+              <h1 class="done__title" id="phase-title">Ready for the {{ phaseLabel2() }} {{ isQuiz() ? 'questions' : 'cards' }}?</h1>
+              <p class="done__lead">
+                {{ isQuiz() ? questions().length - phase1QCount() : cards().length - phase1CardCount() }} more to go.
+                @if (isQuiz()) { So far you have {{ mcqScore() }} of {{ answeredCount() }} right. }
+              </p>
+              <div class="done__actions">
+                <button class="btn btn--primary" type="button" (click)="continueToPhase2()">Continue to {{ phaseLabel2() }}</button>
+                <button class="btn btn--ghost" type="button" (click)="backToIntro()">Take a break</button>
+              </div>
+            </section>
+
+          } @else if (isQuiz()) {
+            <!-- ── Quiz question ── -->
+            @if (questions().length === 0) {
+              <div class="empty"><p class="empty__title">No questions yet</p><p>Questions will appear here once they're published.</p></div>
+            } @else {
+              <article class="q" [attr.aria-label]="position()">
+                @if (currentPhaseLabel()) { <p class="q__part">{{ currentPhaseLabel() }}</p> }
+                <h1 class="q__text">{{ currentQuestion()?.question }}</h1>
+                <div class="q__choices" role="group" aria-label="Answer choices">
+                  @for (label of choices; track label) {
+                    <button type="button" class="choice"
+                      [class.is-correct]="currentAnswer().revealed && label === currentQuestion()?.correctAnswer"
+                      [class.is-wrong]="currentAnswer().revealed && label === currentAnswer().selected && label !== currentQuestion()?.correctAnswer"
+                      [class.is-dim]="currentAnswer().revealed && label !== currentQuestion()?.correctAnswer && label !== currentAnswer().selected"
+                      [disabled]="currentAnswer().revealed || learningMode() === 'review'"
+                      (click)="selectAnswer(label)">
+                      <span class="choice__key">{{ label }}</span>
+                      <span class="choice__text">{{ getChoice(label) }}</span>
+                      @if (currentAnswer().revealed && label === currentQuestion()?.correctAnswer) {
+                        <svg class="choice__mark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-label="Correct answer"><path d="M20 6 9 17l-5-5"/></svg>
+                      } @else if (currentAnswer().revealed && label === currentAnswer().selected) {
+                        <svg class="choice__mark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-label="Your answer"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                      }
+                    </button>
+                  }
+                </div>
+
+                @if (currentAnswer().revealed) {
+                  <div class="q__feedback" [class.is-correct]="isCorrect()" aria-live="polite">
+                    <p class="q__verdict">
+                      @if (isCorrect()) { Correct. }
+                      @else if (currentAnswer().selected) { Not quite. The answer is {{ currentQuestion()?.correctAnswer }}. }
+                      @else { The answer is {{ currentQuestion()?.correctAnswer }}. }
+                    </p>
+                    @if (currentQuestion()?.explanation) { <p class="q__why">{{ currentQuestion()?.explanation }}</p> }
+                  </div>
+                } @else if (learningMode() === 'review') {
+                  <div class="q__feedback"><p class="q__verdict">You skipped this one. The answer is {{ currentQuestion()?.correctAnswer }}.</p></div>
+                }
+              </article>
+
+              <nav class="lv-nav" aria-label="Question navigation">
+                <button class="btn btn--ghost" type="button" (click)="prevQuestion()" [disabled]="isFirstQuestion()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                  Previous
+                </button>
+                @if (!isLastQuestion()) {
+                  <button class="btn" type="button" (click)="nextQuestion()"
+                          [class.btn--primary]="currentAnswer().revealed || learningMode() === 'review'"
+                          [class.btn--outline]="!currentAnswer().revealed && learningMode() !== 'review'">
+                    {{ currentAnswer().revealed || learningMode() === 'review' ? (atPhaseBoundary() ? 'Finish ' + phaseLabel1() : 'Next question') : 'Skip' }}
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                  </button>
+                } @else if (!isPreviewMode()) {
+                  <button class="btn btn--primary" type="button" (click)="seeResults()">See results</button>
+                }
+              </nav>
+              <p class="kbd-hint">Shortcuts: <kbd>A</kbd>–<kbd>D</kbd> to answer, <kbd>←</kbd> <kbd>→</kbd> to move</p>
+            }
+
+          } @else if (isCards()) {
+            <!-- ── Flashcard ── -->
+            @if (cards().length === 0) {
+              <div class="empty"><p class="empty__title">No flashcards yet</p><p>Cards will appear here once they're published.</p></div>
+            } @else {
+              <article class="fc" [class.is-open]="cardFlipped()" [attr.aria-label]="position()">
+                @if (currentPhaseLabel()) { <p class="q__part">{{ currentPhaseLabel() }}</p> }
+                <p class="fc__label">Question</p>
+                <h1 class="fc__q">{{ currentCard()?.question }}</h1>
+                @if (cardFlipped()) {
+                  <div class="fc__a" aria-live="polite">
+                    <p class="fc__label">Answer</p>
+                    <p class="fc__answer">{{ currentCard()?.answer }}</p>
+                    @if (currentCard()?.explanation) { <p class="q__why">{{ currentCard()?.explanation }}</p> }
+                  </div>
+                } @else {
+                  <button class="btn btn--outline fc__reveal" type="button" (click)="flipCard()">Show answer</button>
+                }
+              </article>
+
+              <nav class="lv-nav" aria-label="Card navigation">
+                <button class="btn btn--ghost" type="button" (click)="prevCard()" [disabled]="isFirstCard()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                  Previous
+                </button>
+                @if (cardFlipped()) {
+                  <button class="btn btn--ghost lv-nav__mid" type="button" (click)="flipCard()">Hide answer</button>
+                }
+                @if (!isLastCard()) {
+                  <button class="btn" type="button" (click)="nextCard()" [class.btn--primary]="cardFlipped()" [class.btn--outline]="!cardFlipped()">
+                    {{ atPhaseBoundary() ? 'Finish ' + phaseLabel1() : 'Next card' }}
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                  </button>
+                } @else if (!isPreviewMode()) {
+                  <button class="btn btn--primary" type="button" (click)="finishCards()">Finish</button>
+                }
+              </nav>
+              <p class="kbd-hint">Shortcuts: <kbd>Space</kbd> to show the answer, <kbd>←</kbd> <kbd>→</kbd> to move</p>
+            }
+          }
+
+          @if (sampleEnded()) {
+            <section class="sample-end" aria-labelledby="sample-end-title">
+              <h2 id="sample-end-title">That's the end of the free sample</h2>
+              <p>Get all {{ r.lessonCount || 'the' }} {{ itemNoun() }}{{ isQuiz() ? ' with explanations' : '' }}, with your progress saved as you go.</p>
+              <ng-container [ngTemplateOutlet]="buyButtons" />
+            </section>
+          }
+        </div>
+
+        @if (isPreviewMode()) {
+          <aside class="lv-side" aria-label="Get full access">
+            <p class="lv-side__title">Get full access</p>
+            <ng-container [ngTemplateOutlet]="priceRow" />
+            <ng-container [ngTemplateOutlet]="buyButtons" />
+            <ng-container [ngTemplateOutlet]="includesList" />
+          </aside>
         }
       </div>
     }
 
   } @else {
-
-    <!-- ═══════════════════════════════════════════════════════════════════════
-         INTRO / DETAILS SCREEN  (learningMode === 'off')
-         ═══════════════════════════════════════════════════════════════════════ -->
-
-    <!-- ── Hero header ────────────────────────────────────────────────────── -->
-    <div class="viewer-header">
+    <!-- ═════════════════════════════ OVERVIEW ═════════════════════════════ -->
+    <header class="hero">
       <div class="container">
-        <div class="viewer-header__toprow">
-          <a routerLink="/resources" class="back-link">&#8592; Resources</a>
-          <button class="share-btn" type="button" (click)="shareResource()" aria-label="Share this resource">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-              <path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/>
-            </svg>
+        <div class="hero__top">
+          <a routerLink="/resources" [queryParams]="{ tab: 'materials' }" class="hero__back">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            Study materials
+          </a>
+          <button class="hero__share" type="button" (click)="shareResource()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg>
             Share
           </button>
         </div>
-        <div class="intro-badges">
-          <span class="cat-badge">{{ resource()!.category }}</span>
-          <span class="type-badge">{{ typeBadge(resource()!.type) }}</span>
-          @if (resource()!.isPaid) {
-            @if (hasAccess()) {
-              <span class="owned-badge">Purchased</span>
-            } @else {
-              <span class="paid-badge">Premium</span>
-            }
-          } @else {
-            <span class="free-badge">Free</span>
+        <p class="hero__eyebrow">
+          <span>{{ r.category }}</span>
+          <span class="hero__type">{{ typeLabel() }}</span>
+          @if (!r.isPaid) { <span class="pill pill--free">Free</span> }
+          @else if (hasAccess()) { <span class="pill pill--owned">Purchased</span> }
+        </p>
+        <h1 class="hero__title">{{ normalizeText(r.title) }}</h1>
+        @if (r.description) { <p class="hero__lead">{{ cleanDescription(r.description) }}</p> }
+        <ul class="hero__meta">
+          @if (r.lessonCount && !isBundle() && !isPdf()) { <li>{{ r.lessonCount }} {{ itemNoun() }}</li> }
+          @if (isBundle() && (r.includedResourceIds?.length ?? 0) > 0) { <li>{{ r.includedResourceIds!.length }} items</li> }
+          @if (r.level) { <li>{{ r.level }}</li> }
+          @if (r.duration) { <li>{{ r.duration }}</li> }
+          @if (reviewCount() > 0) {
+            <li class="hero__rating">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>
+              <strong>{{ avgRating().toFixed(1) }}</strong> ({{ reviewCount() }} {{ reviewCount() === 1 ? 'rating' : 'ratings' }})
+            </li>
           }
-        </div>
-        <h1 class="viewer-title">{{ normalizeText(resource()!.title) }}</h1>
-        <p class="viewer-desc">{{ cleanDescription(resource()!.description) }}</p>
-
-        <!-- Meta chips row -->
-        <div class="intro-hero-meta">
-          @if (resource()!.lessonCount) {
-            <span class="hero-meta-item">
-              {{ resource()!.lessonCount }}
-              {{ resource()!.type === 'MULTIPLE_CHOICE' ? 'questions' : resource()!.type === 'SHORT_ANSWER' ? 'flashcards' : 'items' }}
-            </span>
-          }
-          @if (resource()!.level) {
-            <span class="hero-meta-item">
-              {{ resource()!.level }}
-            </span>
-          }
-          @if (resource()!.duration) {
-            <span class="hero-meta-item">
-              <span class="hero-meta-item__icon" aria-hidden="true">&#9201;</span>
-              {{ resource()!.duration }}
-            </span>
-          }
-          @if ((resource()!.reviewCount ?? 0) > 0) {
-            <span class="hero-meta-item">
-              <span class="hero-meta-item__icon" aria-hidden="true">&#11088;</span>
-              {{ (resource()!.averageRating ?? 0).toFixed(1) }}
-              <span class="hero-meta-item__sub">({{ resource()!.reviewCount }})</span>
-            </span>
-          }
-          @if (resource()!.updatedAt) {
-            <span class="hero-meta-item">
-              <span class="hero-meta-item__icon" aria-hidden="true">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              </span>
-              Updated {{ resource()!.updatedAt | date:'MMM yyyy' }}
-            </span>
-          }
-        </div>
+          @if (r.updatedAt) { <li>Updated {{ r.updatedAt | date:'MMM yyyy' }}</li> }
+        </ul>
       </div>
-    </div>
+    </header>
 
-    <!-- ── Two-column body ────────────────────────────────────────────────── -->
-    <div class="intro-layout">
-      <div class="container intro-layout__inner">
+    <div class="container ov">
+      <!-- Action card: first on phones, sticky on the right on desktop -->
+      <aside class="act" aria-label="Get started">
+        <div class="act__card">
+          @if (r.thumbnailUrl) { <img class="act__thumb" [src]="r.thumbnailUrl" [alt]="''" loading="lazy" /> }
 
-        <!-- ─ Left: resource details ────────────────────────────────────── -->
-        <div class="intro-details">
+          @if (pdfMissing()) {
+            <div class="act__unavailable">
+              <p class="act__done-title">Not available yet</p>
+              <p class="act__sub">This guide's file is still being prepared. Check back soon.</p>
+            </div>
+          } @else {
+          @switch (ctaState()) {
+            @case ('no_access') {
+              <ng-container [ngTemplateOutlet]="priceRow" />
+              <ng-container [ngTemplateOutlet]="buyButtons" />
+              @if (hasSample()) {
+                <button class="act__link" type="button" (click)="openSample()">
+                  @if (isPdf()) { Read the first {{ sampleCount() }} {{ sampleCount() === 1 ? 'page' : 'pages' }} free }
+                  @else { Try {{ sampleCount() }} free {{ sampleCount() === 1 ? (isQuiz() ? 'question' : 'card') : itemNoun() }} first }
+                </button>
+              }
+              @if (!userAuth.isLoggedIn()) {
+                <p class="act__hint">Already bought it? <a [routerLink]="['/login']" [queryParams]="{ returnUrl: loginReturnUrl }">Sign in</a></p>
+              }
+            }
+            @case ('in_progress') {
+              <div class="act__progress">
+                <div class="act__progress-top"><span>Your progress</span><strong>{{ displayPct() }}%</strong></div>
+                <div class="bar"><div class="bar__fill" [style.width.%]="displayPct()"></div></div>
+                @if (isQuiz() && questions().length) { <p class="act__sub">{{ answeredCount() }} of {{ questions().length }} answered · {{ mcqScore() }} correct</p> }
+              </div>
+              <button class="btn btn--primary btn--lg btn--full" type="button" (click)="isPdf() ? startLearning() : resumeLearning()">
+                {{ isPdf() ? 'Continue reading' : 'Continue' }}@if (resumePosition()) { <span class="act__pos">· {{ resumePosition() }}</span> }
+              </button>
+              <button class="act__link" type="button" (click)="confirmStartOver()">Start over</button>
+            }
+            @case ('completed') {
+              <div class="act__done">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                <div>
+                  <p class="act__done-title">{{ isPdf() ? 'Read' : 'Completed' }}@if (courseProgress()?.completedAt) { <span> on {{ courseProgress()!.completedAt | date:'mediumDate' }}</span> }</p>
+                  @if (isQuiz() && questions().length) { <p class="act__sub">Score {{ mcqScore() }} of {{ questions().length }} ({{ scorePct() }}%)</p> }
+                </div>
+              </div>
+              @if (isQuiz()) {
+                <button class="btn btn--primary btn--lg btn--full" type="button" (click)="seeResultsFromOverview()">See your results</button>
+                <button class="btn btn--outline btn--full" type="button" (click)="resetProgress(true)">Retake quiz</button>
+              } @else if (isCards()) {
+                <button class="btn btn--primary btn--lg btn--full" type="button" (click)="reviewAgain()">Study again</button>
+                <button class="act__link" type="button" (click)="confirmStartOver()">Reset progress</button>
+              } @else {
+                <button class="btn btn--primary btn--lg btn--full" type="button" (click)="startLearning()">Open PDF</button>
+              }
+            }
+            @default {
+              @if (isBundle()) {
+                <p class="act__owned">{{ r.isPaid ? 'You own this bundle.' : 'This bundle is free.' }} Open any item below to start.</p>
+              } @else {
+                @if ((isQuiz() && questions().length > 1) || (isCards() && cards().length > 1)) {
+                  <label class="act__check">
+                    <input type="checkbox" [checked]="shuffle()" (change)="shuffle.set($any($event.target).checked)" />
+                    Shuffle the {{ isQuiz() ? 'questions' : 'cards' }}
+                  </label>
+                }
+                <button class="btn btn--primary btn--lg btn--full" type="button" (click)="startLearning()">
+                  {{ isQuiz() ? 'Start quiz' : isCards() ? 'Start flashcards' : 'Open PDF' }}
+                </button>
+                @if (!userAuth.isLoggedIn()) {
+                  <p class="act__hint"><a [routerLink]="['/login']" [queryParams]="{ returnUrl: loginReturnUrl }">Sign in</a> to save your progress.</p>
+                }
+              }
+            }
+          }
 
-          <!-- About -->
-          <div class="intro-section">
-            <h2 class="intro-section__title">About this resource</h2>
-            <p class="intro-section__text">{{ cleanDescription(resource()!.fullDescription || resource()!.description) || 'Practice with structured study materials designed to help you master the subject.' }}</p>
-          </div>
+          }
 
-          <!-- What you'll learn -->
-          @if ((resource()!.whatYouWillLearn?.length ?? 0) > 0) {
-            <div class="intro-section">
-              <h2 class="intro-section__title">What you'll learn</h2>
-              <ul class="intro-learn-list">
-                @for (item of resource()!.whatYouWillLearn!; track item) {
-                  <li class="intro-learn-item">
-                    <span class="intro-learn-item__check" aria-hidden="true">&#10003;</span>
-                    {{ item }}
+          @if (!r.isPaid && userAuth.isLoggedIn() && !isBundle() && !pdfMissing()) {
+            <button class="act__save" type="button" [class.is-saved]="savedToLibrary()" [disabled]="savingToLibrary()"
+                    (click)="savedToLibrary() ? unsaveFromLibrary() : saveToLibrary()" [attr.aria-pressed]="savedToLibrary()">
+              <svg width="15" height="15" viewBox="0 0 24 24" [attr.fill]="savedToLibrary() ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+              {{ savedToLibrary() ? 'Saved to your library' : 'Save to your library' }}
+            </button>
+          }
+
+          @if (!pdfMissing()) { <ng-container [ngTemplateOutlet]="includesList" /> }
+        </div>
+      </aside>
+
+      <div class="ov__main">
+        @if (isBundle()) {
+          <section class="sec" aria-labelledby="bundle-title">
+            <h2 class="sec__title" id="bundle-title">Included in this bundle</h2>
+            @if ((r.includedResourceIds?.length ?? 0) === 0) {
+              <p class="sec__text">Items will be listed here once they're added.</p>
+            } @else if (bundleItems().length === 0) {
+              <p class="sec__text">Loading the items…</p>
+            } @else {
+              <ul class="bundle">
+                @for (item of bundleItems(); track item._id) {
+                  <li>
+                    <a class="bundle__item" [routerLink]="['/resources', item._id]">
+                      <span class="bundle__icon" [attr.data-type]="item.type" aria-hidden="true">
+                        @switch (item.type) {
+                          @case ('PDF') { <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg> }
+                          @case ('SHORT_ANSWER') { <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="16" height="14" rx="2"/><path d="M6 2h14a2 2 0 0 1 2 2v12"/></svg> }
+                          @default { <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> }
+                        }
+                      </span>
+                      <span class="bundle__text">
+                        <span class="bundle__name">{{ normalizeText(item.title) }}</span>
+                        <span class="bundle__meta">{{ itemSummary(item) }}</span>
+                      </span>
+                      <svg class="bundle__go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </a>
                   </li>
                 }
               </ul>
-            </div>
-          }
-
-          <!-- Curriculum -->
-          @if ((resource()!.curriculum?.length ?? 0) > 0) {
-            <div class="intro-section">
-              <h2 class="intro-section__title">Contents</h2>
-              <div class="intro-curriculum">
-                @for (sec of resource()!.curriculum!; track sec.sectionTitle) {
-                  <div class="intro-curriculum__section">
-                    <p class="intro-curriculum__heading">{{ sec.sectionTitle }}</p>
-                    @if (sec.lessons.length > 0) {
-                      <ul class="intro-curriculum__list">
-                        @for (lesson of sec.lessons!; track lesson) {
-                          <li>{{ lesson }}</li>
-                        }
-                      </ul>
-                    }
-                  </div>
-                }
-              </div>
-            </div>
-          }
-
-          <!-- Requirements -->
-          @if ((resource()!.requirements?.length ?? 0) > 0) {
-            <div class="intro-section">
-              <h2 class="intro-section__title">Requirements</h2>
-              <ul class="intro-simple-list">
-                @for (req of resource()!.requirements!; track req) {
-                  <li>{{ req }}</li>
-                }
-              </ul>
-            </div>
-          }
-
-          <!-- Target audience -->
-          @if ((resource()!.targetAudience?.length ?? 0) > 0) {
-            <div class="intro-section">
-              <h2 class="intro-section__title">Who this is for</h2>
-              <ul class="intro-simple-list">
-                @for (aud of resource()!.targetAudience!; track aud) {
-                  <li>{{ aud }}</li>
-                }
-              </ul>
-            </div>
-          }
-
-          <!-- Tags -->
-          @if ((resource()!.tags?.length ?? 0) > 0) {
-            <div class="intro-tags">
-              @for (tag of resource()!.tags!; track tag) {
-                <span class="intro-tag">{{ tag }}</span>
-              }
-            </div>
-          }
-
-        </div><!-- /intro-details -->
-
-        <!-- ─ Right: sticky CTA card ─────────────────────────────────────── -->
-        <aside class="intro-cta-wrap" aria-label="Course actions">
-          <div class="intro-cta-card">
-
-            <!-- Thumbnail preview -->
-            @if (resource()!.thumbnailUrl) {
-              <img class="intro-cta-thumb" [src]="resource()!.thumbnailUrl" [alt]="resource()!.title + ' thumbnail'" loading="lazy" />
             }
+          </section>
+        }
 
-            <!-- Progress bar (shown when started and not yet completed) -->
-            @if (canTrackProgress() && progressLoaded() && displayPct() > 0 && ctaState() === 'in_progress') {
-              <div class="intro-progress">
-                <h4 class="intro-progress__heading">Your Progress</h4>
-                <div class="intro-progress__row">
-                  @if (resource()!.type === 'MULTIPLE_CHOICE' && questions().length > 0) {
-                    <span class="intro-progress__label">{{ answeredCount() }} of {{ questions().length }} answered</span>
-                  } @else if (resource()!.type === 'SHORT_ANSWER' && cards().length > 0) {
-                    <span class="intro-progress__label">Card {{ currentCardIndex() + 1 }} of {{ cards().length }}</span>
-                  } @else {
-                    <span class="intro-progress__label">In progress</span>
-                  }
-                  <span class="intro-progress__pct">{{ displayPct() }}%</span>
-                </div>
-                <div class="intro-progress__track" role="progressbar" [attr.aria-valuenow]="displayPct()" aria-valuemin="0" aria-valuemax="100">
-                  <div class="intro-progress__fill" [style.width.%]="displayPct()"></div>
-                </div>
-              </div>
-            }
+        @if ((r.fullDescription || r.description) && cleanDescription(r.fullDescription || '') !== cleanDescription(r.description)) {
+          <section class="sec">
+            <h2 class="sec__title">About</h2>
+            <p class="sec__text">{{ cleanDescription(r.fullDescription || r.description) }}</p>
+          </section>
+        }
 
-            <!-- ── Completion summary ─────────────────────────────────────── -->
-            @if (ctaState() === 'completed') {
-              <div class="intro-completion">
-                <h3 class="intro-completion__title">Congratulations!</h3>
-                <p class="intro-completion__sub">You completed this resource.</p>
-
-                @if (resource()!.type === 'MULTIPLE_CHOICE' && questions().length > 0) {
-                  <div class="intro-completion__score">
-                    <span class="intro-completion__score-val">{{ mcqScore() }}/{{ questions().length }}</span>
-                    <span class="intro-completion__score-lbl">Score</span>
-                  </div>
-                  <div class="intro-completion__breakdown">
-                    <span class="intro-completion__correct">&#10003; {{ mcqScore() }} correct</span>
-                    <span class="intro-completion__incorrect">&#10007; {{ incorrectCount() }} incorrect</span>
-                  </div>
-                }
-
-                <div class="intro-completion__progress">
-                  <div class="intro-completion__prow">
-                    <span>Progress</span>
-                    <span class="intro-completion__ppct">100%</span>
-                  </div>
-                  <div class="intro-completion__bar">
-                    <div class="intro-completion__fill"></div>
-                  </div>
-                </div>
-
-                <div class="intro-completion__badge">&#10003; Completed</div>
-                @if (courseProgress()?.completedAt) {
-                  <p class="intro-completion__date">
-                    Completed on {{ courseProgress()!.completedAt | date:'mediumDate' }}
-                  </p>
-                }
-              </div>
-            }
-
-            <!-- ── Shuffle mode picker (MCQ + Flashcards, before first start) -->
-            @if ((resource()!.type === 'MULTIPLE_CHOICE' || resource()!.type === 'SHORT_ANSWER') && ctaState() !== 'no_access') {
-              <div class="intro-mode-picker" role="group" aria-label="Question order">
-                <button
-                  class="intro-mode-btn"
-                  [class.intro-mode-btn--active]="questionMode() === 'normal'"
-                  type="button"
-                  (click)="questionMode.set('normal')"
-                >
-                  In Order
-                </button>
-                <button
-                  class="intro-mode-btn"
-                  [class.intro-mode-btn--active]="questionMode() === 'shuffle'"
-                  type="button"
-                  (click)="questionMode.set('shuffle')"
-                >
-                  <span class="intro-mode-btn__icon" aria-hidden="true">&#8646;</span>
-                  Shuffle
-                </button>
-              </div>
-            }
-
-            <!-- ── CTA buttons (state-based) ─────────────────────────────── -->
-            <div class="intro-cta-actions">
-
-              @if (ctaState() === 'not_started') {
-                <!-- Case A: never started -->
-                <button class="btn btn--primary btn--lg intro-cta-actions__primary" type="button" (click)="startLearning()">
-                  @if (resource()!.type === 'SHORT_ANSWER') { Start Flashcards }
-                  @else if (resource()!.type === 'PDF') { Read Now }
-                  @else { Start Learning }
-                </button>
-              }
-
-              @if (ctaState() === 'in_progress') {
-                <!-- Case B: partially completed -->
-                <button class="btn btn--primary btn--lg intro-cta-actions__primary" type="button" (click)="resumeLearning()">
-                  Resume — {{ displayPct() }}% Complete
-                </button>
-                <button class="btn btn--outline intro-cta-actions__secondary" type="button" (click)="confirmStartOver()">
-                  Restart Practice
-                </button>
-              }
-
-              @if (ctaState() === 'completed') {
-                <!-- Case C: all done -->
-                <button class="btn btn--primary btn--lg intro-cta-actions__primary" type="button" (click)="reviewAgain()">
-                  Review Questions
-                </button>
-                <button class="btn btn--outline intro-cta-actions__secondary" type="button" (click)="confirmStartOver()">
-                  Restart Practice
-                </button>
-                <a routerLink="/resources" class="btn btn--ghost intro-cta-actions__tertiary">
-                  Back to Resources
-                </a>
-                @if (userAuth.isLoggedIn() && !hasReviewed()) {
-                  <button class="btn btn--ghost intro-cta-actions__tertiary" type="button" (click)="showReviewPopup.set(true)">
-                    Leave a Review
-                  </button>
-                }
-              }
-
-              @if (ctaState() === 'no_access') {
-                <!-- Case D: paid, not purchased -->
-                @if (resource()!.isPaid) {
-                  <div class="intro-price-row">
-                    @if (resource()!.pricing?.oldPrice && resource()!.pricing!.oldPrice! > (resource()!.pricing?.salePrice ?? resource()!.price ?? 0)) {
-                      <span class="intro-old-price">${{ resource()!.pricing!.oldPrice!.toFixed(2) }}</span>
-                    }
-                    <span class="intro-sale-price">${{ (resource()!.pricing?.salePrice ?? resource()!.price ?? 0).toFixed(2) }}</span>
-                    @if (resource()!.pricing?.discountPercent && resource()!.pricing!.discountPercent! > 0) {
-                      <span class="intro-discount-badge">{{ resource()!.pricing!.discountPercent }}% OFF</span>
-                    }
-                  </div>
-                }
-                <button
-                  class="btn btn--primary btn--lg intro-cta-actions__primary"
-                  type="button"
-                  (click)="addToCart()"
-                  [disabled]="cartSvc.isInCart(resource()!._id ?? '')"
-                >
-                  {{ cartSvc.isInCart(resource()!._id ?? '') ? 'In Cart' : 'Add to Cart' }}
-                </button>
-                <button class="btn btn--outline intro-cta-actions__secondary" type="button" (click)="startCheckout()" [disabled]="checkingOut()">
-                  {{ checkingOut() ? 'Redirecting…' : 'Buy Now' }}
-                </button>
-                <button class="btn btn--ghost intro-cta-actions__tertiary" type="button" (click)="startLearning()">
-                  Preview
-                </button>
-                @if (checkoutError()) {
-                  <p class="intro-checkout-error">{{ checkoutError() }}</p>
-                }
-                @if (!userAuth.isLoggedIn()) {
-                  <p class="intro-login-hint">
-                    Already purchased? <a routerLink="/login" class="purchase-link">Sign in</a>
-                  </p>
-                }
-              }
-
-              <!-- Save to Library — free resources only -->
-              @if (!resource()!.isPaid && userAuth.isLoggedIn() && ctaState() !== 'no_access') {
-                @if (savedToLibrary()) {
-                  <button
-                    class="btn btn--ghost intro-cta-actions__tertiary intro-save-btn intro-save-btn--saved"
-                    type="button"
-                    [disabled]="savingToLibrary()"
-                    (click)="unsaveFromLibrary()"
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-                    {{ savingToLibrary() ? 'Updating…' : 'Saved to Library' }}
-                  </button>
-                } @else {
-                  <button
-                    class="btn btn--ghost intro-cta-actions__tertiary intro-save-btn"
-                    type="button"
-                    [disabled]="savingToLibrary()"
-                    (click)="saveToLibrary()"
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-                    {{ savingToLibrary() ? 'Saving…' : 'Save to Library' }}
-                  </button>
-                }
-              }
-
-            </div><!-- /intro-cta-actions -->
-
-            <!-- Included items -->
-            <ul class="intro-included-list">
-              @if (resource()!.type === 'BUNDLE' && (resource()!.includedResourceIds?.length ?? 0) > 0) {
-                <li><span class="iil__icon">&#128230;</span> {{ resource()!.includedResourceIds!.length }} Resources Included</li>
-              }
-              @if (resource()!.lessonCount && resource()!.type !== 'BUNDLE') {
+        @if ((r.whatYouWillLearn?.length ?? 0) > 0) {
+          <section class="sec">
+            <h2 class="sec__title">What you'll learn</h2>
+            <ul class="checks">
+              @for (item of r.whatYouWillLearn!; track item) {
                 <li>
-                  {{ resource()!.lessonCount }}
-                  {{ resource()!.type === 'MULTIPLE_CHOICE' ? 'practice questions' : resource()!.type === 'SHORT_ANSWER' ? 'flashcards' : 'items' }}
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                  {{ item }}
                 </li>
               }
-              @if (resource()!.duration) {
-                <li><span class="iil__icon">&#9201;</span> {{ resource()!.duration }}</li>
-              }
-              <li><span class="iil__icon">&#9889;</span> Lifetime Access</li>
-              @if (resource()!.type !== 'BUNDLE') {
-                <li><span class="iil__icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span> Progress Saved</li>
-                <li><span class="iil__icon">&#8734;</span> Unlimited Attempts</li>
-              }
             </ul>
-
-          </div><!-- /intro-cta-card -->
-        </aside>
-
-      </div><!-- /intro-layout__inner -->
-    </div><!-- /intro-layout -->
-
-    <!-- ── Reviews ────────────────────────────────────────────────────────── -->
-    <div class="container">
-      <section class="intro-reviews" aria-labelledby="reviews-heading">
-        @if (reviewCount() > 0) {
-          <div class="reviews-summary">
-            <div class="reviews-avg">
-              <span class="reviews-avg__score">{{ avgRating().toFixed(1) }}</span>
-              <app-star-rating [rating]="avgRating()" size="lg" mode="display" />
-            </div>
-            <p class="reviews-avg__count">{{ reviewCount() }} {{ reviewCount() === 1 ? 'review' : 'reviews' }}</p>
-          </div>
+          </section>
         }
-        <h2 class="reviews-heading" id="reviews-heading">Reviews</h2>
-        @if (reviewsLoading()) {
-          <div class="reviews-loading">
-            <div class="spinner spinner--sm"></div>
-            <span>Loading reviews...</span>
-          </div>
-        } @else if (reviews().length === 0) {
-          <div class="reviews-empty">
-            <p class="reviews-empty__text">No reviews yet. Be the first to share your thoughts!</p>
-          </div>
-        } @else {
-          <ul class="reviews-list" role="list">
-            @for (rv of reviews(); track rv._id) {
-              <li class="review-item">
-                <div class="review-item__avatar" aria-hidden="true">{{ (rv.userName ?? 'A')[0].toUpperCase() }}</div>
-                <div class="review-item__body">
-                  <div class="review-item__top">
-                    <span class="review-item__name">{{ rv.userName ?? 'Anonymous' }}</span>
-                    <app-star-rating [rating]="rv.rating" size="sm" mode="display" />
-                    <span class="review-item__date">{{ formatReviewDate(rv.createdAt) }}</span>
-                  </div>
-                  @if (rv.comment) {
-                    <p class="review-item__comment">{{ rv.comment }}</p>
+
+        @if ((r.curriculum?.length ?? 0) > 0) {
+          <section class="sec">
+            <h2 class="sec__title">What's inside</h2>
+            <div class="toc">
+              @for (sec of r.curriculum!; track sec.sectionTitle; let i = $index) {
+                <div class="toc__part">
+                  <p class="toc__head"><span>{{ sec.sectionTitle }}</span>@if (sec.lessons.length) { <span class="toc__count">{{ sec.lessons.length }} topics</span> }</p>
+                  @if (sec.lessons.length > 0) {
+                    <ul class="toc__list">
+                      @for (lesson of sec.lessons; track lesson) { <li>{{ lesson }}</li> }
+                    </ul>
                   }
                 </div>
-              </li>
-            }
-          </ul>
+              }
+            </div>
+          </section>
         }
-      </section>
-    </div>
 
-  }<!-- @else (intro screen) -->
+        @if ((r.requirements?.length ?? 0) > 0 || (r.targetAudience?.length ?? 0) > 0) {
+          <div class="sec-pair">
+            @if ((r.targetAudience?.length ?? 0) > 0) {
+              <section class="sec">
+                <h2 class="sec__title">Who it's for</h2>
+                <ul class="bullets">@for (a of r.targetAudience!; track a) { <li>{{ a }}</li> }</ul>
+              </section>
+            }
+            @if ((r.requirements?.length ?? 0) > 0) {
+              <section class="sec">
+                <h2 class="sec__title">Before you start</h2>
+                <ul class="bullets">@for (q of r.requirements!; track q) { <li>{{ q }}</li> }</ul>
+              </section>
+            }
+          </div>
+        }
 
-  <!-- ── Start Over confirmation modal ─────────────────────────────────────── -->
-  @if (showStartOverConfirm()) {
-    <div class="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-title" (click)="cancelStartOver()">
-      <div class="confirm-modal" (click)="$event.stopPropagation()">
-        <div class="confirm-modal__icon" aria-hidden="true">&#9888;</div>
-        <h3 class="confirm-modal__title" id="confirm-title">Start Over?</h3>
-        <p class="confirm-modal__text">
-          Your current progress for this resource will be reset. This cannot be undone.
-        </p>
-        <div class="confirm-modal__actions">
-          <button class="btn btn--outline" type="button" (click)="cancelStartOver()">Cancel</button>
-          <button class="btn btn--danger" type="button" (click)="resetProgress()">Restart Practice</button>
-        </div>
+        @if ((r.tags?.length ?? 0) > 0) {
+          <ul class="tags" aria-label="Topics">@for (tag of r.tags!; track tag) { <li>{{ tag }}</li> }</ul>
+        }
+
+        <!-- Reviews -->
+        <section class="sec reviews" aria-labelledby="reviews-title">
+          <div class="reviews__head">
+            <h2 class="sec__title" id="reviews-title">Reviews</h2>
+            @if (canWriteReview()) {
+              <button class="btn btn--outline btn--sm" type="button" (click)="showReviewPopup.set(true)">Write a review</button>
+            }
+          </div>
+          @if (reviewCount() > 0) {
+            <div class="reviews__sum">
+              <span class="reviews__avg">{{ avgRating().toFixed(1) }}</span>
+              <div>
+                <app-star-rating [rating]="avgRating()" size="md" mode="display" />
+                <p class="reviews__count">{{ reviewCount() }} {{ reviewCount() === 1 ? 'rating' : 'ratings' }}</p>
+              </div>
+            </div>
+          }
+          @if (reviewsLoading()) {
+            <p class="sec__text">Loading reviews…</p>
+          } @else if (reviews().length === 0) {
+            <p class="sec__text">{{ reviewCount() > 0 ? 'No written reviews yet.' : 'No reviews yet.' }}@if (canWriteReview()) { Tell others what you thought. }</p>
+          } @else {
+            <ul class="reviews__list">
+              @for (rv of reviews(); track rv._id) {
+                <li class="rv">
+                  <span class="rv__avatar" aria-hidden="true">{{ (rv.userName || 'A')[0].toUpperCase() }}</span>
+                  <div class="rv__body">
+                    <p class="rv__top">
+                      <span class="rv__name">{{ rv.userName || 'Anonymous' }}</span>
+                      <app-star-rating [rating]="rv.rating" size="sm" mode="display" />
+                      <span class="rv__date">{{ formatReviewDate(rv.createdAt) }}</span>
+                    </p>
+                    @if (rv.comment) { <p class="rv__text">{{ rv.comment }}</p> }
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </section>
       </div>
     </div>
   }
 
-}<!-- @else if resource() -->
+  <!-- Reusable blocks -->
+  <ng-template #priceRow>
+    <div class="price">
+      <span class="price__now">${{ price().toFixed(2) }}</span>
+      @if (oldPrice()) {
+        <span class="price__old">${{ oldPrice().toFixed(2) }}</span>
+        <span class="price__off">{{ discount() }}% off</span>
+      }
+    </div>
+    <p class="price__note">One-time payment · lifetime access</p>
+  </ng-template>
 
-<!-- ── Review Popup ────────────────────────────────────────────────────────── -->
-@if (showReviewPopup()) {
-  <app-review-popup
-    [resourceId]="resource()!._id!"
-    [resourceTitle]="resource()!.title"
-    (closed)="closeReviewPopup()"
-    (submitted)="onReviewSubmitted($event)"
-  />
-}
+  <ng-template #buyButtons>
+    <div class="buy">
+      <button class="btn btn--primary btn--lg btn--full" type="button" (click)="handleCartAction()" [disabled]="addingToCart()">
+        {{ addingToCart() ? 'Adding…' : cartSvc.isInCart(r._id ?? '') ? 'Go to cart' : 'Add to cart' }}
+      </button>
+      <button class="btn btn--outline btn--full" type="button" (click)="startCheckout()" [disabled]="checkingOut()">
+        {{ checkingOut() ? 'Opening checkout…' : 'Buy now' }}
+      </button>
+      @if (checkoutError()) { <p class="buy__error" role="alert">{{ checkoutError() }}</p> }
+    </div>
+  </ng-template>
 
-<!-- ── Explanation Modal (MCQ) ────────────────────────────────────────────── -->
-@if (showExplanation()) {
-  <div class="modal-overlay" (click)="closeExplanation()" role="dialog" aria-modal="true" aria-label="Explanation">
-    <div class="modal-box" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3>Explanation</h3>
-        <button class="modal-close" (click)="closeExplanation()" aria-label="Close explanation">&#10005;</button>
-      </div>
-      <div class="modal-body">
-        <p>{{ explanationText() }}</p>
+  <ng-template #includesList>
+    <div class="incl">
+      <p class="incl__title">Includes</p>
+      <ul>
+        @if (isBundle() && (r.includedResourceIds?.length ?? 0) > 0) { <li>{{ r.includedResourceIds!.length }} study materials</li> }
+        @if (r.lessonCount && !isBundle() && !isPdf()) { <li>{{ r.lessonCount }} {{ itemNoun() }}</li> }
+        @if (isPdf() && pdfTotalPages()) { <li>{{ pdfTotalPages() }} pages</li> }
+        @if (isQuiz()) { <li>Feedback on every answer</li> }
+        @if (r.duration) { <li>About {{ r.duration }}</li> }
+        @if (!isBundle()) { <li>Progress saved to your account</li> }
+        <li>{{ r.isPaid ? 'Lifetime access' : 'Free to use' }}</li>
+      </ul>
+    </div>
+  </ng-template>
+
+  <!-- Start over confirmation -->
+  @if (showStartOverConfirm()) {
+    <div class="dialog-backdrop" (click)="cancelStartOver()">
+      <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="so-title" aria-describedby="so-text" (click)="$event.stopPropagation()">
+        <h2 class="dialog__title" id="so-title">Start over?</h2>
+        <p class="dialog__text" id="so-text">Your answers and progress for this {{ typeLabel().toLowerCase() }} will be cleared. This can't be undone.</p>
+        <div class="dialog__actions">
+          <button class="btn btn--outline" type="button" (click)="cancelStartOver()">Cancel</button>
+          <button class="btn btn--danger-solid" type="button" (click)="resetProgress()">Start over</button>
+        </div>
       </div>
     </div>
-  </div>
+  }
+}
+}
+
+@if (showReviewPopup()) {
+  <app-review-popup [resourceId]="resource()!._id!" [resourceTitle]="resource()!.title" (closed)="closeReviewPopup()" (submitted)="onReviewSubmitted($event)" />
 }

@@ -1,0 +1,133 @@
+<div class="cat-layout">
+  <!-- Filters -->
+  <aside class="filters" [class.is-open]="filtersOpen()" aria-label="Course filters">
+    <div class="filters__head">
+      <h2>Filters</h2>
+      @if (activeFilterCount() > 0 || format()) {
+        <button type="button" class="filters__clear" (click)="clearAll()">Clear all</button>
+      }
+      <button type="button" class="filters__close" (click)="filtersOpen.set(false)" aria-label="Close filters">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <fieldset class="facet">
+      <legend>Learning format</legend>
+      <label class="facet__opt"><input type="radio" name="fmt" [checked]="format() === ''" (change)="setFormat('')" /><span>Any format</span><span class="facet__n">{{ formatCounts().all }}</span></label>
+      <label class="facet__opt"><input type="radio" name="fmt" [checked]="format() === 'self-paced'" (change)="setFormat('self-paced')" /><span><i class="dot dot--self"></i>Self-paced</span><span class="facet__n">{{ formatCounts().self }}</span></label>
+      <label class="facet__opt"><input type="radio" name="fmt" [checked]="format() === 'live'" (change)="setFormat('live')" /><span><i class="dot dot--live"></i>Live online</span><span class="facet__n">{{ formatCounts().live }}</span></label>
+    </fieldset>
+
+    <fieldset class="facet">
+      <legend>Price</legend>
+      <label class="facet__opt"><input type="radio" name="price" [checked]="pricing() === ''" (change)="setPricing('')" /><span>Free and paid</span><span class="facet__n">{{ pricingCounts().all }}</span></label>
+      <label class="facet__opt"><input type="radio" name="price" [checked]="pricing() === 'free'" (change)="setPricing('free')" /><span>Free</span><span class="facet__n">{{ pricingCounts().free }}</span></label>
+      <label class="facet__opt"><input type="radio" name="price" [checked]="pricing() === 'paid'" (change)="setPricing('paid')" /><span>Paid</span><span class="facet__n">{{ pricingCounts().paid }}</span></label>
+    </fieldset>
+
+    <fieldset class="facet">
+      <legend>Category</legend>
+      @for (f of categoryFacets(); track f.name) {
+        <label class="facet__opt" [class.is-disabled]="f.count === 0 && category() !== f.name">
+          <input type="checkbox" [checked]="category() === f.name" (change)="setCategory(f.name)" [disabled]="f.count === 0 && category() !== f.name" />
+          <span>{{ f.name }}</span><span class="facet__n">{{ f.count }}</span>
+        </label>
+      }
+    </fieldset>
+
+    <fieldset class="facet">
+      <legend>Level</legend>
+      @for (f of levelFacets(); track f.name) {
+        <label class="facet__opt" [class.is-disabled]="f.count === 0 && level() !== f.name">
+          <input type="checkbox" [checked]="level() === f.name" (change)="setLevel(f.name)" [disabled]="f.count === 0 && level() !== f.name" />
+          <span>{{ f.name }}</span><span class="facet__n">{{ f.count }}</span>
+        </label>
+      }
+    </fieldset>
+
+    <div class="filters__help">
+      <p><strong>Not sure where to start?</strong></p>
+      <p>Tell us your goals and we'll recommend a course and format.</p>
+      <a routerLink="/contact" [queryParams]="{ type: 'course', intent: 'recommendation' }" class="link-arrow">Talk to an advisor
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+
+    <button type="button" class="btn btn--primary btn--full filters__apply" (click)="filtersOpen.set(false)">
+      Show {{ results().length }} {{ results().length === 1 ? 'course' : 'courses' }}
+    </button>
+  </aside>
+  @if (filtersOpen()) { <div class="filters__scrim" (click)="filtersOpen.set(false)" aria-hidden="true"></div> }
+
+  <!-- Results -->
+  <div class="results">
+    <div class="results__bar">
+      <div class="seg" role="radiogroup" aria-label="Learning format">
+        <button type="button" role="radio" [class.is-active]="format() === ''" [attr.aria-checked]="format() === ''" (click)="setFormat('')">All</button>
+        <button type="button" role="radio" [class.is-active]="format() === 'self-paced'" [attr.aria-checked]="format() === 'self-paced'" (click)="setFormat('self-paced')">Self-paced</button>
+        <button type="button" role="radio" [class.is-active]="format() === 'live'" [attr.aria-checked]="format() === 'live'" (click)="setFormat('live')">Live online</button>
+      </div>
+      <div class="results__tools">
+        @if (auth.isLoggedIn() && myCount() > 0) {
+          <button type="button" class="chip-btn" [class.is-active]="onlyMine()" (click)="toggleMine()" [attr.aria-pressed]="onlyMine()">My courses ({{ myCount() }})</button>
+        }
+        <button type="button" class="btn btn--secondary btn--sm results__filter-btn" (click)="filtersOpen.set(true)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+          Filters @if (activeFilterCount()) { ({{ activeFilterCount() }}) }
+        </button>
+        <label class="sort">
+          <span>Sort</span>
+          <select [ngModel]="sort()" (ngModelChange)="setSort($event)" [ngModelOptions]="{ standalone: true }" aria-label="Sort courses">
+            <option value="popular">Recommended</option>
+            <option value="start">Next start date</option>
+            <option value="newest">Newest</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <p class="results__count" aria-live="polite">
+      @if (!loading()) {
+        <strong>{{ results().length }}</strong> {{ results().length === 1 ? 'course' : 'courses' }}
+        @if (q()) { matching “{{ q() }}” }
+      }
+    </p>
+
+    @if (pricing() || category() || level()) {
+      <div class="active-filters">
+        @if (pricing()) { <button type="button" class="active-chip" (click)="setPricing('')">{{ pricing() === 'free' ? 'Free' : 'Paid' }} <span aria-hidden="true">×</span><span class="sr-only">Remove filter</span></button> }
+        @if (category()) { <button type="button" class="active-chip" (click)="setCategory(category())">{{ category() }} <span aria-hidden="true">×</span><span class="sr-only">Remove filter</span></button> }
+        @if (level()) { <button type="button" class="active-chip" (click)="setLevel(level())">{{ level() }} <span aria-hidden="true">×</span><span class="sr-only">Remove filter</span></button> }
+      </div>
+    }
+
+    @if (error()) {
+      <div class="alert alert--error">{{ error() }}</div>
+    } @else if (loading()) {
+      <div class="grid-courses">
+        @for (i of [1,2,3,4,5,6]; track i) {
+          <div class="sk-card">
+            <div class="skeleton" style="aspect-ratio:16/9;border-radius:0"></div>
+            <div style="padding:1.1rem 1.25rem;display:flex;flex-direction:column;gap:.6rem">
+              <div class="skeleton" style="height:12px;width:40%"></div>
+              <div class="skeleton" style="height:18px;width:85%"></div>
+              <div class="skeleton" style="height:12px;width:60%"></div>
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (results().length === 0) {
+      <div class="empty">
+        <h3>No courses match your filters</h3>
+        <p>Try removing a filter, or browse the study materials tab for guides and practice tests.</p>
+        <button type="button" class="btn btn--secondary" (click)="clearAll()">Clear filters</button>
+      </div>
+    } @else {
+      <div class="grid-courses">
+        @for (c of results(); track c._id) { <app-course-card [data]="c" [format]="format()" /> }
+      </div>
+    }
+  </div>
+</div>

@@ -103,7 +103,7 @@
   &:hover { background: #e5e7eb; color: #111827; transform: scale(1.06); }
 
   &:focus-visible {
-    outline: 3px solid var(--clr-primary, #2563eb);
+    outline: 3px solid var(--clr-primary, #1b5bd9);
     outline-offset: 3px;
   }
 }
@@ -148,7 +148,7 @@
   align-items: center;
   justify-content: center;
   font-size: 4rem;
-  font-weight: 800;
+  font-weight: 700;
   color: rgba(37,99,235,.18);
   text-transform: uppercase;
   user-select: none;
@@ -175,7 +175,7 @@
   padding: .2rem .7rem;
   border-radius: 999px;
   background: rgba(37,99,235,.1);
-  color: var(--clr-primary, #2563eb);
+  color: var(--clr-primary, #1b5bd9);
   text-transform: uppercase;
   letter-spacing: .05em;
 }
@@ -210,7 +210,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .1em;
-  color: #9ca3af;
+  color: var(--muted);
   margin: 0;
 }
 
@@ -234,7 +234,7 @@
   padding: .22rem .65rem;
   border-radius: 5px;
   background: rgba(37,99,235,.07);
-  color: var(--clr-primary, #2563eb);
+  color: var(--clr-primary, #1b5bd9);
   border: 1px solid rgba(37,99,235,.16);
 }
 
@@ -263,7 +263,7 @@
   min-width: 18px;
   border-radius: 50%;
   background: rgba(37,99,235,.1);
-  color: var(--clr-primary, #2563eb);
+  color: var(--clr-primary, #1b5bd9);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -329,5 +329,5 @@
   white-space: nowrap;
 
   &:hover { color: #111827; border-color: #9ca3af; }
-  &:focus-visible { outline: 3px solid var(--clr-primary, #2563eb); outline-offset: 3px; }
+  &:focus-visible { outline: 3px solid var(--clr-primary, #1b5bd9); outline-offset: 3px; }
 }

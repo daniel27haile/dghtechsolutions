@@ -1,0 +1,123 @@
+import mongoose, { Schema, Document, Types } from 'mongoose';
+
+/**
+ * Hands-on coding exercise. Every runtime here executes in the learner's browser
+ * (no code ever runs on the server), so tests are sent to the client and grading
+ * is client-side: fine for practice, not for certification.
+ *
+ * - javascript / typescript: files run in a Web Worker; tests are JavaScript.
+ * - python: files run in Pyodide (WebAssembly) in a Web Worker; tests are Python.
+ * - web / react: files render in a sandboxed iframe; tests are JavaScript run
+ *   against the rendered page (document, window).
+ * - sql: PostgreSQL (PGlite, WebAssembly) in a Web Worker. `setupSql` creates the
+ *   tables/data before the learner's query; tests are JavaScript given the query's
+ *   `rows` and an async `query(sql)` for checking the database afterwards.
+ */
+export const EXERCISE_RUNTIMES = ['javascript', 'typescript', 'python', 'web', 'react', 'sql'] as const;
+export type ExerciseRuntime = typeof EXERCISE_RUNTIMES[number];
+export const EXERCISE_LEVELS = ['Beginner', 'Intermediate', 'Advanced'] as const;
+export type ExerciseAccess = 'free' | 'enrolled';
+
+/** File names allowed per runtime (the editor shows one tab per starter file). */
+export const RUNTIME_FILE_PATTERN: Record<ExerciseRuntime, RegExp> = {
+  javascript: /^[\w-]+\.js$/,
+  typescript: /^[\w-]+\.ts$/,
+  python:     /^[\w-]+\.py$/,
+  web:        /^[\w-]+\.(html|css|js)$/,
+  react:      /^[\w-]+\.(jsx|tsx|css)$/,
+  sql:        /^[\w-]+\.sql$/,
+};
+
+export const MAX_FILES = 6;
+export const MAX_FILE_CHARS = 50_000;
+
+export interface IExerciseFile { name: string; content: string; }
+export interface IExerciseTest { name: string; code: string; }
+
+export interface IExerciseDocument extends Document {
+  title: string;
+  slug: string;
+  summary: string;
+  instructions: string;
+  runtime: ExerciseRuntime;
+  level: typeof EXERCISE_LEVELS[number];
+  estimatedMinutes: number;
+  tags: string[];
+  starterFiles: IExerciseFile[];
+  solutionFiles: IExerciseFile[];
+  tests: IExerciseTest[];
+  hints: string[];
+  /** SQL exercises: statements that create the tables and sample data before each run. */
+  setupSql: string;
+  access: ExerciseAccess;
+  courseId: Types.ObjectId | null;
+  isPublished: boolean;
+  sortOrder: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const fileSchema = new Schema<IExerciseFile>(
+  {
+    name:    { type: String, required: true, trim: true, maxlength: 60 },
+    content: { type: String, default: '', maxlength: MAX_FILE_CHARS },
+  },
+  { _id: false }
+);
+
+const testSchema = new Schema<IExerciseTest>(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 200 },
+    code: { type: String, required: true, maxlength: 10_000 },
+  },
+  { _id: false }
+);
+
+export function slugify(s: string): string {
+  return String(s ?? '').toLowerCase().trim()
+    .replace(/[^a-z0-9\s-]/g, '').replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
+    .slice(0, 80);
+}
+
+const exerciseSchema = new Schema<IExerciseDocument>(
+  {
+    title:            { type: String, required: true, trim: true, maxlength: 140 },
+    slug:             { type: String, unique: true, trim: true, lowercase: true },
+    summary:          { type: String, default: '', trim: true, maxlength: 300 },
+    instructions:     { type: String, default: '', maxlength: 20_000 },
+    runtime:          { type: String, enum: EXERCISE_RUNTIMES, required: true },
+    level:            { type: String, enum: EXERCISE_LEVELS, default: 'Beginner' },
+    estimatedMinutes: { type: Number, default: 10, min: 1, max: 600 },
+    tags:             { type: [String], default: [] },
+    starterFiles:     { type: [fileSchema], default: [] },
+    solutionFiles:    { type: [fileSchema], default: [] },
+    tests:            { type: [testSchema], default: [] },
+    hints:            { type: [String], default: [] },
+    setupSql:         { type: String, default: '', maxlength: MAX_FILE_CHARS },
+    access:           { type: String, enum: ['free', 'enrolled'], default: 'free' },
+    courseId:         { type: Schema.Types.ObjectId, ref: 'Course', default: null, index: true },
+    isPublished:      { type: Boolean, default: false },
+    sortOrder:        { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+
+exerciseSchema.index({ isPublished: 1, sortOrder: 1 });
+
+exerciseSchema.pre('validate', function (next) {
+  if (this.isModified('slug') && this.slug) this.slug = slugify(this.slug);
+  if (!this.slug) this.slug = slugify(this.title) || `exercise-${String(this._id).slice(-8)}`;
+
+  // invalidate() makes save() fail with a normal ValidationError (→ 400 in errorHandler).
+  const pattern = RUNTIME_FILE_PATTERN[this.runtime];
+  const names = this.starterFiles.map(f => f.name);
+  if (!names.length) this.invalidate('starterFiles', 'At least one starter file is required.');
+  else if (names.length > MAX_FILES) this.invalidate('starterFiles', `At most ${MAX_FILES} files are allowed.`);
+  else if (new Set(names).size !== names.length) this.invalidate('starterFiles', 'File names must be unique.');
+  const bad = pattern && [...names, ...this.solutionFiles.map(f => f.name)].find(n => !pattern.test(n));
+  if (bad) this.invalidate('starterFiles', `"${bad}" is not a valid file name for a ${this.runtime} exercise.`);
+  if (this.access === 'enrolled' && !this.courseId) this.invalidate('courseId', 'Choose a course for an enrolled-only exercise.');
+  next();
+});
+
+export default mongoose.model<IExerciseDocument>('Exercise', exerciseSchema);

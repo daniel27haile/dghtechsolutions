@@ -1,333 +1,267 @@
-<!-- ─── Hero ──────────────────────────────────────────────────────────────── -->
-<section class="c-hero" aria-label="Contact hero">
-  <div class="c-inner">
-    <p class="c-eyebrow">Contact Us</p>
-    <h1>{{ content()?.title || 'Start a Conversation' }}</h1>
-    <p class="c-sub">{{ content()?.subtitle || 'Have a project in mind or a question about our services? Send us a message and our team will respond within one business day.' }}</p>
-
-    <!-- Trust row -->
-    <div class="c-trust" aria-label="Key promises">
-      <div class="ct-item">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12V22H4V12"/><path d="M22 7H2v5h20V7z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
-        <span>Free Consultation</span>
-      </div>
-      <span class="ct-divider" aria-hidden="true"></span>
-      <div class="ct-item">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        <span>Response Within 24 Hours</span>
-      </div>
-      <span class="ct-divider" aria-hidden="true"></span>
-      <div class="ct-item">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        <span>Secure Information</span>
-      </div>
-      <span class="ct-divider" aria-hidden="true"></span>
-      <div class="ct-item">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-        <span>Remote Friendly</span>
-      </div>
-    </div>
+<!-- Header -->
+<header class="ct-head">
+  <div class="container">
+    <nav class="crumbs" aria-label="Breadcrumb"><a routerLink="/">Home</a><span aria-hidden="true">/</span><span>Contact</span></nav>
+    <p class="overline">Contact</p>
+    <h1>{{ content()?.title || 'How can we help?' }}</h1>
+    <p class="lead">{{ content()?.subtitle || 'Ask about a course, request a project, arrange team training or get help with your account. We reply within one business day.' }}</p>
   </div>
-</section>
+</header>
 
-<!-- ─── Main layout ───────────────────────────────────────────────────────── -->
-<section class="c-section" aria-label="Contact details and form">
-  <div class="c-container c-layout">
+<section class="ct-body">
+  <div class="container ct-grid">
 
-    <!-- Info panel -->
-    <aside class="c-info" aria-label="Contact information">
-      <h2>Get in Touch</h2>
-      <p class="c-info-sub">{{ content()?.body || 'Whether you need a new application built from scratch, an existing system improved, or guidance on cloud and infrastructure — our team is ready to help.' }}</p>
-
-      <!-- Contact detail cards -->
-      <div class="ci-cards">
-        <div class="ci-card">
-          <div class="ci-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-          </div>
-          <div>
-            <div class="ci-label">Email</div>
-            <div class="ci-value">{{ contactMeta()['email'] || 'info&#64;dghtechsolutions.com' }}</div>
-          </div>
-        </div>
-        <div class="ci-card">
-          <div class="ci-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          </div>
-          <div>
-            <div class="ci-label">Response Time</div>
-            <div class="ci-value">{{ contactMeta()['responseTime'] || 'Within 24 hours' }}</div>
+    <!-- Form / confirmation -->
+    <div class="ct-main">
+      @if (success(); as s) {
+        <div class="ct-done" role="status">
+          <span class="ct-done__icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </span>
+          <h2 #successHeading tabindex="-1">Thanks, {{ s.firstName }} — your message is on its way</h2>
+          <p>We'll reply to <strong>{{ form.controls.email.value }}</strong> within one business day.</p>
+          <dl class="ct-done__summary">
+            <div><dt>Topic</dt><dd>{{ inquiryLabel(s.type) }}@if (s.topic) { · {{ s.topic }}}</dd></div>
+            @if (s.id) { <div><dt>Reference</dt><dd>#{{ s.id }}</dd></div> }
+          </dl>
+          <div class="ct-done__next">
+            @switch (s.type) {
+              @case ('course') { <a routerLink="/resources" class="btn btn--secondary">Keep browsing courses</a> }
+              @case ('support') { @if (userAuth.isLoggedIn()) { <a routerLink="/workspace/courses" class="btn btn--secondary">Go to My Courses</a> } }
+              @case ('project') { <a routerLink="/services" class="btn btn--secondary">Explore our services</a> }
+            }
+            <button type="button" class="btn btn--primary" (click)="startOver()">Send another message</button>
           </div>
         </div>
-        <div class="ci-card">
-          <div class="ci-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          </div>
-          <div>
-            <div class="ci-label">Availability</div>
-            <div class="ci-value">{{ contactMeta()['availability'] || 'Mon–Fri, 9am–6pm EST' }}</div>
-          </div>
-        </div>
-        <div class="ci-card">
-          <div class="ci-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          </div>
-          <div>
-            <div class="ci-label">Location</div>
-            <div class="ci-value">{{ contactMeta()['location'] || 'Seattle, WA / Remote' }}</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Free consultation card -->
-      <div class="consult-card">
-        <div class="consult-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        </div>
-        <div>
-          <strong class="consult-title">Free Project Consultation</strong>
-          <p class="consult-text">We offer a no-obligation initial consultation to review your requirements and outline a clear path forward.</p>
-          <button class="consult-btn" type="button" (click)="scrollToForm()">
-            Book Free Consultation
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-          </button>
-        </div>
-      </div>
-    </aside>
-
-    <!-- Form panel -->
-    <div class="c-form" #formPanel>
-      @if (success()) {
-        <!-- Success state -->
-        <div class="c-success" role="status" aria-live="polite">
-          <div class="cs-icon" aria-hidden="true">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          </div>
-          <h3>Thank you!</h3>
-          <p>We received your project request.</p>
-          <p class="cs-sub">Our team will respond within one business day.</p>
-          <div class="cs-actions">
-            <a routerLink="/" class="btn btn--outline">Return Home</a>
-            <a routerLink="/services" class="btn btn--primary">Explore Services</a>
-          </div>
-        </div>
-
       } @else {
-        <form [formGroup]="form" (ngSubmit)="submit()" novalidate aria-label="Project inquiry form">
+        <form #formEl class="ct-form" [formGroup]="form" (ngSubmit)="submit()" novalidate aria-labelledby="form-title">
+          <h2 id="form-title" class="ct-form__title">Send us a message</h2>
+          <p class="ct-form__note">Fields marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required.</p>
 
-          <div class="form-header">
-            <h3>Start Your Project</h3>
-            <p>Share your business goals and requirements. Our team will review your request and respond with the next steps.</p>
-          </div>
-
-          <div class="form-divider" aria-hidden="true"></div>
-
-          <!-- Row 1: Name + Company -->
-          <div class="row-2">
-            <div class="form-group">
-              <label for="contact-name">
-                Full Name <span class="required-mark" aria-label="required">*</span>
-              </label>
-              <input
-                id="contact-name"
-                type="text"
-                formControlName="name"
-                class="form-control"
-                [class.error]="isInvalid('name')"
-                placeholder="John Smith"
-                autocomplete="name"
-                aria-required="true"
-                [attr.aria-invalid]="isInvalid('name') || null"
-                aria-describedby="name-err"
-              />
-              @if (isInvalid('name')) {
-                <span class="err" id="name-err" role="alert">Please enter your full name.</span>
+          <!-- 1. Topic -->
+          <fieldset class="ct-topics" [attr.aria-describedby]="error('inquiryType', 'Topic') ? 'err-type' : null">
+            <legend class="ct-legend">What can we help with? <span class="req" aria-hidden="true">*</span></legend>
+            <div class="ct-topics__grid">
+              @for (o of inquiryOptions; track o.value) {
+                <label class="ct-topic" [class.is-active]="type() === o.value">
+                  <input type="radio" name="inquiryType" [value]="o.value" formControlName="inquiryType" (change)="selectType(o.value)" />
+                  <span class="ct-topic__label">{{ o.label }}</span>
+                  <span class="ct-topic__hint">{{ o.hint }}</span>
+                </label>
               }
             </div>
-            <div class="form-group">
-              <label for="contact-company">
-                Company Name <span class="optional">(optional)</span>
-              </label>
-              <input
-                id="contact-company"
-                type="text"
-                formControlName="company"
-                class="form-control"
-                placeholder="Acme Technologies"
-                autocomplete="organization"
-              />
-            </div>
-          </div>
+          </fieldset>
 
-          <!-- Row 2: Email + Phone -->
-          <div class="row-2">
-            <div class="form-group">
-              <label for="contact-email">
-                Business Email <span class="required-mark" aria-label="required">*</span>
-              </label>
-              <input
-                id="contact-email"
-                type="email"
-                formControlName="email"
-                class="form-control"
-                [class.error]="isInvalid('email')"
-                placeholder="john@company.com"
-                autocomplete="email"
-                aria-required="true"
-                [attr.aria-invalid]="isInvalid('email') || null"
-                aria-describedby="email-err"
-              />
-              @if (isInvalid('email')) {
-                <span class="err" id="email-err" role="alert">Please enter a valid business email address.</span>
+          <!-- 2. Topic-specific details -->
+          @switch (type()) {
+            @case ('course') {
+              <div class="ct-row" formGroupName="details">
+                <div class="form-group">
+                  <label class="form-label" for="ct-course">Course <span class="opt">(optional)</span></label>
+                  <select id="ct-course" class="form-control" formControlName="courseId" [attr.aria-invalid]="!!error('details.courseId', 'Course')" [attr.aria-describedby]="error('details.courseId', 'Course') ? 'err-course' : 'hint-course'">
+                    <option value="">{{ coursesLoading() ? 'Loading courses…' : (intent() === 'recommendation' ? 'Recommend a course for me' : 'Not sure yet / general course question') }}</option>
+                    @for (c of courses(); track c._id) { <option [value]="c._id">{{ c.title }}</option> }
+                  </select>
+                  @if (error('details.courseId', 'Course'); as e) { <span class="form-error" id="err-course">{{ e }}</span> }
+                  @else { <span class="form-hint" id="hint-course">Choose a course if your question is about a specific one.</span> }
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="ct-format">Preferred format <span class="opt">(optional)</span></label>
+                  <select id="ct-format" class="form-control" formControlName="courseFormat">
+                    <option value="">No preference</option>
+                    @for (f of courseFormats; track f) { <option [value]="f">{{ f }}</option> }
+                  </select>
+                </div>
+              </div>
+              @if (intent() === 'waitlist') {
+                <p class="ct-callout">You're joining the waitlist for the next live class. We'll email you as soon as new dates are announced.</p>
               }
-            </div>
-            <div class="form-group">
-              <label for="contact-phone">
-                Phone Number <span class="optional">(optional)</span>
-              </label>
-              <input
-                id="contact-phone"
-                type="tel"
-                formControlName="phone"
-                class="form-control"
-                [class.error]="isInvalid('phone')"
-                placeholder="(555) 123-4567"
-                autocomplete="tel"
-                [attr.aria-invalid]="isInvalid('phone') || null"
-                aria-describedby="phone-err"
-              />
-              @if (isInvalid('phone')) {
-                <span class="err" id="phone-err" role="alert">Please enter a valid phone number.</span>
-              }
-            </div>
-          </div>
-
-          <!-- Project Type -->
-          <div class="form-group">
-            <label for="contact-project-type">
-              Project Type <span class="required-mark" aria-label="required">*</span>
-            </label>
-            <select
-              id="contact-project-type"
-              formControlName="projectType"
-              class="form-control"
-              [class.error]="isInvalid('projectType')"
-              aria-required="true"
-              [attr.aria-invalid]="isInvalid('projectType') || null"
-              aria-describedby="project-type-err"
-            >
-              <option value="" disabled>Select a project type</option>
-              @for (t of projectTypes; track t) {
-                <option [value]="t">{{ t }}</option>
-              }
-            </select>
-            @if (isInvalid('projectType')) {
-              <span class="err" id="project-type-err" role="alert">Please select a project type.</span>
             }
-          </div>
-
-          <!-- Row 3: Budget + Timeline -->
-          <div class="row-2">
-            <div class="form-group">
-              <label for="contact-budget">
-                Project Budget <span class="optional">(optional)</span>
-              </label>
-              <select id="contact-budget" formControlName="budget" class="form-control">
-                <option value="">Select budget range</option>
-                @for (b of budgets; track b) {
-                  <option [value]="b">{{ b }}</option>
-                }
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="contact-timeline">
-                Project Timeline <span class="optional">(optional)</span>
-              </label>
-              <select id="contact-timeline" formControlName="timeline" class="form-control">
-                <option value="">Select timeline</option>
-                @for (tl of timelines; track tl) {
-                  <option [value]="tl">{{ tl }}</option>
-                }
-              </select>
-            </div>
-          </div>
-
-          <!-- Project Details -->
-          <div class="form-group">
-            <label for="contact-message">
-              Project Details <span class="required-mark" aria-label="required">*</span>
-            </label>
-            <textarea
-              id="contact-message"
-              formControlName="message"
-              class="form-control"
-              [class.error]="isInvalid('message')"
-              rows="6"
-              placeholder="We are looking to modernize our customer portal, integrate third-party APIs, and improve operational efficiency through a scalable web platform."
-              aria-required="true"
-              [attr.aria-invalid]="isInvalid('message') || null"
-              aria-describedby="message-err"
-            ></textarea>
-            @if (isInvalid('message')) {
-              <span class="err" id="message-err" role="alert">Please provide a brief description of your project requirements.</span>
+            @case ('project') {
+              <div formGroupName="details">
+                <div class="form-group">
+                  <label class="form-label" for="ct-service">Service <span class="req" aria-hidden="true">*</span></label>
+                  <select id="ct-service" class="form-control" formControlName="service" required [attr.aria-invalid]="!!error('details.service', 'Service')" [attr.aria-describedby]="error('details.service', 'Service') ? 'err-service' : null">
+                    <option value="" disabled>Choose a service</option>
+                    @for (s of serviceOptions(); track s) { <option [value]="s">{{ s }}</option> }
+                  </select>
+                  @if (error('details.service', 'Service'); as e) { <span class="form-error" id="err-service">{{ e }}</span> }
+                </div>
+                <div class="ct-row">
+                  <div class="form-group">
+                    <label class="form-label" for="ct-budget">Estimated budget <span class="opt">(optional)</span></label>
+                    <select id="ct-budget" class="form-control" formControlName="budget">
+                      <option value="">Prefer not to say</option>
+                      @for (b of budgets; track b) { <option [value]="b">{{ b }}</option> }
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="ct-timeline">Timeline <span class="opt">(optional)</span></label>
+                    <select id="ct-timeline" class="form-control" formControlName="timeline">
+                      <option value="">Not decided</option>
+                      @for (t of timelines; track t) { <option [value]="t">{{ t }}</option> }
+                    </select>
+                  </div>
+                </div>
+              </div>
             }
+            @case ('training') {
+              <div class="ct-row" formGroupName="details">
+                <div class="form-group">
+                  <label class="form-label" for="ct-team">Team size <span class="req" aria-hidden="true">*</span></label>
+                  <select id="ct-team" class="form-control" formControlName="teamSize" required [attr.aria-invalid]="!!error('details.teamSize', 'Team size')" [attr.aria-describedby]="error('details.teamSize', 'Team size') ? 'err-team' : null">
+                    <option value="" disabled>Choose team size</option>
+                    @for (t of teamSizes; track t) { <option [value]="t">{{ t }} people</option> }
+                  </select>
+                  @if (error('details.teamSize', 'Team size'); as e) { <span class="form-error" id="err-team">{{ e }}</span> }
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="ct-tcourse">Course of interest <span class="opt">(optional)</span></label>
+                  <select id="ct-tcourse" class="form-control" formControlName="courseId">
+                    <option value="">Custom curriculum</option>
+                    @for (c of courses(); track c._id) { <option [value]="c._id">{{ c.title }}</option> }
+                  </select>
+                </div>
+              </div>
+            }
+            @case ('support') {
+              <div formGroupName="details">
+                <div class="form-group">
+                  <label class="form-label" for="ct-topic">What do you need help with? <span class="req" aria-hidden="true">*</span></label>
+                  <select id="ct-topic" class="form-control" formControlName="supportTopic" required [attr.aria-invalid]="!!error('details.supportTopic', 'Topic')" [attr.aria-describedby]="error('details.supportTopic', 'Topic') ? 'err-topic' : 'hint-topic'">
+                    <option value="" disabled>Choose a topic</option>
+                    @for (t of supportTopics; track t) { <option [value]="t">{{ t }}</option> }
+                  </select>
+                  @if (error('details.supportTopic', 'Topic'); as e) { <span class="form-error" id="err-topic">{{ e }}</span> }
+                  @else { <span class="form-hint" id="hint-topic">Use the email address on your DGH account so we can find it quickly.</span> }
+                </div>
+              </div>
+            }
+          }
+
+          <!-- 3. Contact details -->
+          <div class="ct-row">
+            <div class="form-group">
+              <label class="form-label" for="ct-name">Full name <span class="req" aria-hidden="true">*</span></label>
+              <input id="ct-name" class="form-control" type="text" formControlName="name" autocomplete="name" required
+                     [attr.aria-invalid]="!!error('name', 'Name')" [attr.aria-describedby]="error('name', 'Name') ? 'err-name' : null" />
+              @if (error('name', 'Name'); as e) { <span class="form-error" id="err-name">{{ e }}</span> }
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ct-email">Email <span class="req" aria-hidden="true">*</span></label>
+              <input id="ct-email" class="form-control" type="email" inputmode="email" formControlName="email" autocomplete="email" required
+                     [attr.aria-invalid]="!!error('email', 'Email')" [attr.aria-describedby]="error('email', 'Email') ? 'err-email' : null" />
+              @if (error('email', 'Email'); as e) { <span class="form-error" id="err-email">{{ e }}</span> }
+            </div>
+          </div>
+
+          @if (type() === 'project' || type() === 'training' || type() === 'course') {
+            <div class="ct-row">
+              @if (type() === 'project' || type() === 'training') {
+                <div class="form-group">
+                  <label class="form-label" for="ct-company">
+                    Company or organization
+                    @if (type() === 'training') { <span class="req" aria-hidden="true">*</span> } @else { <span class="opt">(optional)</span> }
+                  </label>
+                  <input id="ct-company" class="form-control" type="text" formControlName="company" autocomplete="organization" [required]="type() === 'training'"
+                         [attr.aria-invalid]="!!error('company', 'Company')" [attr.aria-describedby]="error('company', 'Company') ? 'err-company' : null" />
+                  @if (error('company', 'Company'); as e) { <span class="form-error" id="err-company">{{ e }}</span> }
+                </div>
+              }
+              <div class="form-group">
+                <label class="form-label" for="ct-phone">Phone <span class="opt">(optional)</span></label>
+                <input id="ct-phone" class="form-control" type="tel" inputmode="tel" formControlName="phone" autocomplete="tel"
+                       [attr.aria-invalid]="!!error('phone', 'Phone')" [attr.aria-describedby]="error('phone', 'Phone') ? 'err-phone' : 'hint-phone'" />
+                @if (error('phone', 'Phone'); as e) { <span class="form-error" id="err-phone">{{ e }}</span> }
+                @else { <span class="form-hint" id="hint-phone">Only if you'd like a call back.</span> }
+              </div>
+            </div>
+          }
+
+          <div class="form-group">
+            <label class="form-label" for="ct-message">Message <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="ct-message" class="form-control" rows="6" formControlName="message" required [attr.maxlength]="messageMax"
+                      [placeholder]="activeOption().messagePlaceholder"
+                      [attr.aria-invalid]="!!error('message', 'Message')" aria-describedby="hint-message"></textarea>
+            <div class="ct-msg-meta" id="hint-message">
+              @if (error('message', 'Message'); as e) { <span class="form-error">{{ e }}</span> }
+              @else { <span class="form-hint">At least {{ messageMin }} characters.</span> }
+              <span class="ct-count" [class.is-near]="messageLength() > messageMax - 100" [attr.aria-live]="messageLength() > messageMax - 100 ? 'polite' : null">{{ messageLength() }} / {{ messageMax }}</span>
+            </div>
+          </div>
+
+          <!-- Honeypot: hidden from people and assistive technology -->
+          <div class="ct-hp" aria-hidden="true" inert>
+            <label for="ct-website">Website</label>
+            <input id="ct-website" type="text" formControlName="website" tabindex="-1" autocomplete="off" />
           </div>
 
           @if (errorMsg()) {
-            <div class="alert-error" role="alert">{{ errorMsg() }}</div>
+            <div class="alert alert--error" role="alert">{{ errorMsg() }}</div>
           }
 
-          <button type="submit" class="btn-submit" [disabled]="loading()" [attr.aria-busy]="loading()">
-            @if (loading()) { Sending... } @else { Send Project Request &rarr; }
-          </button>
-
-          <p class="form-footnote">
-            <span class="required-mark">*</span> Required fields. We respect your privacy and will never share your information.
-          </p>
+          <div class="ct-submit">
+            <button type="submit" class="btn btn--primary btn--lg" [disabled]="submitting()" [attr.aria-busy]="submitting()">
+              @if (submitting()) { <span class="ct-spinner" aria-hidden="true"></span> Sending… } @else { Send message }
+            </button>
+            <p class="ct-legal">By sending this form you agree to our <a routerLink="/privacy-policy">privacy policy</a>.</p>
+          </div>
         </form>
       }
     </div>
 
+    <!-- Sidebar -->
+    <aside class="ct-side" aria-label="Other ways to reach us">
+      <div class="ct-card">
+        <h2 class="ct-card__title">Contact details</h2>
+        <dl class="ct-details">
+          <div>
+            <dt>Email</dt>
+            <dd><a [href]="'mailto:' + contactEmail()">{{ contactEmail() }}</a></dd>
+          </div>
+          @if (contactPhone()) {
+            <div><dt>Phone</dt><dd><a [href]="'tel:' + contactPhone()">{{ contactPhone() }}</a></dd></div>
+          }
+          <div><dt>Response time</dt><dd>{{ responseTime() }}</dd></div>
+          <div><dt>Availability</dt><dd>{{ availability() }}</dd></div>
+          <div><dt>Location</dt><dd>{{ contactLocation() }}</dd></div>
+        </dl>
+      </div>
+
+      <div class="ct-card">
+        <h2 class="ct-card__title">You might find it faster here</h2>
+        <ul class="ct-links">
+          <li><a routerLink="/resources">Browse courses and schedules</a></li>
+          @if (userAuth.isLoggedIn()) {
+            <li><a routerLink="/workspace/courses">Open My Courses</a></li>
+          } @else {
+            <li><a routerLink="/login">Sign in to your account</a></li>
+          }
+          <li><a routerLink="/services">See what we build for businesses</a></li>
+        </ul>
+      </div>
+    </aside>
   </div>
 </section>
 
-<!-- ─── FAQ ───────────────────────────────────────────────────────────────── -->
-<section class="c-faq-section" aria-labelledby="faq-heading">
-  <div class="c-container">
-    <div class="c-faq-header">
-      <p class="c-eyebrow">FAQ</p>
-      <h2 id="faq-heading">Common Questions</h2>
+<!-- FAQ -->
+<section class="section section--surface" aria-labelledby="ct-faq-title">
+  <div class="container ct-faq">
+    <div>
+      <p class="overline">FAQ</p>
+      <h2 id="ct-faq-title">Before you write</h2>
+      <p class="ct-faq__lead">Quick answers to the questions we hear most.</p>
     </div>
-    <div class="c-faq-list" role="list">
+    <div class="ct-faq__list">
       @for (item of faqItems; track item.q; let i = $index) {
-        <div class="faq-item" role="listitem" [class.faq-item--open]="openFaq() === i">
-          <button
-            class="faq-q"
-            type="button"
-            [attr.aria-expanded]="openFaq() === i"
-            [attr.aria-controls]="'faq-ans-' + i"
-            (click)="toggleFaq(i)"
-          >
+        <div class="ct-faq__item" [class.is-open]="openFaq() === i">
+          <button type="button" (click)="toggleFaq(i)" [attr.aria-expanded]="openFaq() === i" [attr.aria-controls]="'ct-faq-' + i" [id]="'ct-faq-btn-' + i">
             <span>{{ item.q }}</span>
-            <svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           </button>
-          @if (openFaq() === i) {
-            <div class="faq-a" [id]="'faq-ans-' + i" role="region">{{ item.a }}</div>
-          }
+          @if (openFaq() === i) { <p [id]="'ct-faq-' + i" role="region" [attr.aria-labelledby]="'ct-faq-btn-' + i">{{ item.a }}</p> }
         </div>
       }
-    </div>
-  </div>
-</section>
-
-<!-- ─── Final CTA ─────────────────────────────────────────────────────────── -->
-<section class="c-cta-section" aria-labelledby="contact-cta-heading">
-  <div class="c-container c-cta-inner">
-    <h2 id="contact-cta-heading">Ready to build something reliable?</h2>
-    <p>Tell us what you need, and we'll help you turn it into a scalable digital solution.</p>
-    <div class="c-cta-actions">
-      <button class="btn btn--primary" type="button" (click)="scrollToForm()">Start Project Request</button>
-      <a routerLink="/services" class="btn btn--outline">Explore Services</a>
     </div>
   </div>
 </section>

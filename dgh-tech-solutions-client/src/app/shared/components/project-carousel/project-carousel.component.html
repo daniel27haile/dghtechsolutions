@@ -26,7 +26,7 @@
 <!-- ── Error state ──────────────────────────────────────────────────────────── -->
 } @else if (error()) {
   <div class="projects-state" role="alert">
-    <div class="state-icon state-icon--error">&#9888;</div>
+    <div class="state-icon state-icon--error" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></div>
     <h3>Couldn't Load Projects</h3>
     <p>Something went wrong while fetching featured projects.</p>
     <button class="state-btn" type="button" (click)="retryLoad()">Try Again</button>

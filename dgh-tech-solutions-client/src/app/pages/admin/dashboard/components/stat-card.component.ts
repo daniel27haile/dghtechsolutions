@@ -30,7 +30,7 @@ import { DecimalPipe } from '@angular/common';
     .stat-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.08); transform: translateY(-1px); }
 
     .card-icon {
-      font-size: 1.6rem;
+      font-size: var(--fs-2xl);
       line-height: 1;
       flex-shrink: 0;
       width: 44px;
@@ -43,13 +43,13 @@ import { DecimalPipe } from '@angular/common';
     }
     .card-body { min-width: 0; }
     .card-value {
-      font-size: 1.75rem;
-      font-weight: 800;
+      font-size: var(--fs-3xl);
+      font-weight: 700;
       color: var(--clr-dark);
       line-height: 1;
     }
     .card-label {
-      font-size: .73rem;
+      font-size: var(--fs-xs);
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: .07em;
@@ -57,7 +57,7 @@ import { DecimalPipe } from '@angular/common';
       margin-top: .35rem;
     }
     .card-sub {
-      font-size: .75rem;
+      font-size: var(--fs-xs);
       color: var(--clr-text-muted);
       margin-top: .2rem;
     }

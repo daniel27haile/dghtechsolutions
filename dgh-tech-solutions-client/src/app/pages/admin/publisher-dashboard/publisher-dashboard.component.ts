@@ -37,7 +37,7 @@ import { PublisherStats, PublisherBalance, PublisherSale, PayoutRequest } from '
 
         <div class="empty-hero">
           <div class="empty-hero__icon">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#1b5bd9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
           </div>
           <h2 class="empty-hero__title">Publish your first resource</h2>
           <p class="empty-hero__sub">Once customers purchase your resources, sales, students, revenue, and payout data will appear here.</p>
@@ -183,8 +183,8 @@ import { PublisherStats, PublisherBalance, PublisherSale, PayoutRequest } from '
   styles: [`
     .pub-page { max-width:1100px; }
     .page-header { margin-bottom:1.5rem; }
-    h1 { font-size:1.5rem; font-weight:700; color:var(--clr-dark); margin:0 0 .2rem; }
-    .page-sub { font-size:.875rem; color:var(--clr-text-muted); margin:0; }
+    h1 { font-size:var(--fs-2xl); font-weight:700; color:var(--clr-dark); margin:0 0 .2rem; }
+    .page-sub { font-size:var(--fs-md); color:var(--clr-text-muted); margin:0; }
 
     /* ── Stat grid ─────────────────────────────────────────────────────────── */
     .stats-grid {
@@ -212,8 +212,8 @@ import { PublisherStats, PublisherBalance, PublisherSale, PayoutRequest } from '
     .stat-card--teal  { border-color:#5eead4; }
     .stat-card--amber { border-color:#fcd34d; }
 
-    .stat-value { font-size:1.5rem; font-weight:800; color:var(--clr-dark); line-height:1.1; }
-    .stat-label { font-size:.72rem; font-weight:600; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; }
+    .stat-value { font-size:var(--fs-2xl); font-weight:700; color:var(--clr-dark); line-height:1.1; }
+    .stat-label { font-size:var(--fs-xs); font-weight:600; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; }
 
     /* ── Empty hero ───────────────────────────────────────────────────────── */
     .empty-hero {
@@ -228,8 +228,8 @@ import { PublisherStats, PublisherBalance, PublisherSale, PayoutRequest } from '
       gap:1rem;
     }
     .empty-hero__icon { width:80px; height:80px; background:#eff6ff; border-radius:50%; display:flex; align-items:center; justify-content:center; }
-    .empty-hero__title { font-size:1.25rem; font-weight:700; color:var(--clr-dark); margin:0; }
-    .empty-hero__sub   { font-size:.9rem; color:var(--clr-text-muted); margin:0; max-width:42ch; line-height:1.6; }
+    .empty-hero__title { font-size:var(--fs-xl); font-weight:700; color:var(--clr-dark); margin:0; }
+    .empty-hero__sub   { font-size:var(--fs-md); color:var(--clr-text-muted); margin:0; max-width:42ch; line-height:1.6; }
 
     /* ── Two-col layout ───────────────────────────────────────────────────── */
     .two-col {
@@ -251,19 +251,19 @@ import { PublisherStats, PublisherBalance, PublisherSale, PayoutRequest } from '
       gap:1rem;
     }
     .payout-breakdown { display:flex; flex-direction:column; gap:.5rem; }
-    .payout-row { display:flex; justify-content:space-between; align-items:center; font-size:.875rem; }
+    .payout-row { display:flex; justify-content:space-between; align-items:center; font-size:var(--fs-md); }
     .payout-row__key { color:var(--clr-text-muted); }
     .payout-row__val { font-weight:600; color:var(--clr-dark); }
     .payout-row--fee .payout-row__val { color:#dc2626; }
     .payout-row--net { border-top:1px solid #f3f4f6; padding-top:.5rem; margin-top:.25rem; }
     .payout-row--net .payout-row__key { font-weight:700; color:var(--clr-dark); }
-    .payout-row__val--net { font-size:1.15rem; font-weight:800; color:#16a34a; }
-    .payout-meta { margin:0; font-size:.8rem; color:var(--clr-text-muted); }
+    .payout-row__val--net { font-size:var(--fs-lg); font-weight:700; color:#16a34a; }
+    .payout-meta { margin:0; font-size:var(--fs-sm); color:var(--clr-text-muted); }
     .payout-meta strong { color:var(--clr-dark); }
     .payout-actions { display:flex; flex-direction:column; gap:.5rem; }
-    .payout-success { font-size:.82rem; color:#16a34a; font-weight:600; margin:0; }
-    .payout-error   { font-size:.82rem; color:#dc2626; margin:0; }
-    .payout-hint    { font-size:.78rem; color:var(--clr-text-muted); margin:0; }
+    .payout-success { font-size:var(--fs-sm); color:#16a34a; font-weight:600; margin:0; }
+    .payout-error   { font-size:var(--fs-sm); color:#dc2626; margin:0; }
+    .payout-hint    { font-size:var(--fs-sm); color:var(--clr-text-muted); margin:0; }
 
     /* ── Top resources ────────────────────────────────────────────────────── */
     .top-resources {
@@ -284,16 +284,16 @@ import { PublisherStats, PublisherBalance, PublisherSale, PayoutRequest } from '
       border:1px solid #f3f4f6;
       border-radius:8px;
     }
-    .top-rank { font-size:.75rem; font-weight:800; color:var(--clr-text-muted); width:1.5rem; text-align:center; flex-shrink:0; }
+    .top-rank { font-size:var(--fs-xs); font-weight:700; color:var(--clr-text-muted); width:1.5rem; text-align:center; flex-shrink:0; }
     .top-item__info { flex:1; min-width:0; }
-    .top-item__title { display:block; font-size:.875rem; font-weight:600; color:var(--clr-dark); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .top-item__meta  { display:block; font-size:.72rem; color:var(--clr-text-muted); margin-top:.1rem; }
-    .top-item__net   { font-size:.875rem; font-weight:700; color:#16a34a; flex-shrink:0; }
-    .inner-empty { padding:2rem 1rem; text-align:center; color:var(--clr-text-muted); font-size:.875rem; }
+    .top-item__title { display:block; font-size:var(--fs-md); font-weight:600; color:var(--clr-dark); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .top-item__meta  { display:block; font-size:var(--fs-xs); color:var(--clr-text-muted); margin-top:.1rem; }
+    .top-item__net   { font-size:var(--fs-md); font-weight:700; color:#16a34a; flex-shrink:0; }
+    .inner-empty { padding:2rem 1rem; text-align:center; color:var(--clr-text-muted); font-size:var(--fs-md); }
 
     /* ── Section label / header ───────────────────────────────────────────── */
     .section-label {
-      font-size:.8rem;
+      font-size:var(--fs-sm);
       font-weight:700;
       color:var(--clr-text-muted);
       text-transform:uppercase;
@@ -301,24 +301,24 @@ import { PublisherStats, PublisherBalance, PublisherSale, PayoutRequest } from '
       margin:0;
     }
     .section-header { display:flex; align-items:center; gap:.75rem; margin-bottom:.75rem; }
-    .section-count  { font-size:.72rem; font-weight:700; background:rgba(37,99,235,.1); color:#2563eb; padding:.15rem .55rem; border-radius:20px; }
+    .section-count  { font-size:var(--fs-xs); font-weight:700; background:rgba(37,99,235,.1); color:#1b5bd9; padding:.15rem .55rem; border-radius:20px; }
 
     /* ── Table ────────────────────────────────────────────────────────────── */
     .table-wrap { background:#fff; border:1px solid #e5e7eb; border-radius:12px; overflow:auto; }
-    .data-table { width:100%; border-collapse:collapse; font-size:.875rem; }
+    .data-table { width:100%; border-collapse:collapse; font-size:var(--fs-md); }
     .data-table thead tr { background:#f9fafb; border-bottom:1px solid #e5e7eb; }
-    .data-table th { padding:.75rem 1rem; text-align:left; font-size:.72rem; font-weight:700; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; }
+    .data-table th { padding:.75rem 1rem; text-align:left; font-size:var(--fs-xs); font-weight:700; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; }
     .data-table td { padding:.85rem 1rem; border-bottom:1px solid #f3f4f6; vertical-align:middle; }
     .data-table tr:last-child td { border-bottom:none; }
     .td-title { font-weight:600; color:var(--clr-dark); }
-    .td-muted { color:var(--clr-text-muted); font-size:.82rem; }
+    .td-muted { color:var(--clr-text-muted); font-size:var(--fs-sm); }
     .td-fee   { color:#dc2626; }
     .td-net   { font-weight:700; color:#16a34a; }
 
     /* ── Misc ─────────────────────────────────────────────────────────────── */
     .loading-row { padding:3rem; color:var(--clr-text-muted); text-align:center; }
 
-    .btn { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; border:none; border-radius:8px; font-weight:600; cursor:pointer; font-family:inherit; transition:all .2s; padding:.6rem 1.4rem; font-size:.875rem; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; border:none; border-radius:8px; font-weight:600; cursor:pointer; font-family:inherit; transition:all .2s; padding:.6rem 1.4rem; font-size:var(--fs-md); }
     .btn-primary { background:var(--clr-primary); color:#fff; }
     .btn-primary:hover:not(:disabled) { background:var(--clr-primary-hover); }
     .btn-payout { width:100%; }

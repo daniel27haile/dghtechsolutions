@@ -3,7 +3,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
+  background: var(--navy-900);
   padding: 2rem 1rem;
 }
 
@@ -38,7 +38,7 @@
   &--pending { background: rgba(245,158,11,.12); color: #f59e0b; }
 }
 
-h1 { font-size: 1.75rem; font-weight: 800; color: var(--clr-dark); margin: 0; }
+h1 { font-size: 1.75rem; font-weight: 700; color: var(--clr-dark); margin: 0; }
 
 .sub { color: var(--clr-text-muted); font-size: .95rem; margin: 0; }
 

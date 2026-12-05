@@ -24,7 +24,7 @@ import { AnalyticsService } from './core/services/analytics.service';
     .init-spinner {
       width: 36px; height: 36px;
       border: 3px solid #e2e8f0;
-      border-top-color: #2563eb;
+      border-top-color: #1b5bd9;
       border-radius: 50%;
       animation: app-spin .65s linear infinite;
     }

@@ -1,12 +1,5 @@
-<article
-  class="res-card"
-  [class.res-card--active]="selected"
-  [attr.aria-label]="resource.title"
-  (click)="viewDetails.emit()"
-  role="button"
-  tabindex="0"
-  (keydown.enter)="viewDetails.emit()"
->
+<!-- The whole card opens the material on click; the title is the keyboard / screen-reader target. -->
+<article class="res-card" [class.res-card--active]="selected" (click)="viewDetails.emit()">
 
   <!-- ── Thumbnail ──────────────────────────────────────────────────────────── -->
   <div class="res-card__thumb" role="presentation">
@@ -14,16 +7,21 @@
       <img
         class="res-card__thumb-img"
         [src]="resource.thumbnailUrl"
-        [alt]="resource.title + ' thumbnail'"
+        alt=""
         loading="lazy"
         width="400"
         height="225"
       />
     } @else {
       <div class="res-card__thumb-placeholder {{ typeColorClass(resource.type) }}" aria-hidden="true">
-        <span class="res-card__thumb-char">{{ resource.title[0].toUpperCase() }}</span>
-        <span class="res-card__thumb-type">{{ typePill(resource.type) }}</span>
-        <span class="res-card__thumb-brand">DGH</span>
+        <span class="res-card__thumb-icon">
+          @switch (resource.type) {
+            @case ('PDF') { <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg> }
+            @case ('SHORT_ANSWER') { <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="16" height="14" rx="2"/><path d="M6 2h14a2 2 0 0 1 2 2v12"/></svg> }
+            @case ('BUNDLE') { <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg> }
+            @default { <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> }
+          }
+        </span>
       </div>
     }
     @if (resource.isFeatured) {
@@ -67,36 +65,25 @@
     </div>
 
     <!-- Title (2-line clamp) -->
-    <h3 class="res-card__title">{{ resource.title }}</h3>
+    <h3 class="res-card__title">
+      <button type="button" class="res-card__title-btn" (click)="$event.stopPropagation(); viewDetails.emit()">{{ cleanDescription(resource.title) }}</button>
+    </h3>
 
     <!-- Description (2-line clamp) -->
     <p class="res-card__desc">{{ cleanDescription(resource.description) }}</p>
 
-    <!-- Stats row: rating · level · content count -->
-    <div class="res-card__stats" aria-label="Resource stats">
-      <app-star-rating
-        [rating]="hasRating ? (resource.averageRating ?? 0) : 0"
-        [muted]="!hasRating"
-        mode="display"
-        size="sm"
-      />
+    <!-- Stats: rating (only when rated) · level · content count -->
+    <ul class="res-card__stats" aria-label="Details">
       @if (hasRating) {
-        <!-- star component renders the number; we only add the review count -->
-        <span class="stat-muted">({{ reviewCountText }})</span>
-      } @else {
-        <span class="stat-muted">No reviews yet</span>
+        <li class="stat-rating">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>
+          <strong>{{ (resource.averageRating ?? 0).toFixed(1) }}</strong>
+          <span class="stat-muted">({{ resource.reviewCount }})</span>
+        </li>
       }
-
-      @if (resource.level) {
-        <span class="stat-sep" aria-hidden="true">·</span>
-        <span class="stat-val">{{ resource.level }}</span>
-      }
-
-      @if (contentStat) {
-        <span class="stat-sep" aria-hidden="true">·</span>
-        <span class="stat-muted">{{ contentStat }}</span>
-      }
-    </div>
+      @if (resource.level) { <li>{{ resource.level }}</li> }
+      @if (contentStat) { <li>{{ contentStat }}</li> }
+    </ul>
 
     <!-- Price block: shown for paid resources not yet purchased -->
     @if (showPriceBlock) {
@@ -106,7 +93,7 @@
         }
         <span class="price-current">{{ displaySalePrice }}</span>
         @if (displayDiscountPct) {
-          <span class="price-discount" [attr.aria-label]="displayDiscountPct + '% off'">{{ displayDiscountPct }}% OFF</span>
+          <span class="price-discount">{{ displayDiscountPct }}% off</span>
         }
       </div>
     }
@@ -116,22 +103,42 @@
   <!-- ── Footer actions ─────────────────────────────────────────────────────── -->
   <div class="res-card__footer">
     @if (showPriceBlock) {
-      <!-- Paid, not yet purchased -->
-      <button
-        class="res-card__act res-card__act--cart"
-        type="button"
-        [attr.aria-label]="'Add ' + resource.title + ' to cart'"
-        (click)="$event.stopPropagation(); addToCart.emit()"
-      >
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        Add to Cart
-      </button>
-      <button
-        class="res-card__act res-card__act--ghost"
-        type="button"
-        [attr.aria-label]="'Preview ' + resource.title"
-        (click)="$event.stopPropagation(); viewDetails.emit()"
-      >Preview</button>
+      @if (inCart) {
+        <!-- Already in cart → Go to Cart (full width) -->
+        <button
+          class="res-card__act res-card__act--in-cart res-card__act--full"
+          type="button"
+          aria-label="Go to cart"
+          (click)="$event.stopPropagation(); goToCart.emit()"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          Go to Cart
+        </button>
+      } @else {
+        <!-- Paid, not yet in cart -->
+        <button
+          class="res-card__act res-card__act--cart"
+          [class.res-card__act--loading]="adding"
+          type="button"
+          [attr.aria-label]="adding ? 'Adding to cart…' : ('Add ' + resource.title + ' to cart')"
+          [disabled]="adding"
+          (click)="$event.stopPropagation(); addToCart.emit()"
+        >
+          @if (!adding) {
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            Add to Cart
+          } @else {
+            Adding…
+          }
+        </button>
+        <button
+          class="res-card__act res-card__act--ghost"
+          type="button"
+          [attr.aria-label]="'Details for ' + resource.title"
+          [disabled]="adding"
+          (click)="$event.stopPropagation(); viewDetails.emit()"
+        >Details</button>
+      }
     } @else if (showSaveButton) {
       <!-- Free resource: save / in-library + open -->
       @if (saved) {
@@ -142,7 +149,7 @@
           (click)="$event.stopPropagation(); removeFromLibrary.emit()"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-          In Library
+          Remove
         </button>
       } @else {
         <button
@@ -152,7 +159,7 @@
           (click)="$event.stopPropagation(); saveToLibrary.emit()"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-          Save Free
+          Save
         </button>
       }
       <button
@@ -160,7 +167,7 @@
         type="button"
         [attr.aria-label]="'Open ' + resource.title"
         (click)="$event.stopPropagation(); primaryCta.emit()"
-      >Access Free</button>
+      >Open</button>
     } @else {
       <!-- Purchased resource -->
       <button
@@ -171,7 +178,7 @@
       >
         @if (progressStatus === 'completed') { Review Again }
         @else if (progressStatus === 'in_progress' && progressPct > 0) { Continue }
-        @else { Open Resource }
+        @else { Open }
       </button>
     }
   </div>

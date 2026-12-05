@@ -9,8 +9,8 @@
   gap: 1rem;
   flex-wrap: wrap;
 }
-h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--clr-dark); margin: 0 0 .25rem; }
-.page-sub { font-size: .875rem; color: var(--clr-text-muted); margin: 0; }
+h1 { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.01em; color: var(--clr-dark); margin: 0 0 .25rem; }
+.page-sub { font-size: var(--fs-md); color: var(--clr-text-muted); margin: 0; }
 .header-actions { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
 
 .btn-action {
@@ -19,7 +19,7 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--c
   background: var(--clr-primary);
   color: #fff;
   border-radius: 8px;
-  font-size: .875rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   text-decoration: none;
   transition: background .15s;
@@ -31,14 +31,14 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--c
 .badge-count {
   background: var(--clr-danger);
   color: #fff;
-  font-size: .68rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   padding: .1rem .45rem;
   border-radius: 999px;
 }
 
 .last-updated {
-  font-size: .75rem;
+  font-size: var(--fs-xs);
   color: var(--clr-text-muted);
   white-space: nowrap;
   align-self: center;
@@ -52,7 +52,7 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--c
 }
 .refresh-icon {
   display: inline-block;
-  font-size: 1rem;
+  font-size: var(--fs-base);
   line-height: 1;
   transition: transform .3s ease;
 }
@@ -73,7 +73,7 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--c
   color: #92400e;
   border-radius: 8px;
   padding: .6rem 1rem;
-  font-size: .82rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   margin-bottom: 1.25rem;
 }
@@ -82,7 +82,7 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--c
   border: none;
   cursor: pointer;
   color: #b45309;
-  font-size: .85rem;
+  font-size: var(--fs-sm);
   line-height: 1;
   padding: 0 .1rem;
   flex-shrink: 0;
@@ -96,7 +96,7 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--c
   gap: 1rem;
   padding: 4rem 0;
   color: var(--clr-text-muted);
-  font-size: .9rem;
+  font-size: var(--fs-md);
 }
 .error-state {
   background: rgba(239,68,68,.08);
@@ -104,7 +104,7 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--c
   color: #991b1b;
   border-radius: 10px;
   padding: 1.5rem;
-  font-size: .9rem;
+  font-size: var(--fs-md);
 }
 
 // ── Stat grid ─────────────────────────────────────────────────────────────────
@@ -147,9 +147,9 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--c
   padding: 1.1rem 1.5rem;
   border-bottom: 1px solid rgba(0,0,0,.06);
 }
-.panel-header h3 { font-size: .95rem; font-weight: 700; color: var(--clr-dark); margin: 0; }
-.sub { font-size: .78rem; color: var(--clr-text-muted); }
-.empty { padding: 2rem 1.5rem; color: var(--clr-text-muted); font-size: .875rem; }
+.panel-header h3 { font-size: var(--fs-base); font-weight: 700; color: var(--clr-dark); margin: 0; }
+.sub { font-size: var(--fs-sm); color: var(--clr-text-muted); }
+.empty { padding: 2rem 1.5rem; color: var(--clr-text-muted); font-size: var(--fs-md); }
 
 // ── Device breakdown ──────────────────────────────────────────────────────────
 .device-list { padding: .75rem 0; }
@@ -160,7 +160,7 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--c
   padding: .55rem 1.5rem;
   &:hover { background: var(--clr-gray-50); }
 }
-.device-name { font-size: .82rem; color: var(--clr-text-sub); width: 80px; flex-shrink: 0; text-transform: capitalize; }
+.device-name { font-size: var(--fs-sm); color: var(--clr-text-sub); width: 80px; flex-shrink: 0; text-transform: capitalize; }
 .device-bar-wrap { flex: 1; height: 8px; background: var(--clr-gray-100); border-radius: 4px; overflow: hidden; }
 .device-bar { height: 100%; background: var(--clr-primary); border-radius: 4px; transition: width .4s ease; opacity: .75; }
-.device-count { font-size: .8rem; font-weight: 700; color: var(--clr-dark); width: 28px; text-align: right; flex-shrink: 0; }
+.device-count { font-size: var(--fs-sm); font-weight: 700; color: var(--clr-dark); width: 28px; text-align: right; flex-shrink: 0; }

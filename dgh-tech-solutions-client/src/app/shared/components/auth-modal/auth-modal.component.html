@@ -1,0 +1,225 @@
+@if (authModalSvc.isOpen()) {
+  <!-- Backdrop -->
+  <div
+    class="am-backdrop"
+    role="presentation"
+    (click)="onBackdropClick($event)"
+    [attr.aria-hidden]="merging()"
+  >
+    <!-- Dialog -->
+    <div
+      #dialogEl
+      class="am-dialog"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-labelledby]="authModalSvc.tab() === 'signin' ? 'am-title-signin' : 'am-title-signup'"
+    >
+      <!-- Close button -->
+      @if (!merging()) {
+        <button
+          class="am-close"
+          type="button"
+          aria-label="Close sign-in dialog"
+          (click)="authModalSvc.close()"
+        >
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M15 5L5 15M5 5l10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      }
+
+      <!-- Merging state -->
+      @if (merging()) {
+        <div class="am-merging">
+          <div class="am-merging__spinner" role="status" aria-label="Signing you in…"></div>
+          <p class="am-merging__text">Signing you in and preparing your cart…</p>
+        </div>
+      } @else {
+
+        <!-- Context message for checkout -->
+        @if (authModalSvc.pendingAction() === 'checkout') {
+          <div class="am-context">
+            <span class="am-context__icon" aria-hidden="true">🔒</span>
+            <div class="am-context__text">
+              <strong>Your cart is saved.</strong>
+              Sign in or create an account to complete your purchase.
+            </div>
+          </div>
+        }
+
+        <!-- Tabs -->
+        <div class="am-tabs" role="tablist" aria-label="Authentication options">
+          <button
+            class="am-tab"
+            role="tab"
+            [class.am-tab--active]="authModalSvc.tab() === 'signin'"
+            [attr.aria-selected]="authModalSvc.tab() === 'signin'"
+            aria-controls="am-panel-signin"
+            id="am-tab-signin"
+            type="button"
+            (click)="switchTab('signin')"
+          >
+            Sign In
+          </button>
+          <button
+            class="am-tab"
+            role="tab"
+            [class.am-tab--active]="authModalSvc.tab() === 'signup'"
+            [attr.aria-selected]="authModalSvc.tab() === 'signup'"
+            aria-controls="am-panel-signup"
+            id="am-tab-signup"
+            type="button"
+            (click)="switchTab('signup')"
+          >
+            Create Account
+          </button>
+        </div>
+
+        <!-- Sign In panel -->
+        @if (authModalSvc.tab() === 'signin') {
+          <div
+            id="am-panel-signin"
+            role="tabpanel"
+            aria-labelledby="am-tab-signin"
+            class="am-panel"
+          >
+            <h2 class="am-title" id="am-title-signin">Welcome back</h2>
+
+            @if (loginError()) {
+              <div class="am-alert am-alert--error" role="alert">{{ loginError() }}</div>
+            }
+
+            <form [formGroup]="loginForm" (ngSubmit)="submitLogin()" novalidate class="am-form">
+              <div class="am-field">
+                <label class="am-label" for="am-email">Email</label>
+                <input
+                  id="am-email"
+                  type="email"
+                  class="am-input"
+                  [class.am-input--error]="ctrl('login','email').invalid && ctrl('login','email').touched"
+                  formControlName="email"
+                  placeholder="you@example.com"
+                  autocomplete="email"
+                />
+                @if (ctrl('login','email').hasError('required') && ctrl('login','email').touched) {
+                  <span class="am-field-error">Email is required.</span>
+                }
+                @if (ctrl('login','email').hasError('email') && ctrl('login','email').touched) {
+                  <span class="am-field-error">Enter a valid email address.</span>
+                }
+              </div>
+
+              <div class="am-field">
+                <label class="am-label" for="am-password">Password</label>
+                <input
+                  id="am-password"
+                  type="password"
+                  class="am-input"
+                  [class.am-input--error]="ctrl('login','password').invalid && ctrl('login','password').touched"
+                  formControlName="password"
+                  placeholder="Your password"
+                  autocomplete="current-password"
+                />
+                @if (ctrl('login','password').hasError('required') && ctrl('login','password').touched) {
+                  <span class="am-field-error">Password is required.</span>
+                }
+              </div>
+
+              <button
+                type="submit"
+                class="am-btn-primary"
+                [disabled]="loadingLogin()"
+              >
+                {{ loadingLogin() ? 'Signing in…' : 'Sign In' }}
+              </button>
+            </form>
+          </div>
+        }
+
+        <!-- Sign Up panel -->
+        @if (authModalSvc.tab() === 'signup') {
+          <div
+            id="am-panel-signup"
+            role="tabpanel"
+            aria-labelledby="am-tab-signup"
+            class="am-panel"
+          >
+            <h2 class="am-title" id="am-title-signup">Create your account</h2>
+
+            @if (signupError()) {
+              <div class="am-alert am-alert--error" role="alert">{{ signupError() }}</div>
+            }
+
+            <form [formGroup]="signupForm" (ngSubmit)="submitSignup()" novalidate class="am-form">
+              <div class="am-field">
+                <label class="am-label" for="am-name">Full Name</label>
+                <input
+                  id="am-name"
+                  type="text"
+                  class="am-input"
+                  [class.am-input--error]="ctrl('signup','name').invalid && ctrl('signup','name').touched"
+                  formControlName="name"
+                  placeholder="Your name"
+                  autocomplete="name"
+                />
+                @if (ctrl('signup','name').hasError('required') && ctrl('signup','name').touched) {
+                  <span class="am-field-error">Name is required.</span>
+                }
+                @if (ctrl('signup','name').hasError('minlength') && ctrl('signup','name').touched) {
+                  <span class="am-field-error">Name must be at least 2 characters.</span>
+                }
+              </div>
+
+              <div class="am-field">
+                <label class="am-label" for="am-signup-email">Email</label>
+                <input
+                  id="am-signup-email"
+                  type="email"
+                  class="am-input"
+                  [class.am-input--error]="ctrl('signup','email').invalid && ctrl('signup','email').touched"
+                  formControlName="email"
+                  placeholder="you@example.com"
+                  autocomplete="email"
+                />
+                @if (ctrl('signup','email').hasError('required') && ctrl('signup','email').touched) {
+                  <span class="am-field-error">Email is required.</span>
+                }
+                @if (ctrl('signup','email').hasError('email') && ctrl('signup','email').touched) {
+                  <span class="am-field-error">Enter a valid email address.</span>
+                }
+              </div>
+
+              <div class="am-field">
+                <label class="am-label" for="am-signup-password">Password</label>
+                <input
+                  id="am-signup-password"
+                  type="password"
+                  class="am-input"
+                  [class.am-input--error]="ctrl('signup','password').invalid && ctrl('signup','password').touched"
+                  formControlName="password"
+                  placeholder="At least 8 characters"
+                  autocomplete="new-password"
+                />
+                @if (ctrl('signup','password').hasError('required') && ctrl('signup','password').touched) {
+                  <span class="am-field-error">Password is required.</span>
+                }
+                @if (ctrl('signup','password').hasError('minlength') && ctrl('signup','password').touched) {
+                  <span class="am-field-error">Password must be at least 8 characters.</span>
+                }
+              </div>
+
+              <button
+                type="submit"
+                class="am-btn-primary"
+                [disabled]="loadingSignup()"
+              >
+                {{ loadingSignup() ? 'Creating account…' : 'Create Account' }}
+              </button>
+            </form>
+          </div>
+        }
+
+      }<!-- /not merging -->
+    </div><!-- /dialog -->
+  </div><!-- /backdrop -->
+}

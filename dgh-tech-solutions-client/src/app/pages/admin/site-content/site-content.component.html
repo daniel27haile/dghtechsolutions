@@ -41,6 +41,7 @@
           </div>
           <span class="page-tag">{{ activeBlock.page }}</span>
         </div>
+        <p class="block-hint">{{ activeBlock.hint }} Leave a field empty to use the default wording.</p>
 
         @if (loading()) {
           <div class="form-loading">
@@ -50,19 +51,20 @@
         } @else {
           <form [formGroup]="form" (ngSubmit)="save()" novalidate class="form-body">
 
-            <!-- Title — shown for all blocks -->
-            <div class="form-group">
-              <label>Title / Heading</label>
-              <input formControlName="title" class="form-control"
-                     placeholder="Main heading text for this section" />
-            </div>
+            @if (!activeBlock.hideTitle) {
+              <div class="form-group">
+                <label>Heading</label>
+                <input formControlName="title" class="form-control" placeholder="Main heading for this section" />
+              </div>
+            }
 
-            <!-- Subtitle — shown for all blocks -->
-            <div class="form-group">
-              <label>Subtitle / Eyebrow</label>
-              <textarea formControlName="subtitle" class="form-control" rows="2"
-                        placeholder="Short supporting text or eyebrow label above the heading"></textarea>
-            </div>
+            @if (!activeBlock.hideSubtitle) {
+              <div class="form-group">
+                <label>Intro text</label>
+                <textarea formControlName="subtitle" class="form-control" rows="2"
+                          placeholder="One or two sentences under the heading"></textarea>
+              </div>
+            }
 
             <!-- Body copy -->
             @if (activeBlock.showBody) {

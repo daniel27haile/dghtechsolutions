@@ -1,358 +1,305 @@
-<!-- ═══ 1. HERO ═══════════════════════════════════════════════════════════════ -->
-<section
-  class="hero"
-  aria-label="Hero"
-  (mouseenter)="pauseHero()"
-  (mouseleave)="resumeHero()"
->
-  <div class="container">
-    <div class="hero-inner">
+<!-- ═══ Hero ═════════════════════════════════════════════════════════════════ -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="container hero__grid" [class.hero__grid--solo]="!hasHeroSide()">
+    <div class="hero__copy">
+      <h1 id="hero-title">{{ hero()?.title || 'Learn the skills, write real code, land the job' }}</h1>
+      <p class="hero__lead">
+        {{ hero()?.subtitle || 'Courses taught by working engineers, coding exercises you run right in your browser, interview practice that explains every answer, and a free workspace to keep your job search on track.' }}
+      </p>
 
-      <!-- Left: animated content ─────────────────────────────────────────── -->
-      <div class="hero-content">
-        <p class="hero-eyebrow">Trusted Technology Partner</p>
+      <form class="hero__search" role="search" (submit)="$event.preventDefault(); search(hq.value)">
+        <label for="hero-q" class="sr-only">Search courses and study materials</label>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input #hq id="hero-q" type="search" placeholder="Search courses or topics" autocomplete="off" />
+        <button type="submit" class="btn btn--primary">Search</button>
+      </form>
 
-        <div class="hero-headline-wrap" aria-live="polite" aria-atomic="true">
-          @for (svc of heroServices; track svc.service; let i = $index) {
-            <h1
-              class="hero-phrase"
-              [class.hero-phrase--active]="activePhrase() === i"
-              [attr.aria-hidden]="activePhrase() !== i"
-            >
-              {{ svc.verb }} with <span class="hero-accent">{{ svc.service }}</span>
-            </h1>
-          }
-        </div>
+      <nav class="hero__links" aria-label="Explore">
+        <a routerLink="/resources" class="qlink">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg>
+          Courses
+        </a>
+        <a routerLink="/hands-on" class="qlink">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>
+          Coding practice
+        </a>
+        <a routerLink="/resources" [queryParams]="{ tab: 'materials' }" class="qlink">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Practice tests
+        </a>
+        <a [routerLink]="userAuth.isLoggedIn() ? '/workspace/overview' : '/signup'" class="qlink">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+          Workspace
+        </a>
+        @for (c of topics(); track c.name) {
+          <a routerLink="/resources" [queryParams]="{ category: c.name }" class="qlink qlink--topic">{{ c.name }}</a>
+        }
+      </nav>
+    </div>
 
-        <p class="hero-sub">
-          We build modern web apps, mobile applications, AI-powered tools, and
-          cloud-ready digital solutions for growing businesses.
-        </p>
-
-        <div class="hero-actions">
-          <a routerLink="/contact" class="btn-cta btn-cta--primary">
-            Get in Touch
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </a>
-          <a routerLink="/services" class="btn-cta btn-cta--outline">Our Services</a>
-        </div>
-
-        <!-- Trust row -->
-        <div class="hero-trust" aria-label="Key capabilities">
-          @for (t of trustItems; track t.label; let last = $last) {
-            <div class="ht-item">
-              <span class="ht-icon" [innerHTML]="icon(t.icon, 13)"></span>
-              <span>{{ t.label }}</span>
-            </div>
-            @if (!last) {
-              <span class="ht-div" aria-hidden="true"></span>
+    @if (hasHeroSide()) {
+    <div class="hero__side">
+      @if (hero()?.imageUrl && !heroImageFailed()) {
+        <!-- Banner image chosen in admin (Site Content → Hero) -->
+        <img class="hero__img" [src]="hero()!.imageUrl!" alt="" (error)="heroImageFailed.set(true)" />
+      } @else {
+      @if (demo(); as d) {
+        <section class="demo" aria-labelledby="demo-title">
+          <p class="demo__eyebrow" id="demo-title">Try a practice question</p>
+          <p class="demo__q">{{ d.question.question }}</p>
+          <div class="demo__choices" role="group" aria-label="Answer choices">
+            @for (k of demoKeys; track k) {
+              <button type="button" class="demo__choice"
+                [class.is-correct]="demoPick() && k === d.question.correctAnswer"
+                [class.is-wrong]="demoPick() === k && k !== d.question.correctAnswer"
+                [disabled]="!!demoPick()" (click)="demoPick.set(k)">
+                <span class="demo__key">{{ k }}</span><span>{{ d.question.choices[k] }}</span>
+              </button>
             }
+          </div>
+          @if (demoPick(); as pick) {
+            <div class="demo__result" [class.is-correct]="pick === d.question.correctAnswer" aria-live="polite">
+              <p class="demo__verdict">{{ pick === d.question.correctAnswer ? 'Correct.' : 'Not quite. The answer is ' + d.question.correctAnswer + '.' }}</p>
+              @if (d.question.explanation) { <p class="demo__why">{{ d.question.explanation }}</p> }
+            </div>
+            <a [routerLink]="['/resources', d.resource._id]" class="demo__next">
+              Continue {{ d.resource.title }}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          } @else {
+            <p class="demo__foot">From <a [routerLink]="['/resources', d.resource._id]">{{ d.resource.title }}</a>@if (d.resource.lessonCount) { · {{ d.resource.lessonCount }} questions }</p>
+          }
+        </section>
+      } @else if (cohorts().length || selfPacedPicks().length) {
+        <div class="side-list" aria-label="Starting soon">
+          @for (c of cohorts().slice(0, 2); track c._id) {
+            <a class="side-row" [routerLink]="['/courses', c.course.slug]" [queryParams]="{ format: 'live' }">
+              <span class="side-row__date"><span>{{ c.startDate | date:'MMM' }}</span><strong>{{ c.startDate | date:'d' }}</strong></span>
+              <span class="side-row__text"><strong>{{ c.course.title }}</strong><span>Live · {{ c.schedule }} {{ c.timezone }}</span></span>
+            </a>
+          }
+          @for (c of selfPacedPicks().slice(0, 2); track c._id) {
+            <a class="side-row" [routerLink]="['/courses', c.slug]">
+              <span class="side-row__ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg></span>
+              <span class="side-row__text"><strong>{{ c.title }}</strong><span>Self-paced · {{ spPrice(c) }}</span></span>
+            </a>
           }
         </div>
-      </div>
+      }
+      }
+    </div>
+    }
+  </div>
 
-      <!-- Right: hero visual ─────────────────────────────────────────────── -->
-      <div class="hero-visual" aria-hidden="true">
-        @if (hero()?.imageUrl) {
-          <img class="hero-img" [src]="hero()!.imageUrl!" alt="" />
-        } @else {
-          <div class="hero-placeholder">
-            <!-- Main dashboard panel -->
-            <div class="hdash">
-              <div class="hdash__header">
-                <span class="hdash__dot hdash__dot--r"></span>
-                <span class="hdash__dot hdash__dot--y"></span>
-                <span class="hdash__dot hdash__dot--g"></span>
-                <span class="hdash__title">DGH Platform</span>
-                <span class="hdash__status">
-                  <span class="hdash__live-dot"></span>Live
-                </span>
-              </div>
+  @if (stats().length) {
+    <div class="container">
+      <ul class="facts" aria-label="At a glance">
+        @for (s of stats(); track s.label) { <li><strong>{{ statValue(s) }}</strong> {{ s.label }}</li> }
+      </ul>
+    </div>
+  }
+</section>
 
-              <div class="hdash__kpis">
-                <div class="hdash__kpi">
-                  <span class="hdash__kpi-val">98%</span>
-                  <span class="hdash__kpi-lbl">Uptime</span>
-                </div>
-                <div class="hdash__kpi">
-                  <span class="hdash__kpi-val">50+</span>
-                  <span class="hdash__kpi-lbl">Projects</span>
-                </div>
-                <div class="hdash__kpi">
-                  <span class="hdash__kpi-val">30+</span>
-                  <span class="hdash__kpi-lbl">Clients</span>
-                </div>
-              </div>
+<!-- ═══ Learn · Practise · Track ═════════════════════════════════════════════ -->
+<section class="block" aria-labelledby="pillars-title">
+  <div class="container">
+    <header class="head">
+      <h2 id="pillars-title">Learn it, practise it, keep track of it</h2>
+      <p class="head__sub">Most sites stop at the course. DGH also helps you prepare for interviews and stay organised while you apply.</p>
+    </header>
 
-              <div class="hdash__chart" aria-hidden="true">
-                <div class="hdash__bar-wrap">
-                  <span class="hdash__bar" style="--h:45%"></span>
-                </div>
-                <div class="hdash__bar-wrap">
-                  <span class="hdash__bar" style="--h:62%"></span>
-                </div>
-                <div class="hdash__bar-wrap">
-                  <span class="hdash__bar" style="--h:50%"></span>
-                </div>
-                <div class="hdash__bar-wrap">
-                  <span class="hdash__bar" style="--h:78%"></span>
-                </div>
-                <div class="hdash__bar-wrap">
-                  <span class="hdash__bar" style="--h:68%"></span>
-                </div>
-                <div class="hdash__bar-wrap">
-                  <span class="hdash__bar hdash__bar--hi" style="--h:92%"></span>
-                </div>
-              </div>
-
-              <div class="hdash__footer">
-                <span class="hdash__tag">Angular</span>
-                <span class="hdash__tag">Node.js</span>
-                <span class="hdash__tag">AWS</span>
-                <span class="hdash__tag">AI / ML</span>
-              </div>
-            </div>
-
-            <!-- Floating badges -->
-            <div class="hdash-badge hdash-badge--a">
-              <span class="hdash-badge__dot hdash-badge__dot--green"></span>
-              Deployed to AWS
-            </div>
-            <div class="hdash-badge hdash-badge--b">
-              <span class="hdash-badge__dot hdash-badge__dot--blue"></span>
-              AI-Ready
-            </div>
-            <div class="hdash-badge hdash-badge--c">
-              <span class="hdash-badge__dot hdash-badge__dot--purple"></span>
-              Secure &amp; Scalable
-            </div>
+    <div class="pillars">
+      <article class="pillar">
+        <div class="shot" aria-hidden="true">
+          <div class="shot__row">
+            @if (nextCohort(); as n) {
+              <span class="shot__date"><span>{{ n.startDate | date:'MMM' | uppercase }}</span><strong>{{ n.startDate | date:'d' }}</strong></span>
+            } @else {
+              <span class="shot__play shot__play--live"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></span>
+            }
+            <span class="shot__text"><strong>@if (nextCohort(); as n) { {{ n.course.title }} } @else { Live class }</strong><span>Instructor-led, recorded</span></span>
           </div>
+          <div class="shot__row">
+            <span class="shot__play"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg></span>
+            <span class="shot__text"><strong>Self-paced</strong><span>Start today · free preview lessons</span></span>
+          </div>
+        </div>
+        <span class="pillar__ico pillar__ico--learn" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg></span>
+        <h3>Learn</h3>
+        <p>Live online classes with a small cohort, or self-paced courses you can start right away.</p>
+        <a routerLink="/resources" class="link-arrow">Browse courses <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </article>
+
+      <article class="pillar">
+        <div class="shot shot--code" aria-hidden="true">
+          <pre class="shot__code"><span class="k">def</span> <span class="f">reverse</span>(text):
+    <span class="k">return</span> text[::-<span class="n">1</span>]</pre>
+          <div class="shot__tests"><span class="shot__ok">✓</span>reverse("abc") returns "cba"</div>
+          <div class="shot__tests"><span class="shot__ok">✓</span>An empty string stays empty</div>
+          <div class="shot__pass">2/2 tests passed</div>
+        </div>
+        <span class="pillar__ico pillar__ico--practise" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+        <h3>Practise</h3>
+        <p>Coding exercises with instant tests, a playground for your own questions, and interview quizzes that explain every answer.</p>
+        <a routerLink="/hands-on" class="link-arrow">Start coding <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </article>
+
+      <article class="pillar">
+        <div class="shot" aria-hidden="true">
+          <div class="shot__progress"><span><strong>AWS practice exam</strong><span>4 of 6</span></span><span class="shot__bar"><span style="width:66%"></span></span></div>
+          <div class="shot__pipe"><span><strong>6</strong>Applied</span><span><strong>2</strong>Interview</span><span><strong>1</strong>Offer</span></div>
+          <div class="shot__remind"><span></span>Follow up with recruiter · today</div>
+        </div>
+        <span class="pillar__ico pillar__ico--track" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></span>
+        <h3>Track</h3>
+        <p>A free workspace for your progress, study plan, tasks and job applications, with reminders when things are due.</p>
+        <a [routerLink]="userAuth.isLoggedIn() ? '/workspace/overview' : '/signup'" class="link-arrow">{{ userAuth.isLoggedIn() ? 'Open your workspace' : 'Create a free account' }} <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Hands-on coding ══════════════════════════════════════════════════════ -->
+<app-code-showcase [exercises]="exercises()" />
+
+<!-- ═══ Courses ══════════════════════════════════════════════════════════════ -->
+<section class="block block--tint" aria-labelledby="courses-title">
+  <div class="container">
+    <header class="head head--row">
+      <h2 id="courses-title">Courses</h2>
+      <a routerLink="/resources" class="head__link">See all</a>
+      <p class="head__sub">Project-based training in the skills teams are hiring for, live or at your own pace.</p>
+    </header>
+
+    @if (liveCount() && selfCount()) {
+      <div class="pills" role="tablist" aria-label="Filter courses by format">
+        <button role="tab" type="button" [class.is-active]="courseTab() === 'all'" [attr.aria-selected]="courseTab() === 'all'" (click)="courseTab.set('all')">All</button>
+        <button role="tab" type="button" [class.is-active]="courseTab() === 'live'" [attr.aria-selected]="courseTab() === 'live'" (click)="courseTab.set('live')">Live classes</button>
+        <button role="tab" type="button" [class.is-active]="courseTab() === 'self'" [attr.aria-selected]="courseTab() === 'self'" (click)="courseTab.set('self')">Self-paced</button>
+      </div>
+    }
+
+    @if (!coursesLoaded()) {
+      <div class="rail rail--3">
+        @for (i of [1,2,3]; track i) {
+          <div class="sk"><div class="skeleton" style="aspect-ratio:16/9;border-radius:0"></div><div style="padding:1.1rem 1.25rem;display:grid;gap:.6rem"><div class="skeleton" style="height:12px;width:40%"></div><div class="skeleton" style="height:18px;width:85%"></div></div></div>
         }
       </div>
-
-    </div>
-  </div>
-
-  <!-- Stats bar ─────────────────────────────────────────────────────────── -->
-  <div class="stats-bar" aria-label="Company statistics">
-    <div class="stats-inner">
-      @for (s of stats(); track s.label) {
-        <div class="stat">
-          <strong [attr.aria-label]="s.value + ' ' + s.label">{{ s.value }}</strong>
-          <span aria-hidden="true">{{ s.label }}</span>
-        </div>
-      }
-    </div>
-  </div>
-</section>
-
-<!-- ═══ 2. FEATURED SERVICES ═════════════════════════════════════════════════ -->
-<section class="hm-section" aria-labelledby="feat-svc-heading">
-  <div class="container">
-    <app-section-title
-      [subtitle]="servicesPreview()?.subtitle || 'What We Do'"
-      [title]="servicesPreview()?.title || 'Core Services'"
-      [description]="servicesPreview()?.body || 'End-to-end digital products designed to perform at scale from day one.'"
-      [center]="true"
-      headingId="feat-svc-heading"
-    />
-    <div class="feat-grid" role="list">
-      @for (svc of featuredServices; track svc.title) {
-        <article class="feat-card" role="listitem">
-          <div class="feat-icon" [innerHTML]="icon(svc.icon, 26)"></div>
-          <h3>{{ svc.title }}</h3>
-          <p>{{ svc.description }}</p>
-          <div class="feat-tags" [attr.aria-label]="svc.title + ' technologies'">
-            @for (tag of svc.tags; track tag) {
-              <span class="feat-tag">{{ tag }}</span>
-            }
-          </div>
-        </article>
-      }
-    </div>
-    <div class="hm-center">
-      <a routerLink="/services" class="btn btn--outline">View All Services</a>
-    </div>
-  </div>
-</section>
-
-<!-- ═══ 3. WHY CHOOSE DGH ════════════════════════════════════════════════════ -->
-<section class="hm-section hm-section--gray" aria-labelledby="why-heading">
-  <div class="container">
-    <app-section-title
-      subtitle="Why Choose Us"
-      title="Why Choose DGH Tech Solutions"
-      description="We combine technical depth with a clear focus on delivering software that actually works in production."
-      [center]="true"
-      headingId="why-heading"
-    />
-    <div class="why-grid" role="list">
-      @for (card of whyCards; track card.title) {
-        <div class="why-card" role="listitem">
-          <div class="why-icon" [innerHTML]="icon(card.icon, 22)"></div>
-          <h3>{{ card.title }}</h3>
-          <p>{{ card.body }}</p>
-        </div>
-      }
-    </div>
-  </div>
-</section>
-
-<!-- ═══ 4. OUR PROCESS ═══════════════════════════════════════════════════════ -->
-<section class="hm-section" aria-labelledby="process-heading">
-  <div class="container">
-    <app-section-title
-      subtitle="How We Work"
-      title="Our Development Process"
-      description="A structured, repeatable approach that keeps projects on track from discovery to deployment."
-      [center]="true"
-      headingId="process-heading"
-    />
-    <div class="process-row" role="list">
-      @for (step of processSteps; track step.num) {
-        <div class="process-step" role="listitem">
-          <div class="ps-num" aria-hidden="true">{{ step.num }}</div>
-          <div class="ps-label">{{ step.label }}</div>
-          <p class="ps-desc">{{ step.desc }}</p>
-        </div>
-      }
-    </div>
-  </div>
-</section>
-
-<!-- ═══ 5. TECH STACK ════════════════════════════════════════════════════════ -->
-<section class="hm-section hm-section--gray" aria-labelledby="stack-heading">
-  <div class="container">
-    <app-section-title
-      subtitle="Our Toolkit"
-      title="Technologies We Master"
-      description="Full-stack expertise across the modern web ecosystem — from pixel to production."
-      [center]="true"
-      headingId="stack-heading"
-    />
-    <div class="stack-grid" role="list">
-      @for (group of techGroups; track group.label) {
-        <div class="stack-card" role="listitem">
-          <h3 class="stack-label">{{ group.label }}</h3>
-          <p class="stack-desc">{{ group.desc }}</p>
-          <div class="stack-tags" [attr.aria-label]="group.label + ' technologies'">
-            @for (t of group.items; track t) {
-              <span class="stack-tag">{{ t }}</span>
-            }
-          </div>
-        </div>
-      }
-    </div>
-  </div>
-</section>
-
-<!-- ═══ 6. PROJECT EXAMPLES ══════════════════════════════════════════════════ -->
-<section class="hm-section" aria-labelledby="projects-heading">
-  <div class="container">
-    <app-section-title
-      [subtitle]="projectsPreview()?.subtitle || 'Our Work'"
-      [title]="projectsPreview()?.title || 'Recent Project Examples'"
-      [description]="projectsPreview()?.body || 'A sample of the types of solutions we\'ve built — each tailored to specific business needs.'"
-      [center]="true"
-      headingId="projects-heading"
-    />
-    <div class="proj-grid" role="list">
-      @for (ex of projectExamples; track ex.title) {
-        <article class="proj-card" role="listitem">
-          <h3>{{ ex.title }}</h3>
-          <p>{{ ex.desc }}</p>
-          <div class="proj-tags">
-            @for (tag of ex.tags; track tag) {
-              <span class="proj-tag">{{ tag }}</span>
-            }
-          </div>
-          @if (ex.link) {
-            <a [routerLink]="ex.link" class="proj-link">Learn More &rarr;</a>
-          }
-        </article>
-      }
-    </div>
-    <div class="hm-center">
-      <a routerLink="/contact" class="btn btn--primary">Start Your Project &rarr;</a>
-    </div>
-  </div>
-</section>
-
-<!-- ═══ 7. INDUSTRIES ════════════════════════════════════════════════════════ -->
-<section class="hm-section hm-section--gray" aria-labelledby="ind-heading">
-  <div class="container">
-    <app-section-title
-      subtitle="Who We Work With"
-      title="Industries We Serve"
-      description="Experience across diverse sectors — we understand the specific challenges each industry faces."
-      [center]="true"
-      headingId="ind-heading"
-    />
-    <div class="ind-grid">
-      @for (ind of industries; track ind.label) {
-        <div class="ind-card">
-          <span class="ind-icon" [innerHTML]="icon(ind.icon, 20)"></span>
-          <span class="ind-label">{{ ind.label }}</span>
-        </div>
-      }
-    </div>
-  </div>
-</section>
-
-<!-- ═══ 8. TECHNOLOGIES (Resources Feature) ══════════════════════════════════ -->
-<section class="hm-section resources-feature" aria-labelledby="resources-heading">
-  <div class="container">
-    <div class="resources-inner">
-      <div class="resources-text">
-        <p class="eyebrow-colored">Learning Hub</p>
-        <h2 id="resources-heading">Developer Resources &amp; Study Materials</h2>
-        <p>Structured guides, practice questions, and reference materials for developers — covering cloud certifications, full-stack development, and software engineering fundamentals.</p>
-        <ul class="resources-bullets" aria-label="Resource types">
-          <li>PDF study guides and technical references</li>
-          <li>MCQ practice sets for certification prep</li>
-          <li>Flashcard decks for key concepts</li>
-        </ul>
-        <a routerLink="/resources" class="btn btn--primary mt-8">Browse Resources &rarr;</a>
+    } @else if (featuredCourses().length === 0) {
+      <div class="empty">
+        <p><strong>New courses are being scheduled.</strong> Tell us what you'd like to learn and we'll let you know when enrollment opens.</p>
+        <a routerLink="/contact" [queryParams]="{ type: 'course' }" class="btn btn--secondary btn--sm">Get notified</a>
       </div>
-      <div class="resources-cards" aria-hidden="true">
-        <div class="res-card">
-          <div class="res-card__icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          </div>
-          <div>
-            <span class="res-type">PDF Guide</span>
-            <span class="res-name">AWS Cloud Practitioner</span>
-          </div>
-        </div>
-        <div class="res-card">
-          <div class="res-card__icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          </div>
-          <div>
-            <span class="res-type">MCQ Practice</span>
-            <span class="res-name">Full-Stack Fundamentals</span>
-          </div>
-        </div>
-        <div class="res-card">
-          <div class="res-card__icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-          </div>
-          <div>
-            <span class="res-type">Flashcards</span>
-            <span class="res-name">DevOps &amp; CI/CD Concepts</span>
-          </div>
-        </div>
+    } @else {
+      <div class="rail rail--3">
+        @for (c of featuredCourses(); track c._id) { <app-course-card [data]="c" /> }
+      </div>
+    }
+
+    @if (cohorts().length) {
+      <div class="sched" aria-label="Upcoming live classes">
+        <p class="sched__title">Upcoming live classes</p>
+        @for (c of cohorts(); track c._id) {
+          <a class="sched__row" [routerLink]="['/courses', c.course.slug]" [queryParams]="{ format: 'live' }">
+            <span class="sched__date"><span>{{ c.startDate | date:'MMM' }}</span><strong>{{ c.startDate | date:'d' }}</strong></span>
+            <span class="sched__main">
+              <strong>{{ c.course.title }}</strong>
+              <span>{{ c.schedule }} {{ c.timezone }} · {{ c.course.durationWeeks }} weeks</span>
+            </span>
+            <span class="sched__seats" [class.is-low]="(c.seatsLeft ?? 99) <= 5">{{ seatsLabel(c) }}</span>
+            <span class="sched__price">{{ cohortPrice(c) }}</span>
+          </a>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<!-- ═══ Study materials ═════════════════════════════════════════════════════ -->
+@if (materials().length) {
+  <section class="block" aria-labelledby="res-title">
+    <div class="container">
+      <header class="head head--row">
+        <h2 id="res-title">Practice tests &amp; study guides</h2>
+        <a routerLink="/resources" [queryParams]="{ tab: 'materials' }" class="head__link">See all</a>
+        <p class="head__sub">Quizzes, flashcards and PDF guides for interviews and certifications. Free ones open right away.</p>
+      </header>
+      <div class="rail rail--4">
+        @for (r of materials(); track r._id) {
+          <app-resource-card [resource]="r" (viewDetails)="openMaterial(r)" (primaryCta)="openMaterial(r)" (addToCart)="openMaterial(r)" (saveToLibrary)="openMaterial(r)" />
+        }
       </div>
     </div>
+  </section>
+}
+
+<!-- ═══ For businesses ═══════════════════════════════════════════════════════ -->
+<section class="biz" aria-labelledby="biz-title">
+  <div class="container biz__grid">
+    <div class="biz__intro">
+      <p class="biz__label">For businesses</p>
+      <h2 id="biz-title">{{ servicesPreview()?.title || 'Software development & AI services' }}</h2>
+      <p>{{ servicesPreview()?.body || 'The engineers who teach our courses also design and build software for clients, from business websites to AI assistants and cloud infrastructure.' }}</p>
+      <div class="biz__actions">
+        <a routerLink="/services" class="btn btn--light">Explore services</a>
+        <a routerLink="/contact" [queryParams]="{ type: 'project' }" class="btn btn--outline-white">Discuss a project</a>
+      </div>
+    </div>
+    <ul class="biz__list">
+      @for (s of services; track s.title) {
+        <li>
+          <a routerLink="/services" class="tile">
+            <span class="tile__ico" [innerHTML]="icon(s.icon, 20)"></span>
+            <span class="tile__body"><strong>{{ s.title }}</strong><span>{{ s.desc }}</span></span>
+          </a>
+        </li>
+      }
+    </ul>
+  </div>
+
+  <div class="container">
+    <div class="work">
+      <p class="work__label">{{ projectsPreview()?.title || 'Recent client work' }}</p>
+      <ul class="work__row">
+        @for (p of projectExamples; track p.title) {
+          <li class="work__item">
+            <span class="work__type">{{ p.type }}</span>
+            <strong>{{ p.title }}</strong>
+            <span class="work__tags">{{ p.tags.join(' · ') }}</span>
+          </li>
+        }
+      </ul>
+    </div>
   </div>
 </section>
 
-<!-- ═══ 9. FINAL CTA ══════════════════════════════════════════════════════════ -->
+<!-- ═══ FAQ ══════════════════════════════════════════════════════════════════ -->
+<section class="block block--tint" aria-labelledby="faq-title">
+  <div class="container faq">
+    <div class="faq__intro">
+      <h2 id="faq-title">Common questions</h2>
+      <p>Can't find what you're looking for? <a routerLink="/contact">Contact our team</a> and we'll help you choose.</p>
+    </div>
+    <div class="faq__list">
+      @for (f of faqs; track f.q; let i = $index) {
+        <div class="faq__item" [class.is-open]="openFaq() === i">
+          <button type="button" (click)="toggleFaq(i)" [attr.aria-expanded]="openFaq() === i" [attr.aria-controls]="'faq-' + i">
+            <span>{{ f.q }}</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          @if (openFaq() === i) { <p [id]="'faq-' + i">{{ f.a }}</p> }
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Closing banner ═══════════════════════════════════════════════════════ -->
 <app-cta-section
-  [heading]="cta()?.title || 'Ready to build your next project?'"
-  [sub]="cta()?.subtitle || 'Let\'s discuss your business goals and turn them into reliable, scalable software.'"
-  [primaryLabel]="cta()?.primaryButtonText || 'Start Your Project'"
-  [primaryLink]="cta()?.primaryButtonUrl || '/contact'"
-  [secondaryLabel]="cta()?.secondaryButtonText || 'Contact Us'"
-  [secondaryLink]="cta()?.secondaryButtonUrl || '/contact'"
+  [heading]="userAuth.isLoggedIn() ? 'Keep going' : (cta()?.title || 'Start with a free account')"
+  [sub]="userAuth.isLoggedIn() ? 'Pick up where you left off in My learning, or try a new coding exercise.' : (cta()?.subtitle || 'Save your code and progress, practise for interviews and organise your job search. Upgrade to a course whenever you are ready.')"
+  [primaryLabel]="userAuth.isLoggedIn() ? 'Go to my learning' : (cta()?.primaryButtonText || 'Create a free account')"
+  [primaryLink]="userAuth.isLoggedIn() ? '/workspace/courses' : (cta()?.primaryButtonUrl || '/signup')"
+  [secondaryLabel]="userAuth.isLoggedIn() ? 'Practise coding' : (cta()?.secondaryButtonText || 'Try hands-on coding')"
+  [secondaryLink]="userAuth.isLoggedIn() ? '/hands-on' : (cta()?.secondaryButtonUrl || '/hands-on')"
 />

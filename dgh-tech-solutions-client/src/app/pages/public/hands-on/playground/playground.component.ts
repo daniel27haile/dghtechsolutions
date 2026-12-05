@@ -1,0 +1,418 @@
+import {
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, OnDestroy, ViewChild, computed, inject, signal,
+} from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Title } from '@angular/platform-browser';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { combineLatest } from 'rxjs';
+import type * as MonacoNs from 'monaco-editor';
+import { PlaygroundService } from '../../../../core/services/playground.service';
+import { UserAuthService } from '../../../../core/services/user-auth.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import { ExerciseFile, ExerciseRuntime, Playground, RUNTIME_LABELS } from '../../../../core/models/exercise';
+import { LogLine, mergeFiles } from '../runtime/program';
+import { SqlOutput } from '../runtime/runners';
+import { SqlResultsComponent } from '../sql-results/sql-results.component';
+import { LangPickerComponent } from '../lang-picker/lang-picker.component';
+import { LangIconComponent } from '../../../../shared/components/lang-icon/lang-icon.component';
+import { CodeRunner, PythonState, isPreviewRuntime } from '../runtime/code-runner';
+import { Monaco, configureLanguages, languageFor, loadMonaco } from '../runtime/monaco';
+import { PLAYGROUND_TEMPLATES } from '../runtime/templates';
+
+type SaveState = 'idle' | 'saving' | 'saved' | 'local' | 'error';
+interface Draft { files: ExerciseFile[]; notes: string; }
+
+const RUNTIMES: ExerciseRuntime[] = ['javascript', 'typescript', 'python', 'web', 'react', 'sql'];
+const MAX_LOG_LINES = 1000;
+const LAST_KEY = 'dgh_playground_last';
+const draftKey = (r: ExerciseRuntime) => `dgh_playground_${r}`;
+
+function readDraft(r: ExerciseRuntime): Draft | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(draftKey(r)) ?? 'null');
+    return v && Array.isArray(v.files) ? { files: v.files, notes: typeof v.notes === 'string' ? v.notes : '' } : null;
+  } catch { return null; }
+}
+function writeDraft(r: ExerciseRuntime, d: Draft): boolean {
+  try { localStorage.setItem(draftKey(r), JSON.stringify({ ...d, at: Date.now() })); localStorage.setItem(LAST_KEY, r); return true; } catch { return false; }
+}
+function clearDraft(r: ExerciseRuntime): void {
+  try { localStorage.removeItem(draftKey(r)); } catch { /* storage unavailable */ }
+}
+function lastRuntime(): ExerciseRuntime {
+  try { const v = localStorage.getItem(LAST_KEY); return RUNTIMES.includes(v as ExerciseRuntime) ? v as ExerciseRuntime : 'javascript'; } catch { return 'javascript'; }
+}
+
+/**
+ * Free-form code playground. Without an id it's a scratch pad kept in this browser
+ * (one per language); signed-in learners can save it to "Your playgrounds", after
+ * which it lives at /hands-on/playground/:id and autosaves to their account.
+ */
+@Component({
+  selector: 'app-playground',
+  standalone: true,
+  imports: [RouterLink, SqlResultsComponent, LangIconComponent, LangPickerComponent],
+  templateUrl: './playground.component.html',
+  styleUrl: './playground.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PlaygroundComponent implements OnDestroy {
+  private api = inject(PlaygroundService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private titleSvc = inject(Title);
+  private toast = inject(ToastService);
+  private zone = inject(NgZone);
+  private destroyRef = inject(DestroyRef);
+  readonly userAuth = inject(UserAuthService);
+
+  @ViewChild('editorHost') set editorHostRef(ref: ElementRef<HTMLDivElement> | undefined) {
+    this.editorHost = ref;
+    if (ref) queueMicrotask(() => this.applyPending());
+  }
+  private editorHost?: ElementRef<HTMLDivElement>;
+  @ViewChild('previewHost') previewHost?: ElementRef<HTMLDivElement>;
+
+  readonly labels = RUNTIME_LABELS;
+  readonly runtimes = RUNTIMES;
+  readonly runtime = signal<ExerciseRuntime>('javascript');
+  readonly playgroundId = signal<string | null>(null);
+  readonly title = signal('Untitled playground');
+  readonly notes = signal('');
+  readonly loading = signal(false);
+  readonly notFound = signal(false);
+  readonly saving = signal(false);
+  readonly mine = signal<Playground[]>([]);
+
+  readonly fileNames = signal<string[]>([]);
+  readonly activeFile = signal('');
+  readonly editorState = signal<'loading' | 'ready' | 'error'>('loading');
+  readonly running = signal(false);
+  readonly logs = signal<LogLine[]>([]);
+  readonly logsTruncated = signal(false);
+  readonly runError = signal<string | null>(null);
+  readonly lastDuration = signal<number | null>(null);
+  readonly outputTab = signal<'preview' | 'console'>('console');
+  /** Python or PostgreSQL engine state. */
+  readonly pythonState = signal<PythonState>('idle');
+  readonly sqlOutput = signal<SqlOutput | null>(null);
+  readonly saveState = signal<SaveState>('idle');
+
+  readonly isPreview = computed(() => isPreviewRuntime(this.runtime()));
+  readonly isSaved = computed(() => !!this.playgroundId());
+  readonly shortcut = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl';
+
+  private monaco: Monaco | null = null;
+  private editor: MonacoNs.editor.IStandaloneCodeEditor | null = null;
+  private models = new Map<string, MonacoNs.editor.ITextModel>();
+  private viewStates = new Map<string, MonacoNs.editor.ICodeEditorViewState | null>();
+  private runner = new CodeRunner();
+  private pending: { runtime: ExerciseRuntime; files: ExerciseFile[] } | null = null;
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  private dirty = { files: false, notes: false, title: false };
+  private logBuffer: LogLine[] = [];
+  private logFlush: number | null = null;
+  private seq = 0;
+
+  constructor() {
+    combineLatest([this.route.paramMap, this.route.queryParamMap])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(([p, q]) => this.open(p.get('id'), q.get('lang')));
+    if (this.userAuth.isLoggedIn()) this.loadMine();
+  }
+
+  ngOnDestroy(): void {
+    this.flushSave();
+    this.runner.destroy();
+    this.editor?.dispose();
+    for (const m of this.models.values()) m.dispose();
+  }
+
+  // ── Opening ────────────────────────────────────────────────────────────────
+  private open(id: string | null, lang: string | null): void {
+    if (id && id === this.playgroundId()) return;
+    const seq = ++this.seq;
+    this.flushSave();
+    this.resetOutput();
+    this.notFound.set(false);
+
+    if (!id) {
+      const runtime = RUNTIMES.includes(lang as ExerciseRuntime) ? lang as ExerciseRuntime : lastRuntime();
+      if (this.playgroundId() === null && runtime === this.runtime() && this.models.size) return; // same scratch pad
+      this.playgroundId.set(null);
+      this.title.set('Untitled playground');
+      const draft = readDraft(runtime);
+      this.notes.set(draft?.notes ?? '');
+      this.titleSvc.setTitle(`${RUNTIME_LABELS[runtime]} playground | DGH Tech Solutions`);
+      this.setFiles(runtime, mergeFiles(PLAYGROUND_TEMPLATES[runtime], draft?.files));
+      return;
+    }
+
+    this.loading.set(true);
+    this.api.get(id).subscribe({
+      next: res => {
+        if (seq !== this.seq) return;
+        const p = res.data!;
+        this.loading.set(false);
+        this.playgroundId.set(p._id);
+        this.title.set(p.title);
+        this.notes.set(p.notes ?? '');
+        this.titleSvc.setTitle(`${p.title} | Playground | DGH Tech Solutions`);
+        this.setFiles(p.runtime, mergeFiles(PLAYGROUND_TEMPLATES[p.runtime], p.files));
+        this.saveState.set('saved');
+      },
+      error: err => {
+        if (seq !== this.seq) return;
+        this.loading.set(false);
+        if (err?.status === 404) this.notFound.set(true);
+        else this.toast.show('This playground could not be loaded.', 'error');
+      },
+    });
+  }
+
+  private loadMine(): void {
+    this.api.list().subscribe({ next: res => this.mine.set(res.data ?? []), error: () => { /* the picker is optional */ } });
+  }
+
+  /** Swap the editor's files (and language settings) for a runtime. */
+  private setFiles(runtime: ExerciseRuntime, files: ExerciseFile[]): void {
+    this.runtime.set(runtime);
+    this.outputTab.set(isPreviewRuntime(runtime) ? 'preview' : 'console');
+    this.runner.clearPreview(this.previewHost?.nativeElement);
+    if (runtime === 'python') this.runner.warmPython(s => this.pythonState.set(s)).catch(() => { /* shown via pythonState */ });
+    if (runtime === 'sql') this.runner.warmSql(s => this.pythonState.set(s)).catch(() => { /* shown via pythonState */ });
+    this.pending = { runtime, files };
+    this.applyPending();
+  }
+
+  private async applyPending(): Promise<void> {
+    const host = this.editorHost?.nativeElement;
+    const next = this.pending;
+    if (!host || !next) return;
+    this.pending = null;
+    try {
+      const monaco = this.monaco ?? await loadMonaco();
+      this.monaco = monaco;
+      configureLanguages(monaco, next.runtime);
+      this.editor?.setModel(null);
+      for (const m of this.models.values()) m.dispose();
+      this.models.clear();
+      this.viewStates.clear();
+      for (const f of next.files) {
+        const uri = monaco.Uri.parse(`file:///playground/${f.name}`);
+        monaco.editor.getModel(uri)?.dispose();
+        const model = monaco.editor.createModel(f.content, languageFor(f.name), uri);
+        model.updateOptions({ tabSize: next.runtime === 'python' ? 4 : 2 });
+        model.onDidChangeContent(() => this.zone.run(() => this.markDirty('files')));
+        this.models.set(f.name, model);
+      }
+      this.fileNames.set(next.files.map(f => f.name));
+      if (!this.editor) {
+        this.zone.runOutsideAngular(() => {
+          this.editor = monaco.editor.create(host, {
+            automaticLayout: true, minimap: { enabled: false }, fontSize: 14, lineHeight: 21,
+            fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace",
+            scrollBeyondLastLine: false, padding: { top: 12, bottom: 12 }, tabSize: 2, fixedOverflowWidgets: true,
+            ariaLabel: 'Code editor',
+          });
+          this.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => this.zone.run(() => this.run()));
+          this.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => this.zone.run(() => this.flushSave()));
+        });
+      }
+      this.activeFile.set('');
+      this.openFile(next.files[0]?.name ?? '');
+      this.editorState.set('ready');
+    } catch {
+      this.editorState.set('error');
+    }
+  }
+
+  retryEditor(): void {
+    this.editorState.set('loading');
+    this.pending = { runtime: this.runtime(), files: PLAYGROUND_TEMPLATES[this.runtime()] };
+    this.applyPending();
+  }
+
+  openFile(name: string): void {
+    const model = this.models.get(name);
+    if (!this.editor || !model) return;
+    if (this.activeFile()) this.viewStates.set(this.activeFile(), this.editor.saveViewState());
+    this.editor.setModel(model);
+    const vs = this.viewStates.get(name);
+    if (vs) this.editor.restoreViewState(vs);
+    this.activeFile.set(name);
+    this.editor.focus();
+  }
+
+  onTabKey(e: KeyboardEvent, i: number): void {
+    const names = this.fileNames();
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = names[(i + step + names.length) % names.length];
+    this.openFile(next);
+    (document.getElementById(`pg-tab-${next}`) as HTMLElement | null)?.focus();
+  }
+
+  /** Scratch pads only: switch language (each language keeps its own draft). */
+  chooseRuntime(r: ExerciseRuntime): void {
+    if (this.isSaved() || r === this.runtime()) return;
+    this.flushSave();
+    this.router.navigate([], { relativeTo: this.route, queryParams: { lang: r }, replaceUrl: true });
+  }
+
+  openMine(id: string): void {
+    if (id) this.router.navigate(['/hands-on/playground', id]);
+  }
+
+  private currentFiles(): ExerciseFile[] {
+    return this.fileNames().map(name => ({ name, content: this.models.get(name)?.getValue() ?? '' }));
+  }
+
+  resetCode(): void {
+    if (!confirm(`Replace your code with the ${RUNTIME_LABELS[this.runtime()]} starter code?`)) return;
+    for (const f of PLAYGROUND_TEMPLATES[this.runtime()]) this.models.get(f.name)?.setValue(f.content);
+    this.flushSave();
+  }
+
+  // ── Notes & title ──────────────────────────────────────────────────────────
+  onNotes(value: string): void { this.notes.set(value); this.markDirty('notes'); }
+  onTitle(value: string): void { this.title.set(value); if (this.isSaved()) this.markDirty('title'); }
+
+  // ── Saving ─────────────────────────────────────────────────────────────────
+  private markDirty(what: keyof PlaygroundComponent['dirty']): void {
+    this.dirty[what] = true;
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => this.flushSave(), this.isSaved() ? 1500 : 600);
+  }
+
+  flushSave(): void {
+    if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; }
+    const { files, notes, title } = this.dirty;
+    if (!files && !notes && !title) return;
+    this.dirty = { files: false, notes: false, title: false };
+    const runtime = this.runtime();
+    const id = this.playgroundId();
+
+    if (!id) {
+      this.saveState.set(writeDraft(runtime, { files: this.currentFiles(), notes: this.notes() }) ? 'local' : 'error');
+      return;
+    }
+    const body: { title?: string; files?: ExerciseFile[]; notes?: string } = {};
+    if (files) body.files = this.currentFiles();
+    if (notes) body.notes = this.notes();
+    if (title) body.title = this.title().trim() || 'Untitled playground';
+    this.saveState.set('saving');
+    this.api.update(id, body).subscribe({
+      next: res => {
+        if (this.playgroundId() !== id) return;
+        this.saveState.set('saved');
+        if (title) this.mine.update(list => list.map(p => p._id === id ? { ...p, title: res.data?.title ?? p.title } : p));
+      },
+      error: () => {
+        if (this.playgroundId() !== id) return;
+        Object.assign(this.dirty, { files: this.dirty.files || files, notes: this.dirty.notes || notes, title: this.dirty.title || title });
+        this.saveState.set('error');
+      },
+    });
+  }
+
+  /** Save the scratch pad to the learner's account. */
+  saveToAccount(): void {
+    if (this.saving() || this.isSaved()) return;
+    const runtime = this.runtime();
+    this.saving.set(true);
+    const title = this.title().trim() || 'Untitled playground';
+    this.api.create({ title, runtime, files: this.currentFiles(), notes: this.notes() }).subscribe({
+      next: res => {
+        this.saving.set(false);
+        const p = res.data!;
+        clearDraft(runtime);
+        this.dirty = { files: false, notes: false, title: false };
+        if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; }
+        this.mine.update(list => [{ _id: p._id, title: p.title, runtime: p.runtime, createdAt: p.createdAt, updatedAt: p.updatedAt }, ...list]);
+        this.playgroundId.set(p._id); // keeps the editor as is when the route changes
+        this.saveState.set('saved');
+        this.router.navigate(['/hands-on/playground', p._id], { replaceUrl: true });
+        this.toast.show('Saved to your playgrounds.', 'success');
+      },
+      error: err => {
+        this.saving.set(false);
+        this.toast.show(err?.error?.message || 'Your playground could not be saved.', 'error');
+      },
+    });
+  }
+
+  deletePlayground(): void {
+    const id = this.playgroundId();
+    if (!id || !confirm(`Delete "${this.title()}"? This can't be undone.`)) return;
+    this.api.remove(id).subscribe({
+      next: () => {
+        this.dirty = { files: false, notes: false, title: false };
+        this.mine.update(list => list.filter(p => p._id !== id));
+        this.toast.show('Playground deleted.', 'success');
+        this.playgroundId.set(null);
+        this.models.clear(); // force the scratch pad to reload
+        this.router.navigate(['/hands-on/playground'], { queryParams: { lang: this.runtime() } });
+      },
+      error: () => this.toast.show('The playground could not be deleted.', 'error'),
+    });
+  }
+
+  signInParams(): Record<string, string> { return { returnUrl: this.router.url }; }
+
+  // ── Running ────────────────────────────────────────────────────────────────
+  private resetOutput(): void {
+    this.logBuffer = [];
+    this.logs.set([]);
+    this.logsTruncated.set(false);
+    this.runError.set(null);
+    this.lastDuration.set(null);
+    this.sqlOutput.set(null);
+  }
+
+  private pushLog = (l: LogLine): void => {
+    if (this.logs().length + this.logBuffer.length >= MAX_LOG_LINES) { this.logsTruncated.set(true); return; }
+    this.logBuffer.push(l);
+    this.logFlush ??= requestAnimationFrame(() => {
+      this.logFlush = null;
+      const add = this.logBuffer;
+      this.logBuffer = [];
+      this.zone.run(() => this.logs.update(v => [...v, ...add]));
+    });
+  };
+
+  private flushLogsNow(): void {
+    if (this.logFlush) { cancelAnimationFrame(this.logFlush); this.logFlush = null; }
+    if (this.logBuffer.length) { const add = this.logBuffer; this.logBuffer = []; this.logs.update(v => [...v, ...add]); }
+  }
+
+  async run(): Promise<void> {
+    if (this.running() || this.editorState() !== 'ready' || !this.monaco) return;
+    this.running.set(true);
+    this.resetOutput();
+    if (!this.isPreview()) this.outputTab.set('console');
+    const runtime = this.runtime();
+    try {
+      const outcome = await this.runner.run(runtime, {
+        monaco: this.monaco,
+        models: this.models,
+        previewHost: this.previewHost?.nativeElement,
+        onLog: this.pushLog,
+        onPythonState: s => this.pythonState.set(s),
+        onSqlState: s => this.pythonState.set(s),
+      }, null);
+      this.flushLogsNow();
+      this.runError.set(outcome.error);
+      this.lastDuration.set(outcome.durationMs);
+      this.sqlOutput.set(outcome.sql ?? null);
+      if (outcome.error && !this.isPreview()) this.outputTab.set('console');
+    } catch (e: any) {
+      this.runError.set(e?.message || 'Something went wrong while running your code.');
+      this.outputTab.set('console');
+    } finally {
+      this.running.set(false);
+      this.flushSave();
+    }
+  }
+}

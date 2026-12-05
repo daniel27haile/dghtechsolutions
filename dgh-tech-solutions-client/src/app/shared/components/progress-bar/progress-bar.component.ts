@@ -39,7 +39,7 @@ import { Component, computed, input } from '@angular/core';
     .pb-fill {
       width: 0;
       height: 100%;
-      background: #2563eb;
+      background: #1b5bd9;
       transition: width .4s ease;
     }
     .pb-fill--done { background: #10b981; }

@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import { authGuard }     from './core/guards/auth.guard';
 import { userAuthGuard } from './core/guards/user-auth.guard';
+import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
+import { adminOnlyGuard } from './core/guards/admin-only.guard';
 
 export const routes: Routes = [
   // ── Public layout ─────────────────────────────────────────────────────────
@@ -14,20 +16,50 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/public/home/home.component').then((m) => m.HomeComponent),
         title: 'DGH Tech Solutions | Professional Web Development & Cloud Services',
       },
+      // The course catalog lives in the learning hub; keep /courses links working (query params are preserved).
+      { path: 'courses', pathMatch: 'full', redirectTo: 'resources' },
+      {
+        path: 'learn/:slug',
+        canActivate: [userAuthGuard],
+        loadComponent: () => import('./pages/public/learn/learn.component').then((m) => m.LearnComponent),
+        title: 'Learning | DGH Tech Solutions',
+      },
+      {
+        path: 'courses/:slug/enroll',
+        loadComponent: () => import('./pages/public/enroll/enroll.component').then((m) => m.EnrollComponent),
+        title: 'Enroll | DGH Tech Solutions',
+      },
+      {
+        path: 'courses/:slug',
+        loadComponent: () =>
+          import('./pages/public/course-detail/course-detail.component').then((m) => m.CourseDetailComponent),
+        title: 'Course | DGH Tech Solutions',
+        data: { preload: true },
+      },
+      {
+        path: 'enrollment/success',
+        canActivate: [userAuthGuard],
+        loadComponent: () =>
+          import('./pages/public/enrollment-success/enrollment-success.component').then((m) => m.EnrollmentSuccessComponent),
+        title: 'Enrollment Confirmed | DGH Tech Solutions',
+      },
       {
         path: 'services',
         loadComponent: () => import('./pages/public/services/services.component').then((m) => m.ServicesComponent),
         title: 'Web Development Services | DGH Tech Solutions',
+        data: { preload: true },
       },
       {
         path: 'about',
         loadComponent: () => import('./pages/public/about/about.component').then((m) => m.AboutComponent),
         title: 'About DGH Tech Solutions | Full-Stack Web Development',
+        data: { preload: true },
       },
       {
         path: 'contact',
         loadComponent: () => import('./pages/public/contact/contact.component').then((m) => m.ContactComponent),
         title: 'Contact Us | DGH Tech Solutions',
+        data: { preload: true },
       },
       {
         path: 'projects/:slug',
@@ -39,8 +71,9 @@ export const routes: Routes = [
       {
         path: 'resources',
         loadComponent: () =>
-          import('./pages/public/resources/resources.component').then((m) => m.ResourcesComponent),
-        title: 'Resources & Learning Hub | DGH Tech Solutions',
+          import('./pages/public/learning-hub/learning-hub.component').then((m) => m.LearningHubComponent),
+        title: 'Courses & Learning Resources | DGH Tech Solutions',
+        data: { preload: true },
       },
       {
         path: 'resources/:id',
@@ -49,6 +82,33 @@ export const routes: Routes = [
             (m) => m.ResourceDetailComponent
           ),
         title: 'Resource | DGH Tech Solutions',
+      },
+      {
+        path: 'hands-on',
+        loadComponent: () =>
+          import('./pages/public/hands-on/hands-on-list/hands-on-list.component').then((m) => m.HandsOnListComponent),
+        title: 'Hands-on Coding Exercises | DGH Tech Solutions',
+      },
+      // Playground routes must come before 'hands-on/:slug'.
+      {
+        path: 'hands-on/playground',
+        loadComponent: () =>
+          import('./pages/public/hands-on/playground/playground.component').then((m) => m.PlaygroundComponent),
+        title: 'Code Playground | DGH Tech Solutions',
+      },
+      {
+        path: 'hands-on/playground/:id',
+        canActivate: [userAuthGuard],
+        loadComponent: () =>
+          import('./pages/public/hands-on/playground/playground.component').then((m) => m.PlaygroundComponent),
+        title: 'Code Playground | DGH Tech Solutions',
+      },
+      {
+        path: 'hands-on/:slug',
+        loadComponent: () =>
+          import('./pages/public/hands-on/exercise/exercise.component').then((m) => m.ExerciseComponent),
+        // Title is set from the exercise once it loads
+        title: 'Hands-on | DGH Tech Solutions',
       },
       {
         path: 'login',
@@ -62,12 +122,72 @@ export const routes: Routes = [
           import('./pages/public/signup/signup.component').then((m) => m.UserSignupComponent),
         title: 'Create Account | DGH Tech Solutions',
       },
+      // Older links (emails, bookmarks) still work: the library lives in the workspace now.
+      { path: 'my-library', pathMatch: 'full', redirectTo: 'workspace/library' },
       {
-        path: 'my-library',
+        path: 'workspace',
         canActivate: [userAuthGuard],
         loadComponent: () =>
-          import('./pages/public/my-library/my-library.component').then((m) => m.MyLibraryComponent),
-        title: 'My Library | DGH Tech Solutions',
+          import('./pages/public/workspace/workspace.component').then((m) => m.WorkspaceComponent),
+        children: [
+          { path: '', redirectTo: 'overview', pathMatch: 'full' },
+          {
+            path: 'overview',
+            loadComponent: () =>
+              import('./pages/public/workspace/workspace-overview/workspace-overview.component').then(
+                (m) => m.WorkspaceOverviewComponent
+              ),
+            title: 'Workspace Overview | DGH Tech Solutions',
+          },
+          {
+            path: 'courses',
+            loadComponent: () =>
+              import('./pages/public/workspace/workspace-courses/workspace-courses.component').then(
+                (m) => m.WorkspaceCoursesComponent
+              ),
+            title: 'My Courses | DGH Tech Solutions',
+          },
+          {
+            path: 'library',
+            loadComponent: () =>
+              import('./pages/public/workspace/workspace-library/workspace-library.component').then(
+                (m) => m.WorkspaceLibraryComponent
+              ),
+            title: 'My Library | DGH Tech Solutions',
+          },
+          {
+            path: 'tasks',
+            loadComponent: () =>
+              import('./pages/public/workspace/workspace-tasks/workspace-tasks.component').then(
+                (m) => m.WorkspaceTasksComponent
+              ),
+            title: 'My Tasks | DGH Tech Solutions',
+          },
+          {
+            path: 'applications',
+            loadComponent: () =>
+              import('./pages/public/workspace/workspace-applications/workspace-applications.component').then(
+                (m) => m.WorkspaceApplicationsComponent
+              ),
+            title: 'Job Applications | DGH Tech Solutions',
+          },
+          {
+            path: 'insights',
+            loadComponent: () =>
+              import('./pages/public/workspace/workspace-insights/workspace-insights.component').then(
+                (m) => m.WorkspaceInsightsComponent
+              ),
+            title: 'Job Search Insights | DGH Tech Solutions',
+          },
+          {
+            path: 'profile',
+            loadComponent: () =>
+              import('./pages/public/workspace/workspace-profile/workspace-profile.component').then(
+                (m) => m.WorkspaceProfileComponent
+              ),
+            title: 'Profile & Settings | DGH Tech Solutions',
+          },
+        ],
       },
       {
         path: 'payment-success',
@@ -116,18 +236,21 @@ export const routes: Routes = [
       // Specific routes BEFORE generic to ensure correct matching
       {
         path: 'projects/new',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./pages/admin/projects/project-form/project-form.component').then((m) => m.ProjectFormComponent),
         title: 'New Project | Admin',
       },
       {
         path: 'projects/edit/:id',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./pages/admin/projects/project-form/project-form.component').then((m) => m.ProjectFormComponent),
         title: 'Edit Project | Admin',
       },
       {
         path: 'projects',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./pages/admin/projects/projects.component').then((m) => m.AdminProjectsComponent),
         title: 'Projects | Admin',
@@ -136,18 +259,21 @@ export const routes: Routes = [
       // ── Services ──────────────────────────────────────────────────────────
       {
         path: 'services/new',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./pages/admin/services/service-form/service-form.component').then((m) => m.ServiceFormComponent),
         title: 'New Service | Admin',
       },
       {
         path: 'services/edit/:id',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./pages/admin/services/service-form/service-form.component').then((m) => m.ServiceFormComponent),
         title: 'Edit Service | Admin',
       },
       {
         path: 'services',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./pages/admin/services/services.component').then((m) => m.AdminServicesComponent),
         title: 'Services | Admin',
@@ -177,9 +303,67 @@ export const routes: Routes = [
         title: 'Resources | Admin',
       },
 
+      // ── Courses & enrollments ─────────────────────────────────────────────
+      {
+        path: 'courses/new',
+        canActivate: [adminOnlyGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./pages/admin/courses/course-form/course-form.component').then((m) => m.AdminCourseFormComponent),
+        title: 'New Course | Admin',
+      },
+      {
+        path: 'courses/edit/:id',
+        canActivate: [adminOnlyGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./pages/admin/courses/course-form/course-form.component').then((m) => m.AdminCourseFormComponent),
+        title: 'Edit Course | Admin',
+      },
+      {
+        path: 'courses',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () =>
+          import('./pages/admin/courses/courses.component').then((m) => m.AdminCoursesComponent),
+        title: 'Courses | Admin',
+      },
+      {
+        path: 'enrollments',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () =>
+          import('./pages/admin/courses/enrollments.component').then((m) => m.AdminEnrollmentsComponent),
+        title: 'Enrollments | Admin',
+      },
+
+      // ── Hands-on exercises ────────────────────────────────────────────────
+      {
+        path: 'exercises/new',
+        canActivate: [adminOnlyGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./pages/admin/exercises/exercise-form/exercise-form.component').then((m) => m.AdminExerciseFormComponent),
+        title: 'New Exercise | Admin',
+      },
+      {
+        path: 'exercises/edit/:id',
+        canActivate: [adminOnlyGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./pages/admin/exercises/exercise-form/exercise-form.component').then((m) => m.AdminExerciseFormComponent),
+        title: 'Edit Exercise | Admin',
+      },
+      {
+        path: 'exercises',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () =>
+          import('./pages/admin/exercises/exercises.component').then((m) => m.AdminExercisesComponent),
+        title: 'Exercises | Admin',
+      },
+
       // ── Course Progress ───────────────────────────────────────────────────
       {
         path: 'progress',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./pages/admin/progress/progress.component').then((m) => m.AdminProgressComponent),
         title: 'Course Progress | Admin',
@@ -196,6 +380,7 @@ export const routes: Routes = [
       // ── Publishers & Payouts ──────────────────────────────────────────────
       {
         path: 'publishers',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./pages/admin/publishers/publishers.component').then((m) => m.AdminPublishersComponent),
         title: 'Publishers | Admin',
@@ -215,21 +400,47 @@ export const routes: Routes = [
         title: 'My Dashboard | Publisher',
       },
 
+      // ── QR Codes ──────────────────────────────────────────────────────────
+      {
+        path: 'qr-codes/new',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () =>
+          import('./pages/admin/qr-codes/qr-code-form/qr-code-form.component').then((m) => m.QrCodeFormComponent),
+        title: 'New QR Code | Admin',
+      },
+      {
+        path: 'qr-codes/edit/:id',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () =>
+          import('./pages/admin/qr-codes/qr-code-form/qr-code-form.component').then((m) => m.QrCodeFormComponent),
+        title: 'Edit QR Code | Admin',
+      },
+      {
+        path: 'qr-codes',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () =>
+          import('./pages/admin/qr-codes/qr-codes.component').then((m) => m.AdminQrCodesComponent),
+        title: 'QR Codes | Admin',
+      },
+
       // ── Other admin pages ─────────────────────────────────────────────────
       {
         path: 'site-content',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./pages/admin/site-content/site-content.component').then((m) => m.SiteContentComponent),
         title: 'Site Content | Admin',
       },
       {
         path: 'messages',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./pages/admin/messages/messages.component').then((m) => m.MessagesComponent),
         title: 'Messages | Admin',
       },
       {
         path: 'settings',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./pages/admin/settings/settings.component').then((m) => m.AdminSettingsComponent),
         title: 'Settings | Admin',

@@ -25,14 +25,6 @@ export class AnalyticsService {
     return this.http.get<ApiResponse<AnalyticsSummary>>(`${this.base}/summary`);
   }
 
-  getRecent(limit = 50): Observable<ApiResponse<unknown[]>> {
-    return this.http.get<ApiResponse<unknown[]>>(`${this.base}/recent?limit=${limit}`);
-  }
-
-  getPages(days = 30, limit = 20): Observable<ApiResponse<unknown[]>> {
-    return this.http.get<ApiResponse<unknown[]>>(`${this.base}/pages?days=${days}&limit=${limit}`);
-  }
-
   private track(path: string): void {
     // Deduplicate per path per day — prevents refresh inflation while still
     // recording every unique page a visitor navigates to within the same day.

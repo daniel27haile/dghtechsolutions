@@ -74,7 +74,7 @@
         [sublabel]="publishedCount() + ' published'" />
       <app-stat-card
         label="Total Messages"
-        [value]="messages().length"
+        [value]="totalMsgCount()"
         icon="◎"
         accent="danger"
         [sublabel]="newMsgCount() + ' unread'" />

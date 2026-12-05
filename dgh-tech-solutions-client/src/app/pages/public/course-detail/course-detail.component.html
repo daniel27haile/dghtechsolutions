@@ -1,0 +1,387 @@
+@if (loading()) {
+  <div class="cd-hero cd-hero--loading"><div class="container"><div class="skeleton" style="height:14px;width:180px;opacity:.2"></div><div class="skeleton" style="height:40px;width:60%;margin-top:1.25rem;opacity:.2"></div><div class="skeleton" style="height:16px;width:45%;margin-top:1rem;opacity:.2"></div></div></div>
+} @else if (notFound()) {
+  <section class="nf container">
+    <h1>Course not found</h1>
+    <p>This course may have been renamed or is no longer available.</p>
+    <a routerLink="/resources" class="btn btn--primary">Browse all courses</a>
+  </section>
+} @else {
+  @let c = course()!;
+
+  <!-- ═══ Hero ═══════════════════════════════════════════════════════════ -->
+  <header class="cd-hero">
+    <div class="container cd-hero__grid">
+      <div class="cd-hero__main">
+        <nav class="crumbs crumbs--dark" aria-label="Breadcrumb">
+          <a routerLink="/">Home</a><span aria-hidden="true">/</span>
+          <a routerLink="/resources">Courses</a><span aria-hidden="true">/</span>
+          <a routerLink="/resources" [queryParams]="{ category: c.category }">{{ c.category }}</a>
+        </nav>
+
+        <div class="cd-hero__tags">
+          @if (c.live.enabled) { <span class="fmt fmt--live">Live online classes</span> }
+          @if (c.selfPaced.enabled) { <span class="fmt fmt--self">Self-paced</span> }
+        </div>
+
+        <h1>{{ c.title }}</h1>
+        @if (c.subtitle) { <p class="cd-hero__sub">{{ c.subtitle }}</p> }
+
+        <ul class="cd-hero__facts">
+          <li><span>Level</span>{{ c.level }}</li>
+          @if (c.selfPaced.enabled && c.selfPaced.durationHours) { <li><span>Self-paced</span>{{ c.selfPaced.durationHours }} hours</li> }
+          @if (c.live.enabled && c.live.durationWeeks) { <li><span>Live program</span>{{ c.live.durationWeeks }} weeks</li> }
+          <li><span>Language</span>{{ c.language }}</li>
+          @if (c.certificate) { <li><span>Certificate</span>Included</li> }
+        </ul>
+
+        @if (c.instructor.name) {
+          <p class="cd-hero__by">Taught by <strong>{{ c.instructor.name }}</strong>@if (c.instructor.title) {, {{ c.instructor.title }}}</p>
+        }
+        @if ((c.enrolledCount ?? 0) >= 25) {
+          <p class="cd-hero__by">{{ c.enrolledCount }} learners enrolled</p>
+        }
+      </div>
+    </div>
+  </header>
+
+  <div class="container cd-layout">
+    <!-- ═══ Main column ═══════════════════════════════════════════════════ -->
+    <div class="cd-main">
+      <nav class="cd-subnav" aria-label="On this page">
+        <a href="#overview" (click)="scrollTo('overview', $event)">Overview</a>
+        @if (c.curriculum.length) { <a href="#curriculum" (click)="scrollTo('curriculum', $event)">Curriculum</a> }
+        @if (c.live.enabled) { <a href="#schedule" (click)="scrollTo('schedule', $event)">Live schedule</a> }
+        @if (c.instructor.name) { <a href="#instructor" (click)="scrollTo('instructor', $event)">Instructor</a> }
+        @if (c.faqs.length) { <a href="#faq" (click)="scrollTo('faq', $event)">FAQ</a> }
+      </nav>
+
+      <section id="overview" class="cd-sec">
+        @if (c.outcomes.length) {
+          <div class="learn-box">
+            <h2>What you'll learn</h2>
+            <ul class="checklist checklist--2">
+              @for (o of c.outcomes; track o) { <li>{{ o }}</li> }
+            </ul>
+          </div>
+        }
+
+        @if (c.description) {
+          <h2>About this course</h2>
+          <p class="cd-desc">{{ c.description }}</p>
+        }
+
+        @if (c.tools.length) {
+          <h3 class="cd-h3">Tools &amp; technologies</h3>
+          <div class="chips">@for (t of c.tools; track t) { <span class="chip">{{ t }}</span> }</div>
+        }
+      </section>
+
+      <!-- Format comparison -->
+      @if (hasBoth()) {
+        <section class="cd-sec">
+          <h2>Choose how you learn</h2>
+          <p class="cd-muted">The same curriculum, two ways to take it.</p>
+          <div class="compare">
+            <div class="compare__col" [class.is-selected]="format() === 'SELF_PACED'">
+              <span class="fmt fmt--self">Self-paced</span>
+              <p class="compare__price">
+                @if (priceFor('SELF_PACED') === 0) { Free } @else { {{ usd(priceFor('SELF_PACED')) }} }
+              </p>
+              <p class="compare__desc">Start today and learn whenever it suits you.</p>
+              <ul class="checklist">
+                <li>{{ accessLabel(c.selfPaced.accessDays) }} to all lessons</li>
+                @for (i of c.selfPaced.includes; track i) { <li>{{ i }}</li> }
+              </ul>
+              <button type="button" class="btn btn--secondary btn--full" (click)="selectFormat('SELF_PACED')">
+                {{ format() === 'SELF_PACED' ? 'Selected' : 'Select self-paced' }}
+              </button>
+            </div>
+            <div class="compare__col" [class.is-selected]="format() === 'LIVE'">
+              <span class="fmt fmt--live">Live online classes</span>
+              <p class="compare__price">
+                @if (priceFor('LIVE') === 0) { Free } @else { {{ usd(priceFor('LIVE')) }} }
+              </p>
+              <p class="compare__desc">{{ c.live.sessionsPerWeek }} {{ c.live.sessionsPerWeek === 1 ? 'session' : 'sessions' }} a week@if (c.live.sessionLength) {, {{ c.live.sessionLength }} each}, with an instructor and a cohort.</p>
+              <ul class="checklist">
+                @for (i of c.live.includes; track i) { <li>{{ i }}</li> }
+              </ul>
+              <button type="button" class="btn btn--secondary btn--full" (click)="selectFormat('LIVE')">
+                {{ format() === 'LIVE' ? 'Selected' : 'Select live classes' }}
+              </button>
+            </div>
+          </div>
+        </section>
+      }
+
+      <!-- Curriculum -->
+      @if (c.curriculum.length) {
+        <section id="curriculum" class="cd-sec">
+          <div class="cd-sec__head">
+            <div>
+              <h2>Curriculum</h2>
+              <p class="cd-muted">{{ c.curriculum.length }} modules · {{ lessonTotal() }} lessons@if (c.selfPaced.enabled && c.selfPaced.durationHours) { · {{ c.selfPaced.durationHours }} hours of content}</p>
+            </div>
+            <button type="button" class="text-btn" (click)="expandAll()">
+              {{ openModules().size === c.curriculum.length ? 'Collapse all' : 'Expand all' }}
+            </button>
+          </div>
+          <div class="accordion">
+            @for (m of c.curriculum; track $index; let i = $index) {
+              <div class="acc" [class.is-open]="openModules().has(i)">
+                <button type="button" class="acc__head" (click)="toggleModule(i)" [attr.aria-expanded]="openModules().has(i)" [attr.aria-controls]="'mod-' + i">
+                  <svg class="acc__chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                  <span class="acc__title"><span class="acc__num">Module {{ i + 1 }}</span>{{ m.title }}</span>
+                  <span class="acc__meta">{{ m.lessons.length }} {{ m.lessons.length === 1 ? 'lesson' : 'lessons' }}</span>
+                </button>
+                @if (openModules().has(i)) {
+                  <div class="acc__body" [id]="'mod-' + i">
+                    @if (m.summary) { <p class="acc__summary">{{ m.summary }}</p> }
+                    <ul class="lessons">
+                      @for (l of m.lessons; track $index) {
+                        <li>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z" fill="currentColor"/></svg>
+                          <span class="lessons__t">
+                            {{ l.title }}
+                            @if (l.resource; as r) { <span class="lessons__res">Includes {{ resourceLabel(r.type) }}: {{ r.title }}</span> }
+                          </span>
+                          @if (canPreview(l)) {
+                            <button type="button" class="lessons__preview" (click)="openPreview(l)">Watch preview</button>
+                          } @else if (l.isPreview) { <span class="badge badge--primary">Preview</span> }
+                          @if (l.duration) { <span class="lessons__d">{{ l.duration }}</span> }
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- Hands-on coding exercises for this course (hidden when there are none) -->
+      <app-course-exercises [courseId]="c._id" />
+
+      <!-- Live schedule -->
+      @if (c.live.enabled) {
+        <section id="schedule" class="cd-sec">
+          <h2>Live class schedule</h2>
+          <p class="cd-muted">
+            {{ c.live.durationWeeks }} weeks · {{ c.live.sessionsPerWeek }} {{ c.live.sessionsPerWeek === 1 ? 'session' : 'sessions' }} per week@if (c.live.sessionLength) { · {{ c.live.sessionLength }} per session}. All sessions are online and recorded.
+          </p>
+          @if (upcomingCohorts().length === 0) {
+            <div class="notice">
+              No upcoming live classes are scheduled right now.
+              <a routerLink="/contact" [queryParams]="{ type: 'course', course: c.slug, intent: 'waitlist' }">Join the waitlist</a> and we'll email you when dates are announced.
+            </div>
+          } @else {
+            <div class="sched">
+              @for (ch of upcomingCohorts(); track ch._id) {
+                <div class="sched__row" [class.is-full]="ch.seatsLeft === 0">
+                  <div class="sched__date">
+                    <span class="sched__mon">{{ ch.startDate | date:'MMM' }}</span>
+                    <span class="sched__day">{{ ch.startDate | date:'d' }}</span>
+                  </div>
+                  <div class="sched__info">
+                    <strong>{{ ch.label }}</strong>
+                    <span>{{ ch.schedule }} {{ ch.timezone }}</span>
+                    <span class="sched__range">{{ ch.startDate | date:'MMM d' }}@if (ch.endDate) { – {{ ch.endDate | date:'MMM d, y' }}}</span>
+                  </div>
+                  <span class="sched__seats" [class.is-low]="(ch.seatsLeft ?? 99) <= 5">{{ seatsLabel(ch) }}</span>
+                  <button type="button" class="btn btn--sm"
+                          [class.btn--primary]="!(format() === 'LIVE' && cohortId() === ch._id)"
+                          [class.btn--secondary]="format() === 'LIVE' && cohortId() === ch._id"
+                          [disabled]="ch.seatsLeft === 0"
+                          (click)="selectFormat('LIVE'); selectCohort(ch._id)">
+                    {{ format() === 'LIVE' && cohortId() === ch._id ? 'Selected' : (ch.seatsLeft === 0 ? 'Full' : 'Select') }}
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <!-- Requirements / audience -->
+      @if (c.requirements.length || c.audience.length) {
+        <section class="cd-sec cd-two">
+          @if (c.requirements.length) {
+            <div>
+              <h2>Requirements</h2>
+              <ul class="bullets">@for (r of c.requirements; track r) { <li>{{ r }}</li> }</ul>
+            </div>
+          }
+          @if (c.audience.length) {
+            <div>
+              <h2>Who this course is for</h2>
+              <ul class="bullets">@for (a of c.audience; track a) { <li>{{ a }}</li> }</ul>
+            </div>
+          }
+        </section>
+      }
+
+      <!-- Instructor -->
+      @if (c.instructor.name) {
+        <section id="instructor" class="cd-sec">
+          <h2>Instructor</h2>
+          <div class="instr">
+            @if (c.instructor.avatarUrl) {
+              <img class="instr__img" [src]="c.instructor.avatarUrl" [alt]="c.instructor.name" />
+            } @else {
+              <div class="instr__img instr__img--ph" aria-hidden="true">{{ c.instructor.name.charAt(0) }}</div>
+            }
+            <div>
+              <h3>{{ c.instructor.name }}</h3>
+              @if (c.instructor.title) { <p class="instr__title">{{ c.instructor.title }}</p> }
+              @if (c.instructor.bio) { <p class="instr__bio">{{ c.instructor.bio }}</p> }
+              @if (c.instructor.linkedinUrl) {
+                <a class="link-arrow" [href]="c.instructor.linkedinUrl" target="_blank" rel="noopener noreferrer">LinkedIn profile</a>
+              }
+            </div>
+          </div>
+        </section>
+      }
+
+      <!-- FAQ -->
+      @if (c.faqs.length) {
+        <section id="faq" class="cd-sec">
+          <h2>Frequently asked questions</h2>
+          <div class="accordion">
+            @for (f of c.faqs; track $index; let i = $index) {
+              <div class="acc" [class.is-open]="openFaq() === i">
+                <button type="button" class="acc__head" (click)="toggleFaq(i)" [attr.aria-expanded]="openFaq() === i">
+                  <span class="acc__title">{{ f.question }}</span>
+                  <svg class="acc__plus" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+                @if (openFaq() === i) { <div class="acc__body"><p class="acc__summary">{{ f.answer }}</p></div> }
+              </div>
+            }
+          </div>
+        </section>
+      }
+    </div>
+
+    <!-- ═══ Enrollment card ═══════════════════════════════════════════════ -->
+    <aside class="cd-side" aria-label="Enrollment">
+      <div class="enroll-card">
+        <app-course-cover class="enroll-card__cover" [src]="c.thumbnailUrl" [alt]="c.title" [title]="c.title" [category]="c.category" />
+        <div class="enroll-card__body">
+
+          @if (hasBoth()) {
+            <div class="seg" role="radiogroup" aria-label="Learning format">
+              <button type="button" role="radio" class="seg__opt" [class.is-active]="format() === 'SELF_PACED'" [attr.aria-checked]="format() === 'SELF_PACED'" (click)="selectFormat('SELF_PACED')">Self-paced</button>
+              <button type="button" role="radio" class="seg__opt" [class.is-active]="format() === 'LIVE'" [attr.aria-checked]="format() === 'LIVE'" (click)="selectFormat('LIVE')">Live classes</button>
+            </div>
+          } @else {
+            <span class="fmt" [class.fmt--live]="format() === 'LIVE'" [class.fmt--self]="format() === 'SELF_PACED'">
+              {{ format() === 'LIVE' ? 'Live online classes' : 'Self-paced course' }}
+            </span>
+          }
+
+          <div class="enroll-card__price">
+            @if (price() === 0) {
+              <span class="price"><span class="price__free" style="font-size:1.75rem">Free</span></span>
+            } @else {
+              <span class="price">
+                <span class="price__now" style="font-size:1.75rem">{{ usd(price()) }}</span>
+                @if (wasPrice(); as w) { <span class="price__was">{{ usd(w) }}</span> }
+              </span>
+              @if (savingPct() > 0) { <span class="badge badge--success">Save {{ savingPct() }}%</span> }
+            }
+          </div>
+
+          @if (format() === 'LIVE') {
+            <div class="cohort-pick">
+              <p class="cohort-pick__label">Choose a start date</p>
+              @if (upcomingCohorts().length === 0) {
+                <p class="cohort-pick__none">No dates scheduled. <a routerLink="/contact" [queryParams]="{ type: 'course', course: c.slug, intent: 'waitlist' }">Join the waitlist</a></p>
+              }
+              @for (ch of upcomingCohorts(); track ch._id) {
+                <label class="cohort-opt" [class.is-active]="cohortId() === ch._id" [class.is-disabled]="ch.seatsLeft === 0">
+                  <input type="radio" name="cohort" [value]="ch._id" [checked]="cohortId() === ch._id" [disabled]="ch.seatsLeft === 0" (change)="selectCohort(ch._id)" />
+                  <span class="cohort-opt__main">
+                    <strong>{{ ch.startDate | date:'EEE, MMM d' }}</strong>
+                    <span>{{ ch.schedule }} {{ ch.timezone }}</span>
+                  </span>
+                  <span class="cohort-opt__seats" [class.is-low]="(ch.seatsLeft ?? 99) <= 5">{{ seatsLabel(ch) }}</span>
+                </label>
+              }
+            </div>
+          }
+
+          @if (enrolledIn(); as e) {
+            <div class="enrolled-note">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span>You're enrolled@if (e.cohortLabel) { in the {{ e.cohortLabel }}}@if (e.progressPercent) { · {{ e.progressPercent }}% complete}.</span>
+            </div>
+            <a [routerLink]="['/learn', c.slug]" class="btn btn--primary btn--lg btn--full">{{ e.progressPercent ? 'Continue learning' : (format() === 'LIVE' ? 'View class details' : 'Start learning') }}</a>
+          } @else {
+            <button type="button" class="btn btn--primary btn--lg btn--full" [disabled]="!canEnroll()" (click)="enroll()">
+              {{ price() === 0 ? 'Enroll for free' : 'Enroll now' }}
+            </button>
+          }
+
+          <ul class="enroll-card__incl">
+            @if (format() === 'SELF_PACED') {
+              <li>{{ accessLabel(c.selfPaced.accessDays) }}</li>
+              @if (c.selfPaced.lessonCount) { <li>{{ c.selfPaced.lessonCount }} lessons</li> }
+              @for (i of extraIncludes(c.selfPaced.includes, accessLabel(c.selfPaced.accessDays), c.certificate && 'Certificate of completion'); track i) { <li>{{ i }}</li> }
+            } @else {
+              @if (c.live.durationWeeks) { <li>{{ c.live.durationWeeks }} weeks, {{ c.live.sessionsPerWeek }}× per week</li> }
+              @for (i of extraIncludes(c.live.includes, c.certificate && 'Certificate of completion'); track i) { <li>{{ i }}</li> }
+            }
+            @if (c.certificate) { <li>Certificate of completion</li> }
+          </ul>
+
+          <p class="enroll-card__help">Questions? <a routerLink="/contact" [queryParams]="{ type: 'course', course: c.slug }">Talk to an advisor</a></p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Mobile sticky enroll bar -->
+  <div class="m-bar">
+    <div>
+      <span class="m-bar__fmt">{{ format() === 'LIVE' ? 'Live classes' : 'Self-paced' }}</span>
+      <span class="m-bar__price">{{ price() === 0 ? 'Free' : usd(price()) }}</span>
+    </div>
+    @if (enrolledIn()) {
+      <a [routerLink]="['/learn', c.slug]" class="btn btn--primary">Open course</a>
+    } @else {
+      <button type="button" class="btn btn--primary" [disabled]="!canEnroll()" (click)="enroll()">Enroll now</button>
+    }
+  </div>
+}
+
+@if (previewLesson(); as pl) {
+  <div class="pv-backdrop" (click)="closePreview()">
+    <div class="pv" role="dialog" aria-modal="true" aria-labelledby="pv-title" (click)="$event.stopPropagation()">
+      <div class="pv__head">
+        <div>
+          <p class="pv__eyebrow">Free preview</p>
+          <h2 class="pv__title" id="pv-title">{{ pl.title }}</h2>
+        </div>
+        <button type="button" class="pv__close" (click)="closePreview()" aria-label="Close preview">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      @if (previewVideo(); as v) {
+        <div class="pv__video">
+          @if (v.kind === 'iframe') {
+            <iframe [src]="v.url" [title]="pl.title" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+          } @else if (v.kind === 'file') {
+            <video [src]="v.url" controls preload="metadata"></video>
+          } @else {
+            <a class="pv__link" [href]="v.url" target="_blank" rel="noopener noreferrer">Open the lesson video</a>
+          }
+        </div>
+      }
+      @if (pl.content) { <div class="pv__notes">{{ pl.content }}</div> }
+      <div class="pv__foot">
+        <p>Enjoyed it? Enroll to unlock every lesson.</p>
+        <button type="button" class="btn btn--primary" (click)="enrollFromPreview()">See enrollment options</button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,55 +1,68 @@
 import { Component, Input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-cta-section',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, NgTemplateOutlet],
   template: `
-    <section class="cta-section" [attr.aria-label]="heading">
-      <div class="container">
-        <h2>{{ heading }}</h2>
-        <p>{{ sub }}</p>
-        <div class="actions">
-          <a [routerLink]="primaryLink" class="btn btn--primary">{{ primaryLabel }}</a>
+    <section class="cta" [attr.aria-label]="heading">
+      <div class="cta__inner">
+        <div class="cta__text">
+          <h2>{{ heading }}</h2>
+          <p>{{ sub }}</p>
+        </div>
+        <div class="cta__actions">
+          <ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ url: primaryLink, label: primaryLabel, cls: 'btn btn--light btn--lg' }" />
           @if (secondaryLabel) {
-            <a [routerLink]="secondaryLink" class="btn-outline-light">{{ secondaryLabel }}</a>
+            <ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ url: secondaryLink, label: secondaryLabel, cls: 'btn btn--outline-white btn--lg' }" />
           }
         </div>
       </div>
     </section>
+
+    <!-- Site paths may carry a query (e.g. /resources?tab=materials); other websites open as plain links. -->
+    <ng-template #link let-url="url" let-label="label" let-cls="cls">
+      @if (isExternal(url)) {
+        <a [href]="url" [class]="cls" target="_blank" rel="noopener noreferrer">{{ label }}</a>
+      } @else {
+        <a [routerLink]="path(url)" [queryParams]="query(url)" [class]="cls">{{ label }}</a>
+      }
+    </ng-template>
   `,
   styles: [`
-    .cta-section {
-      background: #f3f4f6;
-      border-top: 1px solid #d1d5db;
-      color: #111827;
-      text-align: center;
-      padding: 5rem 1.5rem;
+    .cta { padding: 0 1.5rem 5rem; background: #fff; }
+    @media (max-width: 640px) { .cta { padding: 0 1rem 3rem; } }
+    .cta__inner {
+      max-width: var(--content-max); margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 2rem; flex-wrap: wrap;
+      padding: 3rem 3.5rem;
+      border-radius: var(--radius-lg);
+      background: var(--brand);
     }
-    .container { max-width: 700px; margin: 0 auto; }
-    h2 { font-size: clamp(1.8rem,3vw,2.6rem); font-weight: 700; letter-spacing: -.02em; margin: 0 0 1rem; color: var(--text-main, #111827); }
-    p  { font-size: 1.1rem; margin: 0 0 2rem; color: var(--text-body, #374151); }
-    .actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
-    .btn-outline-light {
-      border: 2px solid var(--primary, #2563eb);
-      color: var(--primary, #2563eb);
-      background: transparent;
-      padding: .75rem 2rem; border-radius: 8px; text-decoration: none; font-weight: 600;
-      transition: all .2s;
-    }
-    .btn-outline-light:hover {
-      background: var(--primary, #2563eb);
-      color: #fff;
-      transform: translateY(-2px);
-    }
+    @media (max-width: 760px) { .cta__inner { padding: 2.25rem 1.5rem; } }
+    .cta__text { max-width: 640px; }
+    h2 { color: #fff; font-size: clamp(1.5rem, 2.6vw, 2rem); margin: 0 0 .5rem; }
+    p { color: rgba(255,255,255,.85); margin: 0; font-size: 1.05rem; }
+    .cta__actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+    @media (max-width: 480px) { .cta__actions, .cta__actions .btn { width: 100%; } }
   `],
 })
 export class CtaSectionComponent {
-  @Input() heading = 'Ready to Build Something Amazing?';
-  @Input() sub = 'Let\'s turn your vision into a world-class digital product.';
-  @Input() primaryLabel = 'Get In Touch';
+  @Input() heading = 'Have a project in mind?';
+  @Input() sub = 'Tell us what you\'re building and we\'ll help you determine the right technical approach.';
+  @Input() primaryLabel = 'Start Your Project';
   @Input() primaryLink = '/contact';
-  @Input() secondaryLabel = 'View Our Work';
-  @Input() secondaryLink = '/projects';
+  @Input() secondaryLabel = 'Contact Us';
+  @Input() secondaryLink = '/contact';
+
+  isExternal(url: string): boolean { return /^https?:\/\//i.test(url ?? ''); }
+  path(url: string): string { return (url || '/').split(/[?#]/)[0] || '/'; }
+  query(url: string): Record<string, string> {
+    const q = (url ?? '').split('#')[0].split('?')[1];
+    const out: Record<string, string> = {};
+    if (q) new URLSearchParams(q).forEach((v, k) => { out[k] = v; });
+    return out;
+  }
 }

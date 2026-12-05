@@ -4,6 +4,7 @@ import { DatePipe } from '@angular/common';
 import { CouponService } from '../../../core/services/coupon.service';
 import { ResourceService } from '../../../core/services/resource.service';
 import { Coupon, Resource } from '../../../core/models';
+import { AuthService } from '../../../core/services/auth.service';
 
 type FormMode = 'create' | 'edit' | null;
 
@@ -20,6 +21,10 @@ type FormMode = 'create' | 'edit' | null;
         </div>
         <button class="btn btn-primary btn-sm" (click)="openCreate()">+ New Coupon</button>
       </div>
+
+      @if (pageError()) {
+        <div class="alert-error" role="alert">{{ pageError() }} <button type="button" class="retry-link" (click)="load()">Retry</button></div>
+      }
 
       <!-- Form panel -->
       @if (formMode()) {
@@ -50,7 +55,7 @@ type FormMode = 'create' | 'edit' | null;
             <div class="form-group">
               <label>Scope</label>
               <select class="form-control" [(ngModel)]="f.scope">
-                <option value="global">Global (all resources)</option>
+                <option value="global">{{ isPublisher() ? 'All my resources' : 'Global (all resources)' }}</option>
                 <option value="course">Specific resources</option>
               </select>
             </div>
@@ -147,7 +152,7 @@ type FormMode = 'create' | 'edit' | null;
       @if (loading()) {
         <div class="loading-row">Loading coupons...</div>
       } @else if (coupons().length === 0) {
-        <div class="empty-state">No coupons yet. Create one to offer discounts.</div>
+        @if (!pageError()) { <div class="empty-state">No coupons yet. Create one to offer discounts.</div> }
       } @else {
         <div class="table-wrap">
           <table class="data-table">
@@ -175,7 +180,7 @@ type FormMode = 'create' | 'edit' | null;
                       <span class="badge badge-fixed">{{ '$' + c.discountValue }} off</span>
                     }
                   </td>
-                  <td class="td-muted td-cap">{{ c.scope }}</td>
+                  <td class="td-muted">{{ scopeLabel(c) }}</td>
                   <td class="td-muted">
                     @if (c.scope === 'course' && c.courseIds?.length) {
                       <span class="res-count">{{ c.courseIds!.length }} resource(s)</span>
@@ -209,56 +214,57 @@ type FormMode = 'create' | 'edit' | null;
   styles: [`
     .admin-page { max-width:1100px; }
     .page-header { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap; }
-    h1 { font-size:1.5rem; font-weight:700; color:var(--clr-dark); margin:0 0 .2rem; }
-    .page-sub { font-size:.875rem; color:var(--clr-text-muted); margin:0; }
+    h1 { font-size:var(--fs-2xl); font-weight:700; color:var(--clr-dark); margin:0 0 .2rem; }
+    .page-sub { font-size:var(--fs-md); color:var(--clr-text-muted); margin:0; }
     .form-panel { background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:1.5rem; margin-bottom:1.5rem; box-shadow:0 1px 3px rgba(0,0,0,.05); }
-    .form-title { font-size:1.05rem; font-weight:700; margin:0 0 1.25rem; color:var(--clr-dark); }
+    .form-title { font-size:var(--fs-base); font-weight:700; margin:0 0 1.25rem; color:var(--clr-dark); }
     .row-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; }
     @media(max-width:700px) { .row-3 { grid-template-columns:1fr; } }
     .form-group { display:flex; flex-direction:column; gap:.35rem; margin-bottom:1rem; }
-    label { font-size:.85rem; font-weight:600; color:var(--clr-dark); }
-    .hint { font-size:.75rem; font-weight:400; color:var(--clr-text-muted); }
-    .selected-count { font-size:.75rem; font-weight:600; color:var(--clr-primary); background:#eff6ff; padding:.1rem .5rem; border-radius:999px; margin-left:.5rem; }
+    label { font-size:var(--fs-sm); font-weight:600; color:var(--clr-dark); }
+    .hint { font-size:var(--fs-xs); font-weight:400; color:var(--clr-text-muted); }
+    .selected-count { font-size:var(--fs-xs); font-weight:600; color:var(--clr-primary); background:#eff6ff; padding:.1rem .5rem; border-radius:999px; margin-left:.5rem; }
     .selected-tags { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:.5rem; }
-    .tag { display:inline-flex; align-items:center; gap:.3rem; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:6px; padding:.2rem .55rem; font-size:.78rem; font-weight:600; }
-    .tag-remove { background:none; border:none; cursor:pointer; color:#93c5fd; font-size:.9rem; line-height:1; padding:0; display:flex; }
-    .tag-remove:hover { color:#1d4ed8; }
+    .tag { display:inline-flex; align-items:center; gap:.3rem; background:#eff6ff; color:#154ab5; border:1px solid #bfdbfe; border-radius:6px; padding:.2rem .55rem; font-size:var(--fs-sm); font-weight:600; }
+    .tag-remove { background:none; border:none; cursor:pointer; color:#93c5fd; font-size:var(--fs-md); line-height:1; padding:0; display:flex; }
+    .tag-remove:hover { color:#154ab5; }
     .resource-list { border:1.5px solid #e5e7eb; border-radius:8px; max-height:220px; overflow-y:auto; margin-top:.25rem; }
-    .res-list-empty { padding:1rem; color:var(--clr-text-muted); font-size:.85rem; text-align:center; }
+    .res-list-empty { padding:1rem; color:var(--clr-text-muted); font-size:var(--fs-sm); text-align:center; }
     .res-item { display:flex; align-items:center; gap:.65rem; padding:.6rem .85rem; cursor:pointer; border-bottom:1px solid #f3f4f6; transition:background .1s; }
     .res-item:last-child { border-bottom:none; }
     .res-item:hover { background:#f9fafb; }
     .res-item--selected { background:#eff6ff; }
     .res-item input[type=checkbox] { width:15px; height:15px; cursor:pointer; accent-color:var(--clr-primary); flex-shrink:0; }
-    .res-item__title { flex:1; font-size:.85rem; font-weight:500; color:var(--clr-dark); }
-    .res-item__type { font-size:.72rem; font-weight:600; color:var(--clr-text-muted); background:#f3f4f6; padding:.15rem .45rem; border-radius:4px; }
-    .res-item__price { font-size:.78rem; font-weight:700; color:#16a34a; }
-    .res-item__free  { font-size:.72rem; color:var(--clr-text-muted); }
+    .res-item__title { flex:1; font-size:var(--fs-sm); font-weight:500; color:var(--clr-dark); }
+    .res-item__type { font-size:var(--fs-xs); font-weight:600; color:var(--clr-text-muted); background:#f3f4f6; padding:.15rem .45rem; border-radius:4px; }
+    .res-item__price { font-size:var(--fs-sm); font-weight:700; color:#16a34a; }
+    .res-item__free  { font-size:var(--fs-xs); color:var(--clr-text-muted); }
     .check-group { justify-content:flex-end; padding-bottom:.2rem; }
-    .check-label { display:flex; align-items:center; gap:.5rem; font-size:.875rem; font-weight:600; color:var(--clr-dark); cursor:pointer; }
+    .check-label { display:flex; align-items:center; gap:.5rem; font-size:var(--fs-md); font-weight:600; color:var(--clr-dark); cursor:pointer; }
     .check-label input { width:16px; height:16px; cursor:pointer; accent-color:var(--clr-primary); }
     .form-actions { display:flex; gap:.75rem; margin-top:.5rem; }
-    .alert-error { background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:.65rem 1rem; border-radius:8px; font-size:.85rem; margin-bottom:.75rem; }
+    .alert-error { background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:.65rem 1rem; border-radius:8px; font-size:var(--fs-sm); margin-bottom:.75rem; }
+    .retry-link { background:none; border:none; color:#dc2626; font-weight:700; cursor:pointer; text-decoration:underline; padding:0; margin-left:.5rem; }
     .table-wrap { background:#fff; border:1px solid #e5e7eb; border-radius:12px; overflow:auto; }
-    .data-table { width:100%; border-collapse:collapse; font-size:.875rem; }
+    .data-table { width:100%; border-collapse:collapse; font-size:var(--fs-md); }
     .data-table thead tr { background:#f9fafb; border-bottom:1px solid #e5e7eb; }
-    .data-table th { padding:.75rem 1rem; text-align:left; font-size:.75rem; font-weight:700; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; }
+    .data-table th { padding:.75rem 1rem; text-align:left; font-size:var(--fs-xs); font-weight:700; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; }
     .data-table td { padding:.85rem 1rem; border-bottom:1px solid #f3f4f6; vertical-align:middle; }
     .data-table tr:last-child td { border-bottom:none; }
     .row-inactive td { opacity:.5; }
-    .td-code { font-family:monospace; font-weight:700; font-size:.9rem; color:var(--clr-dark); letter-spacing:.04em; }
-    .td-muted { color:var(--clr-text-muted); font-size:.82rem; }
+    .td-code { font-family:monospace; font-weight:700; font-size:var(--fs-md); color:var(--clr-dark); letter-spacing:.04em; }
+    .td-muted { color:var(--clr-text-muted); font-size:var(--fs-sm); }
     .td-cap { text-transform:capitalize; }
     .td-actions { display:flex; gap:.5rem; }
     .res-count { color:var(--clr-primary); font-weight:600; }
-    .badge { display:inline-block; padding:.2rem .6rem; border-radius:6px; font-size:.75rem; font-weight:700; }
+    .badge { display:inline-block; padding:.2rem .6rem; border-radius:6px; font-size:var(--fs-xs); font-weight:700; }
     .badge-pct   { background:#ede9fe; color:#6d28d9; }
     .badge-fixed { background:#dcfce7; color:#15803d; }
-    .status-badge { display:inline-block; padding:.2rem .65rem; border-radius:999px; font-size:.72rem; font-weight:700; }
+    .status-badge { display:inline-block; padding:.2rem .65rem; border-radius:999px; font-size:var(--fs-xs); font-weight:700; }
     .status-active   { background:#dcfce7; color:#16a34a; }
     .status-inactive { background:#f3f4f6; color:#9ca3af; }
     .status-expired  { background:#fef3c7; color:#b45309; }
-    .action-btn { background:none; border:1px solid #e5e7eb; border-radius:6px; padding:.3rem .7rem; font-size:.78rem; font-weight:600; cursor:pointer; color:var(--clr-dark); transition:all .15s; }
+    .action-btn { background:none; border:1px solid #e5e7eb; border-radius:6px; padding:.3rem .7rem; font-size:var(--fs-sm); font-weight:600; cursor:pointer; color:var(--clr-dark); transition:all .15s; }
     .action-btn:hover { background:#f3f4f6; }
     .action-btn--danger { color:#dc2626; border-color:#fca5a5; }
     .action-btn--danger:hover { background:#fef2f2; }
@@ -269,9 +275,9 @@ type FormMode = 'create' | 'edit' | null;
     .btn-primary:hover:not(:disabled) { background:var(--clr-primary-hover); }
     .btn-ghost { background:none; color:var(--clr-text-muted); border:1px solid #e5e7eb; }
     .btn-ghost:hover { background:#f3f4f6; color:var(--clr-dark); }
-    .btn-sm { padding:.45rem 1rem; font-size:.85rem; }
+    .btn-sm { padding:.45rem 1rem; font-size:var(--fs-sm); }
     .btn:disabled { opacity:.5; cursor:not-allowed; }
-    .form-control { padding:.55rem .85rem; border:1.5px solid #e5e7eb; border-radius:8px; font-size:.875rem; font-family:inherit; outline:none; width:100%; box-sizing:border-box; }
+    .form-control { padding:.55rem .85rem; border:1.5px solid #e5e7eb; border-radius:8px; font-size:var(--fs-md); font-family:inherit; outline:none; width:100%; box-sizing:border-box; }
     .form-control:focus { border-color:var(--clr-primary); }
     select.form-control { background:#fff; }
   `],
@@ -280,6 +286,8 @@ export class AdminCouponsComponent implements OnInit {
   coupons         = signal<Coupon[]>([]);
   allResources    = signal<Resource[]>([]);
   loading         = signal(true);
+  pageError       = signal('');
+  isPublisher     = computed(() => this.auth.currentAdmin()?.role === 'publisher');
   resourcesLoading = signal(false);
   formMode        = signal<FormMode>(null);
   formSaving      = signal(false);
@@ -302,18 +310,19 @@ export class AdminCouponsComponent implements OnInit {
 
   private editId: string | null = null;
 
-  constructor(private svc: CouponService, private resourceSvc: ResourceService) {}
+  constructor(private svc: CouponService, private resourceSvc: ResourceService, private auth: AuthService) {}
 
   ngOnInit(): void {
     this.load();
     this.loadResources();
   }
 
-  private load(): void {
+  load(): void {
     this.loading.set(true);
+    this.pageError.set('');
     this.svc.getAll().subscribe({
       next: (r) => { this.coupons.set(r.data ?? []); this.loading.set(false); },
-      error: () => this.loading.set(false),
+      error: () => { this.pageError.set('Could not load coupons.'); this.loading.set(false); },
     });
   }
 
@@ -392,9 +401,10 @@ export class AdminCouponsComponent implements OnInit {
       discountValue:     +this.f.discountValue,
       scope:             this.f.scope,
       courseIds:         this.f.scope === 'course' ? this.f.selectedCourseIds : [],
-      maxRedemptions:    this.f.maxRedemptions ? +this.f.maxRedemptions : undefined,
+      // null (not undefined) so clearing a field on edit removes the limit instead of keeping the old one.
+      maxRedemptions:    this.f.maxRedemptions ? +this.f.maxRedemptions : null,
       minimumCartAmount: this.f.minimumCartAmount ? +this.f.minimumCartAmount : 0,
-      expiresAt:         this.f.expiresAt || undefined,
+      expiresAt:         this.f.expiresAt || null,
       oneTimePerUser:    this.f.oneTimePerUser,
       active:            this.f.active,
     };
@@ -435,9 +445,16 @@ export class AdminCouponsComponent implements OnInit {
 
   deleteCoupon(c: Coupon): void {
     if (!confirm(`Delete coupon "${c.code}"? This cannot be undone.`)) return;
+    this.pageError.set('');
     this.svc.delete(c._id!).subscribe({
       next: () => this.coupons.update(list => list.filter(x => x._id !== c._id)),
-      error: () => {},
+      error: (e: { error?: { message?: string } }) => this.pageError.set(e?.error?.message || `Could not delete coupon "${c.code}".`),
     });
+  }
+
+  scopeLabel(c: Coupon): string {
+    if (c.scope === 'course') return 'Specific resources';
+    if (c.scope === 'publisher') return 'All publisher resources';
+    return 'Global';
   }
 }

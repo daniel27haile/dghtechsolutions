@@ -1,0 +1,159 @@
+<header class="ho-head">
+  <div class="container">
+    <nav class="crumbs" aria-label="Breadcrumb"><a routerLink="/">Home</a><span aria-hidden="true">/</span><span>Hands-on</span></nav>
+    <h1>Hands-on coding</h1>
+    <p class="lead">Write real code in your browser and check it instantly. JavaScript, TypeScript, Python, HTML &amp; CSS, React and PostgreSQL, with nothing to install.</p>
+    <div class="ho-actions">
+      <a routerLink="/hands-on/playground" class="btn btn--secondary">Open the playground</a>
+      <span>Practise your own questions with no checks.</span>
+    </div>
+    @if (userAuth.isLoggedIn() && passed() > 0) {
+      <p class="ho-progress">You've passed {{ passed() }} of {{ all().length }} exercises.</p>
+    }
+  </div>
+</header>
+
+<section class="ho-body">
+  <div class="container">
+    @if (loading()) {
+      <div class="ho-tracks" aria-hidden="true">
+        @for (i of [1, 2, 3]; track i) { <div class="ho-track ho-track--skeleton"></div> }
+      </div>
+      <span class="sr-only" role="status">Loading exercises…</span>
+    } @else if (error()) {
+      <div class="ho-empty" role="alert">
+        <p>Exercises could not be loaded.</p>
+        <button type="button" class="btn btn--secondary" (click)="load()">Try again</button>
+      </div>
+    } @else if (track()) {
+      @let t = track()!;
+      <!-- ── One language track ─────────────────────────────────────────── -->
+      <a routerLink="/hands-on" class="ho-back">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+        All languages
+      </a>
+
+      <div class="ho-th">
+        <app-lang-icon [runtime]="t.runtime" size="xl" />
+        <div class="ho-th__text">
+          <h2>{{ labels[t.runtime] }}</h2>
+          <p>{{ t.total }} {{ t.total === 1 ? 'exercise' : 'exercises' }} · {{ minutes(t.minutes) }}@if (t.levels) { · {{ t.levels }}}</p>
+        </div>
+        <div class="ho-th__cta">
+          <a [routerLink]="['/hands-on', t.next.slug]" class="btn btn--primary">
+            {{ ctaLabel(t) }}@if (t.state === 'started') {: {{ t.next.title }}}
+          </a>
+        </div>
+      </div>
+      @if (userAuth.isLoggedIn()) {
+        <div class="ho-th__progress">
+          <span class="ho-bar" role="progressbar" [attr.aria-label]="labels[t.runtime] + ' track progress'" aria-valuemin="0" [attr.aria-valuemax]="t.total" [attr.aria-valuenow]="t.passed">
+            <span [style.width.%]="percent(t)" [class.is-full]="t.state === 'done'"></span>
+          </span>
+          <span>@if (t.state === 'done') { Track complete · } {{ t.passed }} of {{ t.total }} passed</span>
+        </div>
+      }
+
+      <ol class="ho-steps">
+        @for (e of t.items; track e._id; let i = $index) {
+          <li>
+            <a class="ho-step" [routerLink]="['/hands-on', e.slug]" [class.is-next]="e.slug === t.next.slug && t.state !== 'done'">
+              <span class="ho-step__num" [class.is-done]="e.status === 'PASSED'" [class.is-wip]="e.status === 'IN_PROGRESS'" aria-hidden="true">
+                @if (e.status === 'PASSED') {
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                } @else { {{ i + 1 }} }
+              </span>
+              <span class="ho-step__main">
+                <strong>{{ e.title }}</strong>
+                @if (e.summary) { <span class="ho-step__sum">{{ e.summary }}</span> }
+                <span class="ho-step__meta">{{ e.level }} · About {{ e.estimatedMinutes }} min@if (e.course) { · {{ e.course.title }}}</span>
+              </span>
+              <span class="ho-step__end">
+                @if (e.status === 'PASSED') { <span class="badge badge--success">Passed</span> }
+                @else if (e.status === 'IN_PROGRESS') { <span class="badge badge--primary">In progress</span> }
+                @else if (e.access === 'enrolled') {
+                  <span class="ho-step__lock" title="Included with a course">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                    Course
+                  </span>
+                }
+                <svg class="ho-step__go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              </span>
+            </a>
+          </li>
+        }
+      </ol>
+
+      @if (tracks().length > 1) {
+        <nav class="ho-other" aria-label="Other languages">
+          <p>Other languages</p>
+          <div>
+            @for (o of tracks(); track o.runtime) {
+              @if (o.runtime !== t.runtime) {
+                <a [routerLink]="['/hands-on']" [queryParams]="{ runtime: o.runtime }" class="ho-chip">
+                  <app-lang-icon [runtime]="o.runtime" size="sm" />{{ labels[o.runtime] }}<span>{{ o.total }}</span>
+                </a>
+              }
+            }
+          </div>
+        </nav>
+      }
+    } @else {
+      <!-- ── Overview: one card per language ─────────────────────────────── -->
+      @if (playgrounds().length) {
+        <section class="ho-mine" aria-labelledby="ho-mine-title">
+          <div class="ho-mine__head">
+            <h2 id="ho-mine-title">Your playgrounds</h2>
+            <a routerLink="/hands-on/playground" class="ho-mine__new">New playground</a>
+          </div>
+          <ul class="ho-mine__list">
+            @for (p of playgrounds().slice(0, 6); track p._id) {
+              <li>
+                <a [routerLink]="['/hands-on/playground', p._id]">
+                  <span class="ho-mine__title">{{ p.title }}</span>
+                  <span class="ho-mine__meta"><app-lang-icon [runtime]="p.runtime" size="sm" />{{ labels[p.runtime] }} · Edited {{ p.updatedAt | date: 'MMM d' }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <div class="ho-intro">
+        <h2 class="ho-section-title">Choose a language</h2>
+        <p>Each language is a short track. Work through it in order, or jump to any exercise.</p>
+      </div>
+
+      @if (!tracks().length) {
+        <div class="ho-empty"><p>No exercises yet. New ones are added regularly.</p></div>
+      } @else {
+        <ul class="ho-tracks">
+          @for (t of tracks(); track t.runtime) {
+            <li>
+              <a class="ho-track" [routerLink]="['/hands-on']" [queryParams]="{ runtime: t.runtime }">
+                <span class="ho-track__top">
+                  <app-lang-icon [runtime]="t.runtime" size="xl" />
+                  @if (t.state === 'done') { <span class="badge badge--success">Complete</span> }
+                  @else if (t.state === 'started') { <span class="badge badge--primary">In progress</span> }
+                </span>
+                <strong class="ho-track__name">{{ labels[t.runtime] }}</strong>
+                <span class="ho-track__meta">{{ t.total }} {{ t.total === 1 ? 'exercise' : 'exercises' }} · {{ minutes(t.minutes) }}</span>
+                @if (t.levels) { <span class="ho-track__levels">{{ t.levels }}</span> }
+                @if (userAuth.isLoggedIn()) {
+                  <span class="ho-track__progress">
+                    <span class="ho-bar" aria-hidden="true"><span [style.width.%]="percent(t)" [class.is-full]="t.state === 'done'"></span></span>
+                    <span>{{ t.passed }}/{{ t.total }}</span>
+                  </span>
+                }
+                <span class="ho-track__cta">
+                  {{ ctaLabel(t) }}
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </div>
+</section>

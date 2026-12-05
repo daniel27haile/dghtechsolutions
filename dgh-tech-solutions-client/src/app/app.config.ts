@@ -1,15 +1,15 @@
 import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import {
-  PreloadAllModules,
   provideRouter,
   withInMemoryScrolling,
   withPreloading,
   withViewTransitions,
 } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideAnimations } from '@angular/platform-browser/animations';
 import { routes } from './app.routes';
 import { jwtInterceptor } from './core/interceptors/jwt.interceptor';
+import { dueAlertsInterceptor } from './core/interceptors/due-alerts.interceptor';
+import { SelectivePreloadingStrategy } from './core/routing/selective-preloading.strategy';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -17,10 +17,9 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withViewTransitions(),
-      withPreloading(PreloadAllModules),
+      withPreloading(SelectivePreloadingStrategy),
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' })
     ),
-    provideHttpClient(withInterceptors([jwtInterceptor])),
-    provideAnimations(),
+    provideHttpClient(withInterceptors([jwtInterceptor, dueAlertsInterceptor])),
   ],
 };

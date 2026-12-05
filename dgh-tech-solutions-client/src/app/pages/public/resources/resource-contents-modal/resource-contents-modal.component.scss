@@ -67,7 +67,7 @@
   font-size: .75rem;
   font-weight: 700;
   background: rgba(37,99,235,.1);
-  color: #2563eb;
+  color: #1b5bd9;
   padding: .15rem .5rem;
   border-radius: 999px;
 }
@@ -88,7 +88,7 @@
   transition: background .15s, color .15s;
 
   &:hover { background: var(--clr-gray-200, #e5e7eb); color: var(--clr-dark, #111827); }
-  &:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  &:focus-visible { outline: 2px solid #1b5bd9; outline-offset: 2px; }
 }
 
 // ─── Search ───────────────────────────────────────────────────────────────────
@@ -121,7 +121,7 @@
     transition: border-color .15s, box-shadow .15s;
 
     &::placeholder { color: var(--clr-gray-400, #9ca3af); }
-    &:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+    &:focus { border-color: #1b5bd9; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
   }
 
   &__clear {
@@ -171,10 +171,10 @@
   cursor: pointer;
   transition: all .15s;
 
-  &:hover  { border-color: #2563eb; color: #2563eb; }
-  &.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+  &:hover  { border-color: #1b5bd9; color: #1b5bd9; }
+  &.active { background: #1b5bd9; border-color: #1b5bd9; color: #fff; }
 
-  &:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  &:focus-visible { outline: 2px solid #1b5bd9; outline-offset: 2px; }
 }
 
 // ─── Body (scrollable list) ───────────────────────────────────────────────────
@@ -210,12 +210,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.3rem;
-
-    &[data-type="PDF"]             { background: linear-gradient(135deg, #1e40af, #3b82f6); }
-    &[data-type="MULTIPLE_CHOICE"] { background: linear-gradient(135deg, #065f46, #10b981); }
-    &[data-type="SHORT_ANSWER"]    { background: linear-gradient(135deg, #7c3aed, #a78bfa); }
-    &[data-type="BUNDLE"]          { background: linear-gradient(135deg, #92400e, #f59e0b); }
+    // Same tints as the listing cards and library.
+    &[data-type="PDF"]             { background: var(--surface-2); color: var(--ink-2); }
+    &[data-type="MULTIPLE_CHOICE"] { background: var(--brand-50);  color: var(--brand); }
+    &[data-type="SHORT_ANSWER"]    { background: var(--self-bg);   color: var(--self); }
+    &[data-type="BUNDLE"]          { background: #fdf3e2;          color: var(--warning); }
   }
 
   &__info {
@@ -256,7 +255,7 @@
     white-space: nowrap;
 
     &--muted {
-      color: #9ca3af;
+      color: var(--muted);
       font-weight: 400;
     }
   }
@@ -278,24 +277,17 @@
   }
 }
 
-// ─── Badges ───────────────────────────────────────────────────────────────────
-.modal-badge {
-  font-size: .6rem;
-  font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  padding: .15rem .45rem;
-  border-radius: 5px;
-
-  &--cat  { background: rgba(37,99,235,.1); color: #2563eb; }
-  &--paid { background: rgba(245,158,11,.12); color: #92400e; }
-  &--free { background: rgba(16,185,129,.12); color: #065f46; }
+// ─── Meta line (same quiet style as the listing cards) ────────────────────────
+.modal-item__meta {
+  display: flex; flex-wrap: wrap; gap: .2rem .9rem; margin: 0 0 .15rem;
+  font-size: var(--fs-xs); color: var(--muted);
 }
-
-.type--pdf    { background: rgba(30,64,175,.1);  color: #1e40af; }
-.type--mcq    { background: rgba(6,95,70,.1);    color: #065f46; }
-.type--sa     { background: rgba(124,58,237,.1); color: #7c3aed; }
-.type--bundle { background: rgba(146,64,14,.1);  color: #92400e; }
+.modal-item__price { color: var(--ink); font-weight: var(--fw-semibold); }
+.modal-item__free  { color: var(--success); font-weight: var(--fw-semibold); }
+.modal-item__rating {
+  display: flex; align-items: center; gap: .3rem; margin: .1rem 0 0; font-size: var(--fs-sm); color: var(--muted);
+  svg { color: var(--star); } strong { color: var(--ink); }
+}
 
 // ─── See More ─────────────────────────────────────────────────────────────────
 .modal-load-more {

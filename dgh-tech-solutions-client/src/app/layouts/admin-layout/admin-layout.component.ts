@@ -6,12 +6,16 @@ const ADMIN_NAV = [
   { path: '/admin/dashboard',    label: 'Dashboard',    icon: '⊞' },
   { path: '/admin/projects',     label: 'Projects',     icon: '◧' },
   { path: '/admin/services',     label: 'Services',     icon: '◉' },
+  { path: '/admin/courses',      label: 'Courses',      icon: '▤' },
+  { path: '/admin/enrollments',  label: 'Enrollments',  icon: '◩' },
+  { path: '/admin/exercises',    label: 'Exercises',    icon: '▣' },
   { path: '/admin/resources',    label: 'Resources',    icon: '◈' },
   { path: '/admin/progress',     label: 'Progress',     icon: '⊙' },
   { path: '/admin/coupons',      label: 'Coupons',      icon: '◇' },
   { path: '/admin/publishers',   label: 'Publishers',   icon: '◐' },
   { path: '/admin/payouts',      label: 'Payouts',      icon: '◒' },
   { path: '/admin/messages',     label: 'Messages',     icon: '◎' },
+  { path: '/admin/qr-codes',     label: 'QR Codes',     icon: '▦' },
   { path: '/admin/site-content', label: 'Site Content', icon: '◫' },
   { path: '/admin/settings',     label: 'Settings',     icon: '◌' },
 ];
@@ -114,9 +118,10 @@ export class AdminLayoutComponent {
 
   savePw(): void {
     this.pwError.set('');
-    const current = this.pwCurrent().trim();
-    const next    = this.pwNew().trim();
-    const confirm = this.pwConfirm().trim();
+    // Passwords are used exactly as typed — trimming would change them.
+    const current = this.pwCurrent();
+    const next    = this.pwNew();
+    const confirm = this.pwConfirm();
 
     if (!current)         { this.pwError.set('Current password is required.'); return; }
     if (next.length < 8)  { this.pwError.set('New password must be at least 8 characters.'); return; }

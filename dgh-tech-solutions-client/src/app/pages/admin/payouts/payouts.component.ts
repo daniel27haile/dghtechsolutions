@@ -2,7 +2,8 @@ import { Component, OnInit, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe, CurrencyPipe } from '@angular/common';
 import { PayoutService } from '../../../core/services/payout.service';
-import { PayoutRequest, PayoutStatus } from '../../../core/models';
+import { Observable } from 'rxjs';
+import { ApiResponse, PayoutRequest, PayoutStatus } from '../../../core/models';
 
 @Component({
   selector: 'app-admin-payouts',
@@ -17,13 +18,16 @@ import { PayoutRequest, PayoutStatus } from '../../../core/models';
         </div>
       </div>
 
+      @if (pageError()) { <div class="alert-error" role="alert">{{ pageError() }}</div> }
+
       <!-- Summary chips -->
       <div class="summary-row">
         @for (s of summaryCards(); track s.label) {
-          <div class="summary-card" [class.summary-card--active]="statusFilter() === s.filter" (click)="statusFilter.set(s.filter)">
+          <button type="button" class="summary-card" [class.summary-card--active]="statusFilter() === s.filter"
+                  [attr.aria-pressed]="statusFilter() === s.filter" (click)="statusFilter.set(s.filter)">
             <span class="summary-card__count">{{ s.count }}</span>
             <span class="summary-card__label">{{ s.label }}</span>
-          </div>
+          </button>
         }
       </div>
 
@@ -82,15 +86,15 @@ import { PayoutRequest, PayoutStatus } from '../../../core/models';
                   </td>
                   <td class="td-actions">
                     @if (p.status === 'pending') {
-                      <button class="action-btn action-btn--success" [disabled]="actionSaving()" (click)="approve(p._id!)">Approve</button>
+                      <button class="action-btn action-btn--success" [disabled]="actionSaving()" (click)="approve(p)">Approve</button>
                       <button class="action-btn action-btn--danger" [disabled]="actionSaving()" (click)="startReject(p._id!)">Reject</button>
                     }
                     @if (p.status === 'approved') {
-                      <button class="action-btn action-btn--primary" [disabled]="actionSaving()" (click)="markPaid(p._id!)">Mark Paid</button>
+                      <button class="action-btn action-btn--primary" [disabled]="actionSaving()" (click)="markPaid(p)">Mark Paid</button>
                       <button class="action-btn action-btn--danger" [disabled]="actionSaving()" (click)="startReject(p._id!)">Reject</button>
                     }
                     @if (p.status === 'paid' || p.status === 'rejected') {
-                      <span class="td-muted" style="font-size:.78rem">—</span>
+                      <span class="td-muted" style="font-size:var(--fs-sm)">—</span>
                     }
                   </td>
                 </tr>
@@ -104,56 +108,57 @@ import { PayoutRequest, PayoutStatus } from '../../../core/models';
   styles: [`
     .admin-page { max-width:1200px; }
     .page-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:1.25rem; }
-    h1 { font-size:1.5rem; font-weight:700; color:var(--clr-dark); margin:0 0 .2rem; }
-    .page-sub { font-size:.875rem; color:var(--clr-text-muted); margin:0; }
+    h1 { font-size:var(--fs-2xl); font-weight:700; color:var(--clr-dark); margin:0 0 .2rem; }
+    .page-sub { font-size:var(--fs-md); color:var(--clr-text-muted); margin:0; }
     .summary-row { display:flex; gap:.75rem; flex-wrap:wrap; margin-bottom:1.5rem; }
     .summary-card { display:flex; flex-direction:column; align-items:center; background:#fff; border:1.5px solid #e5e7eb; border-radius:10px; padding:.85rem 1.25rem; cursor:pointer; min-width:90px; transition:all .15s; }
     .summary-card:hover { border-color:#93c5fd; }
-    .summary-card--active { border-color:#2563eb; background:#eff6ff; }
-    .summary-card__count { font-size:1.5rem; font-weight:800; color:var(--clr-dark); }
-    .summary-card__label { font-size:.72rem; font-weight:600; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; }
+    .summary-card--active { border-color:#1b5bd9; background:#eff6ff; }
+    .alert-error { background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:.65rem 1rem; border-radius:8px; font-size:var(--fs-sm); margin-bottom:1rem; }
+    .summary-card__count { font-size:var(--fs-2xl); font-weight:700; color:var(--clr-dark); }
+    .summary-card__label { font-size:var(--fs-xs); font-weight:600; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; }
     .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1000; display:flex; align-items:center; justify-content:center; }
     .modal-box { background:#fff; border-radius:14px; padding:1.5rem; width:min(420px,90vw); }
-    .modal-box h3 { margin:0 0 .5rem; font-size:1.05rem; }
-    .modal-box p { margin:0 0 .75rem; font-size:.875rem; color:var(--clr-text-muted); }
+    .modal-box h3 { margin:0 0 .5rem; font-size:var(--fs-base); }
+    .modal-box p { margin:0 0 .75rem; font-size:var(--fs-md); color:var(--clr-text-muted); }
     .modal-actions { display:flex; gap:.75rem; margin-top:1rem; }
     .table-wrap { background:#fff; border:1px solid #e5e7eb; border-radius:12px; overflow:auto; }
-    .data-table { width:100%; border-collapse:collapse; font-size:.875rem; }
+    .data-table { width:100%; border-collapse:collapse; font-size:var(--fs-md); }
     .data-table thead tr { background:#f9fafb; border-bottom:1px solid #e5e7eb; }
-    .data-table th { padding:.75rem 1rem; text-align:left; font-size:.75rem; font-weight:700; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; }
+    .data-table th { padding:.75rem 1rem; text-align:left; font-size:var(--fs-xs); font-weight:700; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; }
     .data-table td { padding:.85rem 1rem; border-bottom:1px solid #f3f4f6; vertical-align:middle; }
     .data-table tr:last-child td { border-bottom:none; }
     .td-publisher { display:flex; flex-direction:column; }
     .pub-name { font-weight:600; color:var(--clr-dark); }
-    .pub-email { font-size:.78rem; color:var(--clr-text-muted); }
-    .td-muted { color:var(--clr-text-muted); font-size:.8rem; }
+    .pub-email { font-size:var(--fs-sm); color:var(--clr-text-muted); }
+    .td-muted { color:var(--clr-text-muted); font-size:var(--fs-sm); }
     .td-fee { color:#dc2626; }
     .td-net { font-weight:700; color:#16a34a; }
-    .td-dates { font-size:.78rem; line-height:1.6; }
+    .td-dates { font-size:var(--fs-sm); line-height:1.6; }
     .td-actions { display:flex; gap:.4rem; flex-wrap:wrap; }
-    .status-badge { display:inline-block; padding:.2rem .65rem; border-radius:999px; font-size:.72rem; font-weight:700; text-transform:capitalize; }
+    .status-badge { display:inline-block; padding:.2rem .65rem; border-radius:999px; font-size:var(--fs-xs); font-weight:700; text-transform:capitalize; }
     .status-pending  { background:#fef3c7; color:#92400e; }
     .status-approved { background:#dbeafe; color:#1e40af; }
     .status-paid     { background:#dcfce7; color:#166534; }
     .status-rejected { background:#fee2e2; color:#991b1b; }
-    .action-btn { background:none; border:1px solid #e5e7eb; border-radius:6px; padding:.3rem .65rem; font-size:.78rem; font-weight:600; cursor:pointer; transition:all .15s; }
+    .action-btn { background:none; border:1px solid #e5e7eb; border-radius:6px; padding:.3rem .65rem; font-size:var(--fs-sm); font-weight:600; cursor:pointer; transition:all .15s; }
     .action-btn--success { color:#16a34a; border-color:#86efac; }
     .action-btn--success:hover { background:#dcfce7; }
     .action-btn--danger  { color:#dc2626; border-color:#fca5a5; }
     .action-btn--danger:hover  { background:#fef2f2; }
-    .action-btn--primary { color:#1d4ed8; border-color:#93c5fd; }
+    .action-btn--primary { color:#154ab5; border-color:#93c5fd; }
     .action-btn--primary:hover { background:#eff6ff; }
     .action-btn:disabled { opacity:.4; cursor:not-allowed; }
     .loading-row { padding:2rem; color:var(--clr-text-muted); text-align:center; }
     .empty-state { padding:3rem 2rem; text-align:center; color:var(--clr-text-muted); background:#fff; border:1px solid #e5e7eb; border-radius:12px; }
-    .form-control { width:100%; padding:.55rem .85rem; border:1.5px solid #e5e7eb; border-radius:8px; font-size:.875rem; font-family:inherit; outline:none; box-sizing:border-box; }
-    .form-control:focus { border-color:#2563eb; }
+    .form-control { width:100%; padding:.55rem .85rem; border:1.5px solid #e5e7eb; border-radius:8px; font-size:var(--fs-md); font-family:inherit; outline:none; box-sizing:border-box; }
+    .form-control:focus { border-color:#1b5bd9; }
     .btn { display:inline-flex; align-items:center; gap:.4rem; border:none; border-radius:8px; font-weight:600; cursor:pointer; font-family:inherit; transition:all .2s; }
     .btn-danger { background:#dc2626; color:#fff; }
     .btn-danger:hover:not(:disabled) { background:#b91c1c; }
     .btn-ghost { background:none; color:var(--clr-text-muted); border:1px solid #e5e7eb; }
     .btn-ghost:hover { background:#f3f4f6; }
-    .btn-sm { padding:.45rem 1rem; font-size:.85rem; }
+    .btn-sm { padding:.45rem 1rem; font-size:var(--fs-sm); }
     .btn:disabled { opacity:.5; cursor:not-allowed; }
   `],
 })
@@ -164,6 +169,7 @@ export class AdminPayoutsComponent implements OnInit {
   statusFilter = signal<PayoutStatus | ''>('');
   rejectingId  = signal<string | null>(null);
   rejectReason = '';
+  pageError    = signal('');
 
   filtered = computed(() => {
     const f = this.statusFilter();
@@ -187,7 +193,7 @@ export class AdminPayoutsComponent implements OnInit {
   ngOnInit(): void {
     this.svc.getAll().subscribe({
       next: (r) => { this.payouts.set(r.data ?? []); this.loading.set(false); },
-      error: () => this.loading.set(false),
+      error: () => { this.pageError.set('Could not load payout requests.'); this.loading.set(false); },
     });
   }
 
@@ -203,12 +209,9 @@ export class AdminPayoutsComponent implements OnInit {
     return '';
   }
 
-  approve(id: string): void {
-    this.actionSaving.set(true);
-    this.svc.approve(id).subscribe({
-      next: (r) => { this.updatePayout(r.data!); this.actionSaving.set(false); },
-      error: () => this.actionSaving.set(false),
-    });
+  approve(p: PayoutRequest): void {
+    if (!confirm(`Approve a payout of ${this.usd(p.netAmount)} to ${this.publisherName(p)}?`)) return;
+    this.run(this.svc.approve(p._id!), 'approve this payout');
   }
 
   startReject(id: string): void {
@@ -220,23 +223,29 @@ export class AdminPayoutsComponent implements OnInit {
 
   confirmReject(): void {
     const id = this.rejectingId()!;
+    this.run(this.svc.reject(id, this.rejectReason), 'reject this payout', () => this.rejectingId.set(null));
+  }
+
+  markPaid(p: PayoutRequest): void {
+    if (!confirm(`Confirm that ${this.usd(p.netAmount)} has been sent to ${this.publisherName(p)}? This cannot be undone.`)) return;
+    this.run(this.svc.markPaid(p._id!), 'mark this payout as paid');
+  }
+
+  /** Runs a payout state change; failures are shown instead of silently ignored. */
+  private run(call: Observable<ApiResponse<PayoutRequest>>, what: string, done?: () => void): void {
+    this.pageError.set('');
     this.actionSaving.set(true);
-    this.svc.reject(id, this.rejectReason).subscribe({
-      next: (r) => {
-        this.updatePayout(r.data!);
+    call.subscribe({
+      next: (r) => { this.updatePayout(r.data!); this.actionSaving.set(false); done?.(); },
+      error: (e: { error?: { message?: string } }) => {
+        this.pageError.set(e?.error?.message || `Could not ${what}. Please try again.`);
         this.actionSaving.set(false);
-        this.rejectingId.set(null);
       },
-      error: () => this.actionSaving.set(false),
     });
   }
 
-  markPaid(id: string): void {
-    this.actionSaving.set(true);
-    this.svc.markPaid(id).subscribe({
-      next: (r) => { this.updatePayout(r.data!); this.actionSaving.set(false); },
-      error: () => this.actionSaving.set(false),
-    });
+  private usd(n: number | undefined): string {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n ?? 0);
   }
 
   private updatePayout(updated: PayoutRequest): void {

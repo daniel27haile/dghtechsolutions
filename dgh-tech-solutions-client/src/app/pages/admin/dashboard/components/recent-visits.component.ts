@@ -36,9 +36,9 @@ import { SlicePipe } from '@angular/common';
       display:flex; align-items:center; justify-content:space-between;
       padding:1.1rem 1.5rem; border-bottom:1px solid rgba(0,0,0,.06);
     }
-    .panel-header h3 { font-size:.95rem; font-weight:700; color:var(--clr-dark); margin:0; }
-    .sub { font-size:.78rem; color:var(--clr-text-muted); }
-    .empty { padding:2rem 1.5rem; color:var(--clr-text-muted); font-size:.875rem; }
+    .panel-header h3 { font-size:var(--fs-base); font-weight:700; color:var(--clr-dark); margin:0; }
+    .sub { font-size:var(--fs-sm); color:var(--clr-text-muted); }
+    .empty { padding:2rem 1.5rem; color:var(--clr-text-muted); font-size:var(--fs-md); }
     .chart-area { padding:1.25rem 1.5rem 1rem; }
     .bar-chart {
       display:flex; align-items:flex-end; gap:6px;
@@ -49,7 +49,7 @@ import { SlicePipe } from '@angular/common';
       gap:4px; flex:1; height:100%; justify-content:flex-end;
       cursor:default;
     }
-    .count-label { font-size:.65rem; color:var(--clr-text-muted); min-height:1em; line-height:1; }
+    .count-label { font-size:var(--fs-xs); color:var(--clr-text-muted); min-height:1em; line-height:1; }
     .bar-track { flex:1; width:100%; display:flex; align-items:flex-end; }
     .bar {
       width:100%;
@@ -58,7 +58,7 @@ import { SlicePipe } from '@angular/common';
       min-height:4px;
       transition:height .5s ease;
     }
-    .date-label { font-size:.65rem; color:var(--clr-text-muted); white-space:nowrap; }
+    .date-label { font-size:var(--fs-xs); color:var(--clr-text-muted); white-space:nowrap; }
   `],
 })
 export class RecentVisitsComponent {

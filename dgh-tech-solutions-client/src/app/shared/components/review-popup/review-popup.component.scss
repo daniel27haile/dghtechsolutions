@@ -59,10 +59,9 @@
 }
 
 .rp-header-icon {
-  font-size: 1.8rem;
-  line-height: 1;
-  flex-shrink: 0;
-  margin-top: .1rem;
+  flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  background: #fdf3e2; color: var(--star);
 }
 
 .rp-header-text {
@@ -72,7 +71,7 @@
 
 .rp-title {
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 700;
   color: #111827;
   margin: 0 0 .2rem;
 }
@@ -103,7 +102,7 @@
   margin-top: .1rem;
 
   &:hover { background: #e5e7eb; color: #111827; }
-  &:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  &:focus-visible { outline: 2px solid #1b5bd9; outline-offset: 2px; }
 }
 
 // ─── Body ─────────────────────────────────────────────────────────────────────
@@ -127,7 +126,7 @@
 }
 
 .rp-required { color: #ef4444; margin-left: .15rem; }
-.rp-optional { font-weight: 400; color: #9ca3af; font-size: .8rem; }
+.rp-optional { font-weight: 400; color: var(--muted); font-size: .8rem; }
 
 // ─── Star selector ────────────────────────────────────────────────────────────
 .rp-stars-wrap {
@@ -158,13 +157,13 @@
   transition: border-color .15s, box-shadow .15s;
   box-sizing: border-box;
 
-  &::placeholder { color: #9ca3af; }
-  &:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.1); background: #fff; }
+  &::placeholder { color: var(--muted); }
+  &:focus { border-color: #1b5bd9; box-shadow: 0 0 0 3px rgba(37,99,235,.1); background: #fff; }
 }
 
 .rp-char-count {
   font-size: .72rem;
-  color: #9ca3af;
+  color: var(--muted);
   text-align: right;
 }
 

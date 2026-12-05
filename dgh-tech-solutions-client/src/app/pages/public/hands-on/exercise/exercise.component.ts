@@ -1,0 +1,450 @@
+import {
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, OnDestroy, ViewChild,
+  computed, inject, signal,
+} from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Title } from '@angular/platform-browser';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import type * as MonacoNs from 'monaco-editor';
+import { ExerciseService } from '../../../../core/services/exercise.service';
+import { UserAuthService } from '../../../../core/services/user-auth.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import {
+  ExerciseDetail, ExerciseFile, ExerciseProgress, ExerciseTest, RUNTIME_LABELS,
+} from '../../../../core/models/exercise';
+import { renderInstructions } from '../runtime/instructions';
+import { LogLine, TestResult, mergeFiles } from '../runtime/program';
+import { RunOutcome, SqlOutput } from '../runtime/runners';
+import { trackPosition } from '../runtime/tracks';
+import { ExerciseSummary } from '../../../../core/models/exercise';
+import { SqlResultsComponent } from '../sql-results/sql-results.component';
+import { LangIconComponent } from '../../../../shared/components/lang-icon/lang-icon.component';
+import { CodeRunner, PythonState, isPreviewRuntime } from '../runtime/code-runner';
+import { Monaco, configureLanguages, languageFor, loadMonaco } from '../runtime/monaco';
+
+type OutputTab = 'preview' | 'console' | 'tests';
+type SaveState = 'idle' | 'saving' | 'saved' | 'local' | 'error';
+
+const MAX_LOG_LINES = 1000;
+const draftKey = (slug: string) => `dgh_hands_on_${slug}`;
+
+function readDraft(slug: string): ExerciseFile[] | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(draftKey(slug)) ?? 'null');
+    return Array.isArray(v?.files) ? v.files : null;
+  } catch { return null; }
+}
+function writeDraft(slug: string, files: ExerciseFile[]): boolean {
+  try { localStorage.setItem(draftKey(slug), JSON.stringify({ files, at: Date.now() })); return true; } catch { return false; }
+}
+function clearDraft(slug: string): void {
+  try { localStorage.removeItem(draftKey(slug)); } catch { /* storage unavailable */ }
+}
+
+export { mergeFiles };
+
+@Component({
+  selector: 'app-exercise',
+  standalone: true,
+  imports: [RouterLink, SqlResultsComponent, LangIconComponent],
+  templateUrl: './exercise.component.html',
+  styleUrl: './exercise.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ExerciseComponent implements OnDestroy {
+  private api = inject(ExerciseService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private title = inject(Title);
+  private toast = inject(ToastService);
+  private zone = inject(NgZone);
+  private destroyRef = inject(DestroyRef);
+  readonly userAuth = inject(UserAuthService);
+
+  /** The editor is created as soon as its host element is rendered (once per exercise). */
+  @ViewChild('editorHost') set editorHostRef(ref: ElementRef<HTMLDivElement> | undefined) {
+    this.editorHost = ref;
+    if (ref) queueMicrotask(() => this.initEditor());
+  }
+  private editorHost?: ElementRef<HTMLDivElement>;
+  @ViewChild('previewHost') previewHost?: ElementRef<HTMLDivElement>;
+
+  readonly labels = RUNTIME_LABELS;
+  readonly exercise = signal<ExerciseDetail | null>(null);
+  readonly loading = signal(true);
+  readonly notFound = signal(false);
+  readonly loadError = signal('');
+
+  readonly fileNames = signal<string[]>([]);
+  readonly activeFile = signal('');
+  readonly editorState = signal<'loading' | 'ready' | 'error'>('loading');
+
+  readonly running = signal<'run' | 'check' | null>(null);
+  readonly logs = signal<LogLine[]>([]);
+  readonly logsTruncated = signal(false);
+  readonly results = signal<TestResult[] | null>(null);
+  readonly runError = signal<string | null>(null);
+  readonly lastDuration = signal<number | null>(null);
+  readonly outputTab = signal<OutputTab>('console');
+  /** Python or PostgreSQL engine state (the two languages that load an engine first). */
+  readonly pythonState = signal<PythonState>('idle');
+  readonly sqlOutput = signal<SqlOutput | null>(null);
+
+  readonly leftTab = signal<'instructions' | 'hints'>('instructions');
+  readonly hintsShown = signal(0);
+  readonly progress = signal<ExerciseProgress | null>(null);
+  readonly saveState = signal<SaveState>('idle');
+  readonly viewingSolution = signal(false);
+  readonly solutionLoading = signal(false);
+  /** Where this exercise sits in its language track: "Exercise 2 of 5", previous and next (same language only). */
+  readonly position = signal<{ index: number; total: number; prev: ExerciseSummary | null; next: ExerciseSummary | null } | null>(null);
+
+  readonly instructionsHtml = computed(() => renderInstructions(this.exercise()?.instructions));
+  readonly isPreviewRuntime = computed(() => isPreviewRuntime(this.exercise()?.runtime));
+  readonly passedCount = computed(() => this.results()?.filter(r => r.ok).length ?? 0);
+  readonly allPassed = computed(() => { const r = this.results(); return !!r && r.length > 0 && r.every(x => x.ok); });
+  readonly isPassed = computed(() => this.progress()?.status === 'PASSED' || this.allPassed());
+  readonly attemptsLeft = computed(() => {
+    const need = this.exercise()?.solutionUnlockAttempts ?? 3;
+    return Math.max(0, need - (this.progress()?.attempts ?? 0));
+  });
+  readonly solutionUnlocked = computed(() => this.progress()?.status === 'PASSED' || this.attemptsLeft() === 0);
+  readonly shortcut = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl';
+
+  private monaco: Monaco | null = null;
+  private editor: MonacoNs.editor.IStandaloneCodeEditor | null = null;
+  private models = new Map<string, MonacoNs.editor.ITextModel>();
+  private solutionModels = new Map<string, MonacoNs.editor.ITextModel>();
+  private viewStates = new Map<string, MonacoNs.editor.ICodeEditorViewState | null>();
+  private runner = new CodeRunner();
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  private logBuffer: LogLine[] = [];
+  private logFlush: number | null = null;
+  private initSeq = -1;
+  private loadSeq = 0;
+
+  constructor() {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => this.load(p.get('slug') ?? ''));
+  }
+
+  ngOnDestroy(): void {
+    this.flushSave();
+    this.teardown();
+    this.runner.destroy();
+  }
+
+  // ── Loading ────────────────────────────────────────────────────────────────
+  private load(slug: string): void {
+    const seq = ++this.loadSeq;
+    this.flushSave();
+    this.teardown();
+    this.exercise.set(null);
+    this.loading.set(true);
+    this.notFound.set(false);
+    this.loadError.set('');
+    this.resetOutput();
+    this.hintsShown.set(0);
+    this.leftTab.set('instructions');
+    this.position.set(null);
+
+    this.api.get(slug).subscribe({
+      next: res => {
+        if (seq !== this.loadSeq) return;
+        const ex = res.data!;
+        this.exercise.set(ex);
+        this.progress.set(ex.progress ?? null);
+        this.loading.set(false);
+        this.title.setTitle(`${ex.title} | Hands-on | DGH Tech Solutions`);
+        this.outputTab.set(['web', 'react'].includes(ex.runtime) ? 'preview' : 'console');
+        if (!ex.locked) {
+          if (ex.runtime === 'python') this.warmPython();
+          if (ex.runtime === 'sql') this.runner.warmSql(st => this.pythonState.set(st)).catch(() => { /* shown via pythonState */ });
+          this.loadPosition(ex.slug);
+        }
+      },
+      error: err => {
+        if (seq !== this.loadSeq) return;
+        this.loading.set(false);
+        if (err?.status === 404) this.notFound.set(true);
+        else this.loadError.set('This exercise could not be loaded. Check your connection and try again.');
+      },
+    });
+  }
+
+  retry(): void { this.load(this.route.snapshot.paramMap.get('slug') ?? ''); }
+
+  private loadPosition(slug: string): void {
+    this.api.list().subscribe({
+      next: res => { if (this.exercise()?.slug === slug) this.position.set(trackPosition(res.data ?? [], slug)); },
+      error: () => { /* the track navigation is optional */ },
+    });
+  }
+
+  private warmPython(): void {
+    this.runner.warmPython(st => this.pythonState.set(st)).catch(() => { /* shown via pythonState */ });
+  }
+
+  // ── Editor ─────────────────────────────────────────────────────────────────
+  private async initEditor(): Promise<void> {
+    const ex = this.exercise();
+    const host = this.editorHost?.nativeElement;
+    // One initialisation per loaded exercise (initSeq guards against overlapping calls).
+    if (!ex || ex.locked || !host || this.initSeq === this.loadSeq) return;
+    const seq = this.loadSeq;
+    this.initSeq = seq;
+    this.editorState.set('loading');
+    try {
+      const monaco = await loadMonaco();
+      if (seq !== this.loadSeq || this.exercise() !== ex) return;
+      this.monaco = monaco;
+      configureLanguages(monaco, ex.runtime);
+
+      const starter = ex.starterFiles ?? [];
+      const saved = ex.progress?.files?.length ? ex.progress.files : readDraft(ex.slug);
+      for (const f of mergeFiles(starter, saved)) {
+        const uri = monaco.Uri.parse(`file:///exercise/${f.name}`);
+        monaco.editor.getModel(uri)?.dispose();
+        const model = monaco.editor.createModel(f.content, languageFor(f.name), uri);
+        model.updateOptions({ tabSize: ex.runtime === 'python' ? 4 : 2 });
+        model.onDidChangeContent(() => this.zone.run(() => this.scheduleSave()));
+        this.models.set(f.name, model);
+      }
+      this.fileNames.set(starter.map(f => f.name));
+
+      // Monaco runs its own event loop work; keep it outside Angular change detection.
+      this.zone.runOutsideAngular(() => {
+        {
+          this.editor = monaco.editor.create(host, {
+            automaticLayout: true,
+            minimap: { enabled: false },
+            fontSize: 14,
+            lineHeight: 21,
+            fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace",
+            scrollBeyondLastLine: false,
+            padding: { top: 12, bottom: 12 },
+            renderLineHighlight: 'line',
+            tabSize: 2,
+            fixedOverflowWidgets: true,
+            ariaLabel: 'Code editor',
+          });
+          this.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => this.zone.run(() => this.execute('run')));
+          this.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter, () => this.zone.run(() => this.execute('check')));
+          this.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => this.zone.run(() => this.flushSave()));
+        }
+      });
+      this.openFile(starter[0]?.name ?? '');
+      this.editorState.set('ready');
+    } catch {
+      if (seq === this.loadSeq) { this.editorState.set('error'); this.initSeq = -1; }
+    }
+  }
+
+  openFile(name: string): void {
+    if (!this.editor || !name) return;
+    const map = this.viewingSolution() ? this.solutionModels : this.models;
+    const model = map.get(name) ?? this.models.get(name);
+    if (!model) return;
+    const current = this.activeFile();
+    if (current && !this.viewingSolution()) this.viewStates.set(current, this.editor.saveViewState());
+    this.editor.setModel(model);
+    const vs = this.viewingSolution() ? null : this.viewStates.get(name);
+    if (vs) this.editor.restoreViewState(vs);
+    this.activeFile.set(name);
+    this.editor.focus();
+  }
+
+  onTabKey(e: KeyboardEvent, i: number): void {
+    const names = this.fileNames();
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = names[(i + step + names.length) % names.length];
+    this.openFile(next);
+    (document.getElementById(`ex-tab-${next}`) as HTMLElement | null)?.focus();
+  }
+
+  private currentFiles(): ExerciseFile[] {
+    return this.fileNames().map(name => ({ name, content: this.models.get(name)?.getValue() ?? '' }));
+  }
+
+  resetCode(): void {
+    const ex = this.exercise();
+    if (!ex?.starterFiles || !confirm('Reset to the starter code? Your changes to this exercise will be lost.')) return;
+    this.closeSolution();
+    for (const f of ex.starterFiles) this.models.get(f.name)?.setValue(f.content);
+    this.flushSave();
+    this.toast.show('Starter code restored.', 'success');
+  }
+
+  // ── Saving ─────────────────────────────────────────────────────────────────
+  private scheduleSave(): void {
+    if (this.viewingSolution()) return;
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => this.flushSave(), 1500);
+  }
+
+  /** Save now if there are unsaved edits (and when a result needs recording). */
+  flushSave(result?: { passed: number; total: number }): void {
+    const pending = !!this.saveTimer;
+    if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; }
+    const ex = this.exercise();
+    if (!ex || ex.locked || !this.models.size || (!pending && !result)) return;
+    const files = this.currentFiles();
+
+    if (!this.userAuth.isLoggedIn()) {
+      this.saveState.set(writeDraft(ex.slug, files) ? 'local' : 'error');
+      return;
+    }
+    this.saveState.set('saving');
+    this.api.saveProgress(ex.slug, { files, ...(result ? { result } : {}) }).subscribe({
+      next: res => {
+        if (this.exercise()?.slug !== ex.slug) return;
+        this.progress.set(res.data ?? null);
+        this.saveState.set('saved');
+        clearDraft(ex.slug);
+      },
+      error: () => {
+        if (this.exercise()?.slug !== ex.slug) return;
+        // Keep the work in this browser so nothing is lost; the next save retries.
+        writeDraft(ex.slug, files);
+        this.saveState.set('error');
+      },
+    });
+  }
+
+  signInParams(): Record<string, string> { return { returnUrl: this.router.url }; }
+
+  // ── Running ────────────────────────────────────────────────────────────────
+  private resetOutput(): void {
+    this.logBuffer = [];
+    this.logs.set([]);
+    this.logsTruncated.set(false);
+    this.results.set(null);
+    this.runError.set(null);
+    this.lastDuration.set(null);
+    this.sqlOutput.set(null);
+  }
+
+  private pushLog = (l: LogLine): void => {
+    if (this.logs().length + this.logBuffer.length >= MAX_LOG_LINES) { this.logsTruncated.set(true); return; }
+    this.logBuffer.push(l);
+    // Batch bursts of output into one update per frame.
+    this.logFlush ??= requestAnimationFrame(() => {
+      this.logFlush = null;
+      const add = this.logBuffer;
+      this.logBuffer = [];
+      this.zone.run(() => this.logs.update(v => [...v, ...add]));
+    });
+  };
+
+  async execute(mode: 'run' | 'check'): Promise<void> {
+    const ex = this.exercise();
+    if (!ex || ex.locked || this.running() || this.editorState() !== 'ready') return;
+    if (this.viewingSolution()) this.closeSolution();
+    this.running.set(mode);
+    this.resetOutput();
+    const tests: ExerciseTest[] | null = mode === 'check' ? (ex.tests ?? []) : null;
+    if (mode === 'run' && !this.isPreviewRuntime()) this.outputTab.set('console');
+
+    try {
+      const outcome = await this.runCode(ex, tests);
+      if (this.exercise() !== ex) return;
+      this.flushLogsNow();
+      this.runError.set(outcome.error);
+      this.lastDuration.set(outcome.durationMs);
+      this.sqlOutput.set(outcome.sql ?? null);
+      if (tests) {
+        const results = outcome.tests ?? [];
+        this.results.set(results);
+        this.outputTab.set('tests');
+        this.flushSave({ passed: results.filter(r => r.ok).length, total: results.length });
+      } else {
+        this.flushSave();
+        if (outcome.error && !this.isPreviewRuntime()) this.outputTab.set('console');
+      }
+    } catch (e: any) {
+      this.runError.set(e?.message || 'Something went wrong while running your code.');
+      this.outputTab.set('console');
+    } finally {
+      this.running.set(null);
+    }
+  }
+
+  private flushLogsNow(): void {
+    if (this.logFlush) { cancelAnimationFrame(this.logFlush); this.logFlush = null; }
+    if (this.logBuffer.length) { const add = this.logBuffer; this.logBuffer = []; this.logs.update(v => [...v, ...add]); }
+  }
+
+  private runCode(ex: ExerciseDetail, tests: ExerciseTest[] | null): Promise<RunOutcome> {
+    return this.runner.run(ex.runtime, {
+      monaco: this.monaco!,
+      models: this.models,
+      previewHost: this.previewHost?.nativeElement,
+      onLog: this.pushLog,
+      onPythonState: st => this.pythonState.set(st),
+      onSqlState: st => this.pythonState.set(st),
+      sqlSetup: ex.setupSql ?? '',
+    }, tests);
+  }
+
+  // ── Hints & solution ───────────────────────────────────────────────────────
+  showNextHint(): void { this.hintsShown.update(n => Math.min(n + 1, this.exercise()?.hints?.length ?? 0)); }
+
+  openSolution(): void {
+    const ex = this.exercise();
+    if (!ex || !this.monaco || this.solutionLoading()) return;
+    if (this.solutionModels.size) { this.showSolutionModels(); return; }
+    this.solutionLoading.set(true);
+    this.api.solution(ex.slug).subscribe({
+      next: res => {
+        this.solutionLoading.set(false);
+        if (this.exercise() !== ex || !this.monaco) return;
+        for (const f of res.data?.files ?? []) {
+          const uri = this.monaco.Uri.parse(`file:///solution/${f.name}`);
+          this.monaco.editor.getModel(uri)?.dispose();
+          this.solutionModels.set(f.name, this.monaco.editor.createModel(f.content, languageFor(f.name), uri));
+        }
+        this.showSolutionModels();
+      },
+      error: err => {
+        this.solutionLoading.set(false);
+        this.toast.show(err?.error?.message || 'The solution could not be loaded.', 'error');
+      },
+    });
+  }
+
+  private showSolutionModels(): void {
+    if (this.activeFile()) this.viewStates.set(this.activeFile(), this.editor?.saveViewState() ?? null);
+    this.viewingSolution.set(true);
+    this.editor?.updateOptions({ readOnly: true });
+    this.openFile(this.activeFile() || this.fileNames()[0]);
+  }
+
+  closeSolution(): void {
+    if (!this.viewingSolution()) return;
+    this.viewingSolution.set(false);
+    this.editor?.updateOptions({ readOnly: false });
+    const name = this.activeFile();
+    this.activeFile.set('');
+    this.openFile(name || this.fileNames()[0]);
+  }
+
+  // ── Cleanup ────────────────────────────────────────────────────────────────
+  private teardown(): void {
+    if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; }
+    this.runner.clearPreview(this.previewHost?.nativeElement);
+    // The editor's host element is re-rendered for each exercise, so the editor is recreated too.
+    this.editor?.dispose();
+    this.editor = null;
+    for (const m of [...this.models.values(), ...this.solutionModels.values()]) m.dispose();
+    this.models.clear();
+    this.solutionModels.clear();
+    this.viewStates.clear();
+    this.fileNames.set([]);
+    this.activeFile.set('');
+    this.viewingSolution.set(false);
+    this.saveState.set('idle');
+    this.editorState.set('loading');
+    // Python stays warm across exercises; it is only stopped when the page closes.
+  }
+}

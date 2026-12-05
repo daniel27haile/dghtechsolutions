@@ -1,9 +1,10 @@
 import {
   Component, OnInit, AfterViewInit, OnDestroy,
-  ElementRef, ViewChild, signal, computed, inject,
+  ElementRef, ViewChild, signal, computed, inject, Input, Output, EventEmitter,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
 import { ResourceService }       from '../../../core/services/resource.service';
 import { PaymentService }        from '../../../core/services/payment.service';
 import { UserAuthService }       from '../../../core/services/user-auth.service';
@@ -26,15 +27,22 @@ import { ResourceContentsModalComponent } from './resource-contents-modal/resour
   templateUrl: './resources.component.html',
   styleUrls: ['./resources.component.scss'],
 })
+/**
+ * Study-material library (PDF guides, quizzes, flashcards, bundles). Embedded in the
+ * learning hub at /resources; the hub owns the search box and passes the term in.
+ */
 export class ResourcesComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('catList') catListRef!: ElementRef<HTMLUListElement>;
+  @Input() set query(v: string | null | undefined) { this.searchQuery.set(v ?? ''); }
+  @Output() countChange = new EventEmitter<number>();
+  @Output() clearSearch = new EventEmitter<void>();
 
-  private resourceSvc = inject(ResourceService);
-  private paymentSvc  = inject(PaymentService);
-  private userAuthSvc = inject(UserAuthService);
-  private cartSvc     = inject(CartService);
-  private toastSvc    = inject(ToastService);
-  private router      = inject(Router);
+  private resourceSvc    = inject(ResourceService);
+  private paymentSvc     = inject(PaymentService);
+  private userAuthSvc    = inject(UserAuthService);
+  protected cartSvc      = inject(CartService);
+  private toastSvc       = inject(ToastService);
+  private router         = inject(Router);
 
   resources         = signal<Resource[]>([]);
   loading           = signal(true);
@@ -46,7 +54,9 @@ export class ResourcesComponent implements OnInit, AfterViewInit, OnDestroy {
   modalOpen         = signal(false);
   purchasedIds      = signal<Set<string>>(new Set());
   savedIds          = signal<Set<string>>(new Set());
-  sortBy            = signal<'newest' | 'popular' | 'highest-rated' | 'price-asc' | 'price-desc'>('newest');
+  /** Tracks resource IDs currently being added to cart (prevents double-clicks). */
+  addingIds         = signal<Set<string>>(new Set());
+  sortBy            = signal<'recommended' | 'newest' | 'popular' | 'highest-rated' | 'price-asc' | 'price-desc'>('recommended');
   priceFilter       = signal<'all' | 'free' | 'paid'>('all');
   levelFilter       = signal<'all' | 'beginner' | 'intermediate' | 'advanced'>('all');
 
@@ -72,7 +82,7 @@ export class ResourcesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   hasActiveFilters = computed(() =>
     this.searchQuery() !== '' || this.activeCategory() !== 'All' ||
-    this.sortBy() !== 'newest' || this.priceFilter() !== 'all' || this.levelFilter() !== 'all'
+    this.sortBy() !== 'recommended' || this.priceFilter() !== 'all' || this.levelFilter() !== 'all'
   );
 
   filtered = computed(() => {
@@ -91,7 +101,8 @@ export class ResourcesComponent implements OnInit, AfterViewInit, OnDestroy {
         || (r.tags ?? []).some(t => t.toLowerCase().includes(q));
       const matchPrice = pf === 'all' || (pf === 'free' ? !r.isPaid : r.isPaid);
       const lvl        = (r.level ?? '').toLowerCase();
-      const matchLevel = lf === 'all'
+      // "All Levels" material suits every level, so it stays in each level filter.
+      const matchLevel = lf === 'all' || lvl.includes('all')
         || (lf === 'beginner'     && lvl.includes('beginner'))
         || (lf === 'intermediate' && lvl.includes('intermediate'))
         || (lf === 'advanced'     && lvl.includes('advanced'));
@@ -109,9 +120,14 @@ export class ResourcesComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'price-desc':
         list = [...list].sort((a, b) =>
           (b.pricing?.salePrice ?? b.price ?? 0) - (a.pricing?.salePrice ?? a.price ?? 0)); break;
-      default: // newest
+      case 'newest':
         list = [...list].sort((a, b) =>
           new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime()); break;
+      default: // recommended: what the admin chose (Featured, then Display Order), then newest
+        list = [...list].sort((a, b) =>
+          Number(!!b.isFeatured) - Number(!!a.isFeatured)
+          || (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
+          || new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime()); break;
     }
 
     return list;
@@ -120,31 +136,47 @@ export class ResourcesComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit(): void {
     this.resourceSvc.getPublished().subscribe({
       next: (res) => {
-        this.resources.set(res.data ?? []);
+        const resources = res.data ?? [];
+        this.resources.set(resources);
         this.loading.set(false);
+        this.countChange.emit(resources.length);
+
+        if (this.userAuthSvc.isLoggedIn()) {
+          // If the API returned accessState (authenticated batch query), use it directly
+          const hasBatchState = resources.some(r => r.accessState !== undefined);
+          if (hasBatchState) {
+            const purchased = new Set<string>();
+            const saved     = new Set<string>();
+            for (const r of resources) {
+              if (!r._id) continue;
+              if (r.accessState?.isPurchased) purchased.add(r._id);
+              if (r.accessState?.isInLibrary) saved.add(r._id);
+            }
+            this.purchasedIds.set(purchased);
+            this.savedIds.set(saved);
+          } else {
+            this.paymentSvc.getMyLibrary().subscribe({
+              next: (lib) => {
+                const data = lib.data ?? { purchased: [], savedFree: [] };
+                this.purchasedIds.set(new Set(data.purchased.map(i => i.resource._id!).filter(Boolean)));
+                this.savedIds.set(new Set(data.savedFree.map(i => i.resource._id!).filter(Boolean)));
+              },
+              error: () => {},
+            });
+          }
+        }
       },
       error: () => {
         this.errorMsg.set('Failed to load resources. Please try again later.');
         this.loading.set(false);
       },
     });
-
-    if (this.userAuthSvc.isLoggedIn()) {
-      this.paymentSvc.getMyLibrary().subscribe({
-        next: (res) => {
-          const data = res.data ?? { purchased: [], savedFree: [] };
-          this.purchasedIds.set(new Set(data.purchased.map(i => i.resource._id!).filter(Boolean)));
-          this.savedIds.set(new Set(data.savedFree.map(i => i.resource._id!).filter(Boolean)));
-        },
-        error: () => {},
-      });
-    }
   }
 
   ngAfterViewInit(): void {
     setTimeout(() => this.checkScroll(), 0);
     this._resizeObserver = new ResizeObserver(() => this.checkScroll());
-    this._resizeObserver.observe(this.catListRef.nativeElement);
+    if (this.catListRef) this._resizeObserver.observe(this.catListRef.nativeElement);
   }
 
   ngOnDestroy(): void {
@@ -159,23 +191,43 @@ export class ResourcesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   addResourceToCart(r: Resource): void {
     if (!r._id) return;
+    // Prevent duplicate requests while one is already in flight
+    if (this.addingIds().has(r._id)) return;
+
     if (!this.userAuthSvc.isLoggedIn()) {
+      // Guest: add to local cart immediately (synchronous)
       this.cartSvc.addToGuestCart({
         resourceId: r._id, title: r.title,
         thumbnailUrl: r.thumbnailUrl, price: r.price ?? 0,
         oldPrice: r.pricing?.oldPrice, discountPct: r.pricing?.discountPercent,
       });
-      this.toastSvc.show(`"${r.title}" added to cart!`);
-      this.cartSvc.openDrawer();
+      this.toastSvc.show('"' + r.title + '" added to your cart.');
+      // User stays on the current page; they click "Go to Cart" when ready
       return;
     }
-    this.cartSvc.addItem(r._id).subscribe({
+
+    this.addingIds.update(s => new Set([...s, r._id!]));
+
+    this.cartSvc.addItem(r._id).pipe(
+      finalize(() => this.addingIds.update(s => { const n = new Set(s); n.delete(r._id!); return n; }))
+    ).subscribe({
       next: () => {
-        this.toastSvc.show(`"${r.title}" added to cart!`);
-        this.cartSvc.openDrawer();
+        // Stay on the page — cart button will flip to "Go to Cart" reactively
+        this.toastSvc.show('"' + r.title + '" added to your cart.');
       },
-      error: (e: { error?: { message?: string } }) => {
-        this.toastSvc.show(e?.error?.message || 'Could not add to cart.', 'error');
+      error: (e: { error?: { message?: string; errorCode?: string; data?: unknown } }) => {
+        const code = e?.error?.errorCode;
+        if (code === 'RESOURCE_ALREADY_OWNED') {
+          // Silently reflect ownership — button will show course-open action
+          this.purchasedIds.update(s => new Set([...s, r._id!]));
+          return;
+        }
+        if (code === 'RESOURCE_ALREADY_IN_CART') {
+          // Cart state is stale; sync it — button will flip to "Go to Cart"
+          this.cartSvc.load();
+          return;
+        }
+        this.toastSvc.show('We could not add this course to your cart. Please try again.', 'error');
       },
     });
   }
@@ -251,9 +303,10 @@ export class ResourcesComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   clearFilters(): void {
+    if (this.searchQuery()) this.clearSearch.emit();
     this.searchQuery.set('');
     this.activeCategory.set('All');
-    this.sortBy.set('newest');
+    this.sortBy.set('recommended');
     this.priceFilter.set('all');
     this.levelFilter.set('all');
   }

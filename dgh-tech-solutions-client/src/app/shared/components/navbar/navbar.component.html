@@ -1,61 +1,207 @@
-<nav class="navbar" [class.scrolled]="scrolled()" aria-label="Main navigation">
-  <div class="nav-inner">
-    <a routerLink="/" class="logo" (click)="closeMenu()" aria-label="DGH Tech Solutions — Home">
-      <img
-        class="logo-img"
-        ngSrc="assets/images/header_logo.PNG"
-        width="180"
-        height="120"
-        alt="{{ logoText() }} logo"
-        priority
-      />
+<!-- Utility bar -->
+<div class="topbar">
+  <div class="topbar__inner">
+    <p class="topbar__msg">
+      @if (nextCohort(); as n) {
+        <span class="topbar__dot" aria-hidden="true"></span>
+        Next live class: <strong>{{ n.course.title }}</strong> starts {{ n.startDate | date:'MMM d' }}.
+        <a [routerLink]="['/courses', n.course.slug]" [queryParams]="{ format: 'live' }">Reserve a seat</a>
+      } @else {
+        Self-paced courses and live online classes from working engineers.
+        <a routerLink="/resources">Explore courses</a>
+      }
+    </p>
+    <ul class="topbar__links">
+      <li><a routerLink="/services">For businesses</a></li>
+      <li><a routerLink="/contact">Contact</a></li>
+      @if (email()) { <li><a [href]="'mailto:' + email()">{{ email() }}</a></li> }
+    </ul>
+  </div>
+</div>
+
+<!-- Main bar -->
+<header class="nav" [class.is-scrolled]="scrolled()">
+  <div class="nav__inner">
+    <a routerLink="/" class="nav__logo" aria-label="DGH Tech Solutions — Home">
+      <img ngSrc="assets/images/header-logo.png" width="149" height="32" alt="{{ logoText() }} logo" priority />
     </a>
 
-    <ul class="nav-links" id="nav-menu" [class.open]="menuOpen()" role="list">
-      <li><a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" (click)="closeMenu()">Home</a></li>
-      <li><a routerLink="/services" routerLinkActive="active" (click)="closeMenu()">Services</a></li>
-      <li><a routerLink="/about" routerLinkActive="active" (click)="closeMenu()">About</a></li>
-      <li><a routerLink="/resources" routerLinkActive="active" (click)="closeMenu()">Resources</a></li>
-      <li><a routerLink="/contact" routerLinkActive="active" (click)="closeMenu()">Contact</a></li>
+    <!-- Courses mega menu trigger -->
+    <div class="mega-wrap" (mouseenter)="megaEnter()" (mouseleave)="megaLeave()">
+      <button type="button" class="nav__courses" [class.is-open]="megaOpen()" (click)="toggleMega()"
+              [attr.aria-expanded]="megaOpen()" aria-controls="mega-menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Courses
+        <svg class="nav__chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+
+      @if (megaOpen()) {
+        <div class="mega" id="mega-menu" role="region" aria-label="Courses menu">
+          <div class="mega__col mega__col--formats">
+            <p class="mega__label">Browse by format</p>
+            <a routerLink="/resources" [queryParams]="{ format: 'live' }" class="mega__fmt">
+              <span class="mega__fmt-ico mega__fmt-ico--live" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-3v10l-6-3"/></svg>
+              </span>
+              <span>
+                <strong>Live online classes <em>{{ counts().live }}</em></strong>
+                <span>Scheduled sessions with an instructor and a cohort</span>
+              </span>
+            </a>
+            <a routerLink="/resources" [queryParams]="{ format: 'self-paced' }" class="mega__fmt">
+              <span class="mega__fmt-ico mega__fmt-ico--self" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg>
+              </span>
+              <span>
+                <strong>Self-paced courses <em>{{ counts().self }}</em></strong>
+                <span>Start any time and learn at your own speed</span>
+              </span>
+            </a>
+            <a routerLink="/hands-on" class="mega__fmt">
+              <span class="mega__fmt-ico mega__fmt-ico--code" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>
+              </span>
+              <span>
+                <strong>Hands-on coding</strong>
+                <span>Write and test real code in your browser</span>
+              </span>
+            </a>
+            <a routerLink="/resources" class="link-arrow mega__all">View all courses
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+
+          <div class="mega__col">
+            <p class="mega__label">Categories</p>
+            <ul class="mega__cats">
+              @for (c of categories(); track c.name) {
+                <li><a routerLink="/resources" [queryParams]="{ category: c.name }">{{ c.name }} <span>{{ c.count }}</span></a></li>
+              } @empty {
+                <li class="mega__empty">Categories appear here as courses are published.</li>
+              }
+            </ul>
+          </div>
+
+          <div class="mega__col mega__col--featured">
+            <p class="mega__label">Featured</p>
+            @for (f of featured(); track f._id) {
+              <a [routerLink]="['/courses', f.slug]" class="mega__course">
+                <strong>{{ f.title }}</strong>
+                <span class="mega__course-tags">
+                  @if (f.live.enabled) { <span class="fmt fmt--live">Live</span> }
+                  @if (f.selfPaced.enabled) { <span class="fmt fmt--self">Self-paced</span> }
+                </span>
+              </a>
+            } @empty {
+              <p class="mega__empty">New courses are coming soon.</p>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Search -->
+    <form class="nav__search" role="search" (submit)="$event.preventDefault(); search(q.value)">
+      <label for="nav-q" class="sr-only">Search courses</label>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input #q id="nav-q" type="search" placeholder="Search" autocomplete="off" />
+    </form>
+
+    <!-- Primary links -->
+    <nav class="nav__links" aria-label="Main navigation">
+      <a routerLink="/services" routerLinkActive="is-active">Services</a>
+      <a routerLink="/resources" [queryParams]="{ tab: 'materials' }" [class.is-active]="inMaterials()" [attr.aria-current]="inMaterials() ? 'page' : null">Study materials</a>
+      <a routerLink="/hands-on" routerLinkActive="is-active">Hands-on</a>
+      <a routerLink="/about" routerLinkActive="is-active">About</a>
+    </nav>
+
+    <div class="nav__right">
+      <button class="nav__icon" type="button" aria-label="Open shopping cart" (click)="cartSvc.openDrawer()">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        @if (cartSvc.totalItemCount() > 0) {
+          <span class="nav__badge" [attr.aria-label]="cartSvc.totalItemCount() + ' items in cart'">{{ cartSvc.totalItemCount() }}</span>
+        }
+      </button>
+
       @if (userAuth.isLoggedIn()) {
-        <li><a routerLink="/my-library" routerLinkActive="active" (click)="closeMenu()">My Library</a></li>
-        <li class="cta-li">
-          <button class="btn btn--outline btn--sm nav-logout-btn" (click)="logout()">Sign Out</button>
-        </li>
+        <app-notification-bell (opened)="userOpen.set(false); megaOpen.set(false)" />
+        <a routerLink="/workspace/courses" class="nav__learn" [class.is-active]="inLearning()" [attr.aria-current]="inLearning() ? 'page' : null">My learning</a>
+        <div class="user">
+          <button type="button" class="user__btn" (click)="userOpen.set(!userOpen()); megaOpen.set(false)" [attr.aria-expanded]="userOpen()" aria-label="Account menu">
+            <span class="user__avatar">{{ initial() }}</span>
+          </button>
+          @if (userOpen()) {
+            <div class="user__menu" role="menu">
+              <div class="user__head">
+                <strong>{{ userAuth.currentUser()?.name }}</strong>
+                <span>{{ userAuth.currentUser()?.email }}</span>
+              </div>
+              <a role="menuitem" routerLink="/workspace/courses">My Courses</a>
+              <a role="menuitem" routerLink="/workspace/library">My Library</a>
+              <a role="menuitem" routerLink="/workspace/overview">Workspace</a>
+              <a role="menuitem" routerLink="/workspace/profile">Profile &amp; settings</a>
+              <button role="menuitem" type="button" (click)="logout()">Sign out</button>
+            </div>
+          }
+        </div>
       } @else {
-        <li><a routerLink="/login" routerLinkActive="active" (click)="closeMenu()">Sign In</a></li>
-        <li class="cta-li">
-          <a routerLink="/contact" class="btn btn--primary btn--sm" (click)="closeMenu()">Get Started</a>
-        </li>
+        <a routerLink="/login" [queryParams]="signInParams()" class="nav__signin">Sign in</a>
+        <a routerLink="/signup" [queryParams]="signInParams()" class="btn btn--primary btn--sm nav__cta">Join for free</a>
       }
-    </ul>
 
-    <!-- Cart icon (desktop + mobile) -->
-    <button
-      class="nav-cart"
-      type="button"
-      aria-label="Open shopping cart"
-      (click)="cartSvc.openDrawer()"
-    >
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
-        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
-      </svg>
-      @if (cartSvc.totalItemCount() > 0) {
-        <span class="nav-cart__badge" [attr.aria-label]="cartSvc.totalItemCount() + ' items in cart'">{{ cartSvc.totalItemCount() }}</span>
-      }
-    </button>
-
-    <button
-      class="hamburger"
-      [class.open]="menuOpen()"
-      (click)="toggleMenu()"
-      [attr.aria-expanded]="menuOpen()"
-      aria-controls="nav-menu"
-      aria-label="Toggle navigation menu">
-      <span aria-hidden="true"></span>
-      <span aria-hidden="true"></span>
-      <span aria-hidden="true"></span>
-    </button>
+      <button class="nav__burger" type="button" [class.is-open]="menuOpen()" (click)="toggleMenu()"
+              [attr.aria-expanded]="menuOpen()" aria-controls="m-drawer" aria-label="Open menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
   </div>
-</nav>
+</header>
+
+<!-- Mobile drawer -->
+@if (menuOpen()) {
+  <div class="m-scrim" (click)="closeMenu()" aria-hidden="true"></div>
+}
+<aside class="m-drawer" id="m-drawer" [class.is-open]="menuOpen()" [attr.aria-hidden]="!menuOpen()" aria-label="Menu">
+  <form class="m-search" role="search" (submit)="$event.preventDefault(); search(mq.value)">
+    <label for="m-q" class="sr-only">Search courses</label>
+    <input #mq id="m-q" type="search" placeholder="Search courses" autocomplete="off" />
+    <button type="submit" aria-label="Search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    </button>
+  </form>
+
+  <nav class="m-nav" aria-label="Mobile navigation">
+    <button type="button" class="m-nav__group" (click)="mobileCoursesOpen.set(!mobileCoursesOpen())" [attr.aria-expanded]="mobileCoursesOpen()">
+      Courses
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" [style.transform]="mobileCoursesOpen() ? 'rotate(180deg)' : ''"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    @if (mobileCoursesOpen()) {
+      <div class="m-nav__sub">
+        <a routerLink="/resources" [queryParams]="{ format: 'live' }"><span class="dot dot--live"></span>Live online classes</a>
+        <a routerLink="/resources" [queryParams]="{ format: 'self-paced' }"><span class="dot dot--self"></span>Self-paced courses</a>
+        @for (c of categories(); track c.name) {
+          <a routerLink="/resources" [queryParams]="{ category: c.name }">{{ c.name }}</a>
+        }
+        <a routerLink="/resources" class="m-nav__all">All courses</a>
+      </div>
+    }
+    <a routerLink="/services" routerLinkActive="is-active">Services for businesses</a>
+    <a routerLink="/resources" [queryParams]="{ tab: 'materials' }" [class.is-active]="inMaterials()">Study materials</a>
+    <a routerLink="/hands-on" routerLinkActive="is-active">Hands-on coding</a>
+    <a routerLink="/about" routerLinkActive="is-active">About</a>
+    <a routerLink="/contact" routerLinkActive="is-active">Contact</a>
+    @if (userAuth.isLoggedIn()) {
+      <a routerLink="/workspace/courses" routerLinkActive="is-active">My Courses</a>
+      <a routerLink="/workspace/overview" routerLinkActive="is-active">Workspace</a>
+    }
+  </nav>
+
+  <div class="m-actions">
+    @if (userAuth.isLoggedIn()) {
+      <button type="button" class="btn btn--secondary btn--full" (click)="logout()">Sign out</button>
+    } @else {
+      <a routerLink="/signup" [queryParams]="signInParams()" class="btn btn--primary btn--full">Join for free</a>
+      <a routerLink="/login" [queryParams]="signInParams()" class="btn btn--secondary btn--full">Sign in</a>
+    }
+  </div>
+</aside>

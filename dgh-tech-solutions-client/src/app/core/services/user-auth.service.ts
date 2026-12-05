@@ -1,5 +1,6 @@
 import { Injectable, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { User, UserAuthResponse, ApiResponse } from '../models';
@@ -11,7 +12,7 @@ export class UserAuthService {
   currentUser = signal<User | null>(this.loadUser());
   isLoggedIn  = computed(() => !!this.currentUser());
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private router: Router) {}
 
   register(name: string, email: string, password: string): Observable<UserAuthResponse> {
     return this.http.post<UserAuthResponse>(`${this.base}/register`, { name, email, password }).pipe(
@@ -33,6 +34,7 @@ export class UserAuthService {
     localStorage.removeItem('dgh_user_token');
     localStorage.removeItem('dgh_user');
     this.currentUser.set(null);
+    this.router.navigate([''], { replaceUrl: true });
   }
 
   private persist(res: UserAuthResponse): void {

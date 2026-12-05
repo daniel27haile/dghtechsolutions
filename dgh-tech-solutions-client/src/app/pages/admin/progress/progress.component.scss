@@ -4,8 +4,8 @@
   display: flex; align-items: flex-start; justify-content: space-between;
   margin-bottom: 1.5rem; gap: 1rem; flex-wrap: wrap;
 }
-h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--clr-dark); margin: 0 0 .2rem; }
-.page-sub { font-size: .8rem; color: var(--clr-text-muted); margin: 0; }
+h1 { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.01em; color: var(--clr-dark); margin: 0 0 .2rem; }
+.page-sub { font-size: var(--fs-sm); color: var(--clr-text-muted); margin: 0; }
 
 // ─── Summary row ──────────────────────────────────────────────────────────────
 .summary-row {
@@ -28,12 +28,12 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--c
 }
 
 .summary-value {
-  font-size: 1.75rem;
-  font-weight: 800;
+  font-size: var(--fs-3xl);
+  font-weight: 700;
   color: var(--clr-dark, #111827);
   line-height: 1;
 }
-.summary-label { font-size: .75rem; font-weight: 600; color: var(--clr-text-muted, #6b7280); }
+.summary-label { font-size: var(--fs-xs); font-weight: 600; color: var(--clr-text-muted, #6b7280); }
 
 // ─── Filters bar ──────────────────────────────────────────────────────────────
 .filters-bar {
@@ -50,27 +50,27 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--c
   padding: .5rem .85rem;
   border: 1px solid var(--clr-border, #e5e7eb);
   border-radius: 8px;
-  font-size: .875rem;
+  font-size: var(--fs-md);
   font-family: inherit;
   background: #fff;
-  &:focus { outline: none; border-color: var(--clr-primary, #2563eb); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+  &:focus { outline: none; border-color: var(--clr-primary, #1b5bd9); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
 }
 
 .filter-select {
   padding: .5rem .85rem;
   border: 1px solid var(--clr-border, #e5e7eb);
   border-radius: 8px;
-  font-size: .875rem;
+  font-size: var(--fs-md);
   font-family: inherit;
   background: #fff;
   cursor: pointer;
-  &:focus { outline: none; border-color: var(--clr-primary, #2563eb); }
+  &:focus { outline: none; border-color: var(--clr-primary, #1b5bd9); }
 }
 
 // ─── Loading / Empty ──────────────────────────────────────────────────────────
 .loading-row {
   display: flex; align-items: center; gap: .75rem;
-  padding: 3rem 0; color: var(--clr-text-muted); font-size: .9rem;
+  padding: 3rem 0; color: var(--clr-text-muted); font-size: var(--fs-md);
 }
 
 .empty-panel {
@@ -78,8 +78,8 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--c
   border-radius: 12px; padding: 4rem 2rem; text-align: center;
 }
 .empty-icon  { font-size: 2.5rem; margin-bottom: 1rem; opacity: .35; }
-.empty-title { font-size: 1.1rem; font-weight: 700; color: var(--clr-dark); margin: 0 0 .5rem; }
-.empty-text  { font-size: .875rem; color: var(--clr-text-muted); margin: 0 0 1.25rem; }
+.empty-title { font-size: var(--fs-lg); font-weight: 700; color: var(--clr-dark); margin: 0 0 .5rem; }
+.empty-text  { font-size: var(--fs-md); color: var(--clr-text-muted); margin: 0 0 1.25rem; }
 
 // ─── Table overrides ──────────────────────────────────────────────────────────
 .table-wrap {
@@ -96,23 +96,23 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--c
 .user-avatar {
   flex-shrink: 0;
   width: 34px; height: 34px; border-radius: 50%;
-  background: linear-gradient(135deg, #1e40af, #2563eb);
-  color: #fff; font-size: .8rem; font-weight: 700;
+  background: linear-gradient(135deg, #1e40af, #1b5bd9);
+  color: #fff; font-size: var(--fs-sm); font-weight: 700;
   display: flex; align-items: center; justify-content: center;
 }
 
-.user-name  { font-size: .875rem; font-weight: 600; color: var(--clr-dark); }
-.user-email { font-size: .75rem; color: var(--clr-text-muted); margin-top: .1rem; }
+.user-name  { font-size: var(--fs-md); font-weight: 600; color: var(--clr-dark); }
+.user-email { font-size: var(--fs-xs); color: var(--clr-text-muted); margin-top: .1rem; }
 
 // ─── Resource cell ────────────────────────────────────────────────────────────
 .resource-cell {
   display: flex; flex-direction: column; gap: .3rem;
 }
-.resource-title { font-size: .875rem; font-weight: 600; color: var(--clr-dark); }
+.resource-title { font-size: var(--fs-md); font-weight: 600; color: var(--clr-dark); }
 
 .type-chip {
   display: inline-block;
-  font-size: .65rem; font-weight: 700; letter-spacing: .04em;
+  font-size: var(--fs-xs); font-weight: 700; letter-spacing: .04em;
   padding: .15rem .5rem; border-radius: 5px;
   background: rgba(37,99,235,.1); color: #1e40af;
 }
@@ -126,8 +126,8 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--c
 }
 
 .progress-pct {
-  font-size: .8rem;
-  font-weight: 800;
+  font-size: var(--fs-sm);
+  font-weight: 700;
   color: #111827;
   line-height: 1;
 
@@ -137,7 +137,7 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--c
 // ─── Status chip ──────────────────────────────────────────────────────────────
 .status-chip {
   display: inline-block;
-  font-size: .7rem; font-weight: 700; padding: .25rem .65rem;
+  font-size: var(--fs-xs); font-weight: 700; padding: .25rem .65rem;
   border-radius: 999px; white-space: nowrap;
   background: var(--clr-gray-100); color: var(--clr-text-muted);
 
@@ -148,14 +148,14 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--c
 
 // ─── Date cell ────────────────────────────────────────────────────────────────
 .date-cell {
-  font-size: .8rem !important;
+  font-size: var(--fs-sm) !important;
   color: var(--clr-text-muted) !important;
   white-space: nowrap;
 }
 
 // ─── Results count ────────────────────────────────────────────────────────────
 .results-count {
-  font-size: .78rem;
+  font-size: var(--fs-sm);
   color: var(--clr-text-muted);
   margin-top: .75rem;
   text-align: right;

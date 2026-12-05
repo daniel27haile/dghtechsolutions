@@ -20,6 +20,9 @@ export class ResourceCardComponent {
   @Input() selected        = false;
   @Input() purchased       = false;
   @Input() saved           = false;
+  @Input() inCart          = false;
+  /** True while an add-to-cart request is in flight — disables the button. */
+  @Input() adding          = false;
   /** Pass from parent when per-card progress is available (optional). */
   @Input() progressPct     = 0;
   @Input() progressStatus: 'not_started' | 'in_progress' | 'completed' | null = null;
@@ -33,6 +36,9 @@ export class ResourceCardComponent {
   /** Emitted when user clicks "Add to Cart" on a paid, unpurchased resource. */
   @Output() addToCart         = new EventEmitter<void>();
 
+  /** Emitted when user clicks "Go to Cart" (resource already in cart). */
+  @Output() goToCart          = new EventEmitter<void>();
+
   /** Emitted when user saves a free resource to their library. */
   @Output() saveToLibrary     = new EventEmitter<void>();
 
@@ -45,12 +51,12 @@ export class ResourceCardComponent {
 
   get contentStat(): string {
     const r = this.resource;
-    if (!r.lessonCount) return '';
-    const unit =
-      r.type === 'MULTIPLE_CHOICE' ? 'questions' :
-      r.type === 'SHORT_ANSWER'    ? 'flashcards' :
-      r.type === 'PDF'             ? 'pages'      : 'items';
-    return `${r.lessonCount} ${unit}`;
+    if (r.type === 'BUNDLE') {
+      const n = r.includedResourceIds?.length ?? 0;
+      return n ? `${n} item${n === 1 ? '' : 's'}` : '';
+    }
+    if (!r.lessonCount || r.type === 'PDF') return '';
+    return `${r.lessonCount} ${r.type === 'MULTIPLE_CHOICE' ? 'questions' : 'flashcards'}`;
   }
 
   get isBundle(): boolean { return this.resource.type === 'BUNDLE'; }
@@ -58,12 +64,6 @@ export class ResourceCardComponent {
   get reviewCountText(): string {
     const n = this.resource.reviewCount ?? 0;
     return `${n} ${n === 1 ? 'Review' : 'Reviews'}`;
-  }
-
-  typeIconChar(type: string): string {
-    return (
-      { PDF: '📄', MULTIPLE_CHOICE: '📝', SHORT_ANSWER: '🃏', BUNDLE: '📦' } as Record<string,string>
-    )[type] ?? '📚';
   }
 
   // ── Labels ──────────────────────────────────────────────────────────────────
@@ -85,11 +85,12 @@ export class ResourceCardComponent {
 
   // ── Access badge ────────────────────────────────────────────────────────────
 
-  /** Returns null for paid/not-purchased so the price block is used instead. */
+  /** Returns null for paid/not-purchased/not-in-cart so the price block is used instead. */
   get accessBadgeLabel(): string | null {
     if (this.purchased) return 'Purchased';
     if (!this.resource.isPaid && this.saved) return 'Saved';
     if (!this.resource.isPaid) return 'Free';
+    if (this.inCart) return 'In Cart';
     return null;
   }
 
@@ -97,6 +98,7 @@ export class ResourceCardComponent {
     if (this.purchased) return 'access-badge--owned';
     if (!this.resource.isPaid && this.saved) return 'access-badge--saved';
     if (!this.resource.isPaid) return 'access-badge--free';
+    if (this.inCart) return 'access-badge--cart';
     return '';
   }
 
@@ -110,10 +112,8 @@ export class ResourceCardComponent {
     return this.resource.isPaid && !this.purchased;
   }
 
-  private get currencySymbol(): string {
-    const c = this.resource.pricing?.currency ?? 'USD';
-    return c === 'GBP' ? '£' : c === 'EUR' ? '€' : '$';
-  }
+  /** Checkout charges in US dollars, so prices always show in dollars. */
+  private get currencySymbol(): string { return '$'; }
 
   get displaySalePrice(): string {
     const p     = this.resource.pricing;
@@ -135,26 +135,12 @@ export class ResourceCardComponent {
 
   // ── CTA labels ──────────────────────────────────────────────────────────────
 
-  /**
-   * Only show a footer button when there's meaningful progress context.
-   * "Start Learning" duplicates the panel CTA, so it's suppressed here.
-   * The card body click opens the preview panel where all actions live.
-   */
-  get showFooterAction(): boolean {
-    return this.progressStatus === 'in_progress' || this.progressStatus === 'completed';
-  }
-
   /** Primary CTA — only shown for free or purchased resources. */
   get primaryLabel(): string {
     if (this.progressStatus === 'completed') return 'Review Again';
     if (this.progressStatus === 'in_progress' && this.progressPct > 0) return 'Continue';
     return 'Start Learning';
   }
-
-  /** No secondary button on cards — unlock/purchase actions live in the preview panel. */
-  get secondaryLabel(): string | null { return null; }
-
-  get secondaryFirst(): boolean { return false; }
 
   // ── Share ────────────────────────────────────────────────────────────────────
 

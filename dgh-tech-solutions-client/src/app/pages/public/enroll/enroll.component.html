@@ -1,0 +1,173 @@
+<div class="enr">
+  <div class="container">
+    @if (loading()) {
+      <div class="enr__loading"><span class="spinner"></span></div>
+    } @else if (notFound()) {
+      <div class="enr__nf">
+        <h1>Course not found</h1>
+        <a routerLink="/resources" class="btn btn--primary">Browse courses</a>
+      </div>
+    } @else {
+      @let c = course()!;
+
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a routerLink="/resources">Courses</a><span aria-hidden="true">/</span>
+        <a [routerLink]="['/courses', c.slug]">{{ c.title }}</a><span aria-hidden="true">/</span>
+        <span>Enroll</span>
+      </nav>
+      <h1 class="enr__title">Complete your enrollment</h1>
+
+      @if (cancelled()) {
+        <div class="alert alert--info">Payment was cancelled and you have not been charged. You can review your choices and try again.</div>
+      }
+
+      <div class="enr__grid">
+        <div class="enr__steps">
+
+          <!-- Step 1 -->
+          <section class="step" [class.is-done]="step1Done()">
+            <header class="step__head">
+              <span class="step__num">1</span>
+              <div><h2>Learning format</h2><p>Choose how you want to take this course.</p></div>
+            </header>
+
+            <div class="opt-grid" [class.opt-grid--single]="!hasBoth()" role="radiogroup" aria-label="Learning format">
+              @if (c.selfPaced.enabled) {
+                <label class="opt" [class.is-active]="format() === 'SELF_PACED'">
+                  <input type="radio" name="fmt" [checked]="format() === 'SELF_PACED'" (change)="selectFormat('SELF_PACED')" />
+                  <span class="opt__body">
+                    <span class="fmt fmt--self">Self-paced</span>
+                    <strong>Start immediately</strong>
+                    <span>On-demand lessons@if (c.selfPaced.durationHours) {, {{ c.selfPaced.durationHours }} hours}. {{ c.selfPaced.accessDays ? c.selfPaced.accessDays + '-day' : 'Lifetime' }} access.</span>
+                  </span>
+                  <span class="opt__price">{{ c.selfPaced.price === 0 ? 'Free' : usd(c.selfPaced.salePrice != null && c.selfPaced.salePrice < c.selfPaced.price ? c.selfPaced.salePrice : c.selfPaced.price) }}</span>
+                </label>
+              }
+              @if (c.live.enabled) {
+                <label class="opt" [class.is-active]="format() === 'LIVE'">
+                  <input type="radio" name="fmt" [checked]="format() === 'LIVE'" (change)="selectFormat('LIVE')" />
+                  <span class="opt__body">
+                    <span class="fmt fmt--live">Live online classes</span>
+                    <strong>Learn with an instructor</strong>
+                    <span>{{ c.live.durationWeeks }} weeks, {{ c.live.sessionsPerWeek }} {{ c.live.sessionsPerWeek === 1 ? 'session' : 'sessions' }} per week. Recorded.</span>
+                  </span>
+                  <span class="opt__price">{{ c.live.price === 0 ? 'Free' : usd(c.live.salePrice != null && c.live.salePrice < c.live.price ? c.live.salePrice : c.live.price) }}</span>
+                </label>
+              }
+            </div>
+
+            @if (format() === 'LIVE') {
+              <div class="cohorts">
+                <p class="cohorts__label">Start date</p>
+                @if (cohorts().length === 0) {
+                  <p class="cohorts__none">There are no upcoming live classes for this course.
+                    <a routerLink="/contact" [queryParams]="{ type: 'course', course: c.slug, intent: 'waitlist' }">Join the waitlist</a>.</p>
+                }
+                @for (ch of cohorts(); track ch._id) {
+                  <label class="cohort" [class.is-active]="cohortId() === ch._id" [class.is-disabled]="ch.seatsLeft === 0">
+                    <input type="radio" name="cohort" [checked]="cohortId() === ch._id" [disabled]="ch.seatsLeft === 0" (change)="selectCohort(ch._id)" />
+                    <span class="cohort__date">{{ ch.startDate | date:'EEE, MMM d, y' }}</span>
+                    <span class="cohort__sched">{{ ch.label }} · {{ ch.schedule }} {{ ch.timezone }}</span>
+                    <span class="cohort__seats" [class.is-low]="(ch.seatsLeft ?? 99) <= 5">{{ seatsLabel(ch) }}</span>
+                  </label>
+                }
+              </div>
+            }
+          </section>
+
+          <!-- Step 2 -->
+          <section class="step" [class.is-done]="step2Done()">
+            <header class="step__head">
+              <span class="step__num">2</span>
+              <div><h2>Your account</h2><p>Your enrollment and course access are linked to your account.</p></div>
+            </header>
+            @if (userAuth.isLoggedIn()) {
+              <div class="acct">
+                <span class="acct__avatar" aria-hidden="true">{{ (userAuth.currentUser()?.name || '?').charAt(0) }}</span>
+                <div class="acct__info">
+                  <strong>{{ userAuth.currentUser()?.name }}</strong>
+                  <span>{{ userAuth.currentUser()?.email }}</span>
+                </div>
+                <svg class="acct__ok" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-label="Signed in"><path d="M20 6 9 17l-5-5"/></svg>
+              </div>
+            } @else {
+              <div class="acct-cta">
+                <button type="button" class="btn btn--primary" (click)="openAuth('signup', $event)">Create a free account</button>
+                <button type="button" class="btn btn--secondary" (click)="openAuth('signin', $event)">I already have an account</button>
+              </div>
+            }
+          </section>
+
+          <!-- Step 3 -->
+          <section class="step">
+            <header class="step__head">
+              <span class="step__num">3</span>
+              <div><h2>Confirm</h2><p>{{ price() === 0 ? 'This format is free — confirm to get access.' : 'You will be redirected to Stripe to pay securely.' }}</p></div>
+            </header>
+
+            @if (alreadyEnrolled()) {
+              <div class="alert alert--success">
+                You're already enrolled in the {{ format() === 'LIVE' ? 'live' : 'self-paced' }} version of this course.
+                <a routerLink="/workspace/courses"><strong>Go to My Courses</strong></a>
+              </div>
+            } @else {
+              <label class="agree">
+                <input type="checkbox" [checked]="agreed()" (change)="agreed.set($any($event.target).checked)" />
+                <span>I agree to the <a routerLink="/terms" target="_blank">Terms of Service</a> and <a routerLink="/privacy-policy" target="_blank">Privacy Policy</a>.</span>
+              </label>
+
+              @if (error()) { <div class="alert alert--error" role="alert">{{ error() }}</div> }
+
+              <button type="button" class="btn btn--primary btn--lg enr__submit" [disabled]="!canSubmit()" (click)="submit()">
+                @if (submitting()) { <span class="spinner spinner--sm" aria-hidden="true"></span> Processing… }
+                @else if (price() === 0) { Complete enrollment }
+                @else { Continue to payment · {{ usd(price()) }} }
+              </button>
+              @if (!step2Done()) { <p class="enr__hint">Sign in or create an account to continue.</p> }
+              @else if (!step1Done()) { <p class="enr__hint">Choose a start date to continue.</p> }
+              @else if (!agreed()) { <p class="enr__hint">Please accept the terms to continue.</p> }
+            }
+          </section>
+        </div>
+
+        <!-- Summary -->
+        <aside class="summary" aria-label="Order summary">
+          <div class="summary__card">
+            <div class="summary__course">
+              <app-course-cover class="summary__thumb" [src]="c.thumbnailUrl" [alt]="c.title" [title]="c.title" [category]="c.category" [compact]="true" />
+              <div>
+                <strong>{{ c.title }}</strong>
+                <span class="fmt" [class.fmt--live]="format() === 'LIVE'" [class.fmt--self]="format() === 'SELF_PACED'">{{ format() === 'LIVE' ? 'Live online classes' : 'Self-paced' }}</span>
+              </div>
+            </div>
+
+            <dl class="summary__rows">
+              @if (format() === 'LIVE' && selectedCohort(); as ch) {
+                <div><dt>Starts</dt><dd>{{ ch.startDate | date:'MMM d, y' }}</dd></div>
+                <div><dt>Schedule</dt><dd>{{ ch.schedule }} {{ ch.timezone }}</dd></div>
+                <div><dt>Duration</dt><dd>{{ c.live.durationWeeks }} weeks</dd></div>
+              } @else if (format() === 'SELF_PACED') {
+                <div><dt>Access</dt><dd>{{ c.selfPaced.accessDays ? c.selfPaced.accessDays + ' days' : 'Lifetime' }}</dd></div>
+                @if (c.selfPaced.durationHours) { <div><dt>Content</dt><dd>{{ c.selfPaced.durationHours }} hours</dd></div> }
+              }
+              <div><dt>Course price</dt><dd>{{ listPrice() === 0 ? 'Free' : usd(listPrice()) }}</dd></div>
+              @if (discount() > 0) { <div class="summary__disc"><dt>Discount</dt><dd>−{{ usd(discount()) }}</dd></div> }
+            </dl>
+            <div class="summary__total"><span>Total</span><strong>{{ price() === 0 ? 'Free' : usd(price()) }}</strong></div>
+
+            <ul class="summary__trust">
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                Secure payment processed by Stripe
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                Questions? <a routerLink="/contact" [queryParams]="{ type: 'course', course: c.slug, intent: 'enrollment' }">Contact us</a>
+              </li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    }
+  </div>
+</div>

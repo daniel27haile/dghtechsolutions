@@ -6,6 +6,11 @@ npm-debug.log*
 *.log
 .git
 .gitignore
-scripts
+# Only the preflight check ships in the image; seed/fix scripts are local-only (destructive).
+scripts/seed*.ts
+scripts/fix-*.ts
+tests
+dist
+coverage
 README.md
 DOCKER.md

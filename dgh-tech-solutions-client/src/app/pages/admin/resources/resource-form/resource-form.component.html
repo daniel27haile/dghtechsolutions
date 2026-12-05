@@ -6,9 +6,12 @@
       <button class="back-btn" (click)="back()">&#8592; Resources</button>
       <h1>{{ isEditing() ? 'Edit Resource' : 'New Resource' }}</h1>
     </div>
-    <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
-      {{ saving() ? 'Saving…' : (isEditing() ? 'Save Changes' : 'Create Resource') }}
-    </button>
+    <div class="header-actions">
+      @if (form.dirty && !saving()) { <span class="unsaved">Unsaved changes</span> }
+      <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : (isEditing() ? 'Save Changes' : 'Create Resource') }}
+      </button>
+    </div>
   </div>
 
   @if (loading()) {
@@ -40,9 +43,10 @@
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="f-desc">Description <span class="required">*</span></label>
+              <label class="form-label" for="f-desc">Short description <span class="required">*</span></label>
               <textarea id="f-desc" class="form-control" formControlName="description"
-                        placeholder="A short description of what this resource covers..." rows="4"></textarea>
+                        placeholder="One or two sentences on what this covers" rows="3"></textarea>
+              <span class="form-hint">Shown on the listing card and under the title.</span>
               @if (err('description', 'required'))  { <span class="form-error">Description is required.</span> }
               @if (err('description', 'minlength')) { <span class="form-error">At least 10 characters.</span> }
             </div>
@@ -79,7 +83,7 @@
                 }
               </select>
               @if (isPhased) {
-                <span class="form-hint">&#9888; Phased content: questions/cards can be assigned to Phase 1 or Phase 2.</span>
+                <span class="form-hint">Two-part material: each question or card can be put in part 1 or part 2. Learners finish part 1 before moving on.</span>
               }
             </div>
 
@@ -88,8 +92,8 @@
               <div class="upload-row">
                 <input #thumbFileInput type="file" accept="image/jpeg,image/png,image/webp"
                        class="upload-file-input" (change)="onThumbnailSelected($event)" />
-                <button type="button" class="btn-upload" (click)="thumbFileInput.click()" [disabled]="uploadingThumb()">
-                  {{ uploadingThumb() ? 'Uploading…' : '&#128247; Upload Image' }}
+                <button type="button" class="btn-upload" (click)="thumbFileInput.click()" [disabled]="uploadingThumb() || uploadsEnabled() === false">
+                  {{ uploadingThumb() ? 'Uploading…' : 'Upload image' }}
                 </button>
                 @if (uploadThumbError()) {
                   <span class="upload-error">{{ uploadThumbError() }}</span>
@@ -97,13 +101,69 @@
               </div>
               <input id="f-thumb" type="url" class="form-control" formControlName="thumbnailUrl"
                      placeholder="Or paste a hosted image URL…" style="margin-top:.5rem;" />
-              <span class="form-hint">Upload (JPEG/PNG/WebP, max 5 MB) or paste a URL.</span>
+              <span class="form-hint">
+                @if (uploadsEnabled() === false) { File uploads aren't set up yet (S3). Paste an https image link for now. }
+                @else { Upload a JPEG, PNG or WebP (max 5 MB), or paste an https link. }
+              </span>
             </div>
 
             <div class="form-group">
               <label class="form-label" for="f-tags">Tags</label>
               <input id="f-tags" type="text" class="form-control" formControlName="tags"
                      placeholder="aws, cloud, interview (comma separated)" />
+            </div>
+          </div>
+
+          <!-- Page details -->
+          <div class="form-card">
+            <h2 class="card-heading">Page details</h2>
+            <p class="form-hint" style="margin-bottom:1rem;">Everything here appears on the study material page. Leave a field empty to hide that section.</p>
+
+            <div class="form-group">
+              <label class="form-label" for="f-full">About (full description)</label>
+              <textarea id="f-full" class="form-control" formControlName="fullDescription" rows="5"
+                        placeholder="What learners will get, how it is organised, how to use it…"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="f-duration">Time to complete</label>
+              <input id="f-duration" type="text" class="form-control" formControlName="duration" placeholder="e.g. 45 min, 2 hours, 15 min read" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="f-learn">What you'll learn</label>
+              <textarea id="f-learn" class="form-control" formControlName="whatYouWillLearn" rows="4"
+                        placeholder="One point per line"></textarea>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="f-aud">Who it's for</label>
+                <textarea id="f-aud" class="form-control" formControlName="targetAudience" rows="3" placeholder="One per line"></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="f-req">Before you start</label>
+                <textarea id="f-req" class="form-control" formControlName="requirements" rows="3" placeholder="One per line"></textarea>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">What's inside</label>
+              <span class="form-hint" style="margin-bottom:.5rem;">Sections with their topics, shown as a table of contents.</span>
+              @for (sec of curriculum(); track $index; let i = $index; let last = $last) {
+                <div class="toc-edit">
+                  <div class="toc-edit__head">
+                    <input type="text" class="form-control" [value]="sec.sectionTitle" (input)="updateSection(i, 'sectionTitle', $any($event.target).value)"
+                           placeholder="Section title, e.g. Beginner" [attr.aria-label]="'Section ' + (i + 1) + ' title'" />
+                    <button type="button" class="btn-icon" (click)="moveSection(i, -1)" [disabled]="i === 0" aria-label="Move section up">&#8593;</button>
+                    <button type="button" class="btn-icon" (click)="moveSection(i, 1)" [disabled]="last" aria-label="Move section down">&#8595;</button>
+                    <button type="button" class="btn-icon danger" (click)="removeSection(i)" aria-label="Remove section">&#10005;</button>
+                  </div>
+                  <textarea class="form-control" rows="3" [value]="sec.lessonsText" (input)="updateSection(i, 'lessonsText', $any($event.target).value)"
+                            placeholder="Topics, one per line" [attr.aria-label]="'Section ' + (i + 1) + ' topics'"></textarea>
+                </div>
+              }
+              <button type="button" class="btn-upload" (click)="addSection()">+ Add section</button>
             </div>
           </div>
 
@@ -128,9 +188,6 @@
                         [checked]="isBundleSelected(res._id!)"
                         (change)="toggleBundleResource(res._id!)"
                       />
-                      <span class="bundle-item-icon">
-                        {{ res.type === 'PDF' ? '&#128196;' : res.type === 'MULTIPLE_CHOICE' ? '&#10003;' : '&#128276;' }}
-                      </span>
                       <span class="bundle-item-info">
                         <span class="bundle-item-title">{{ res.title }}</span>
                         <span class="bundle-item-meta">{{ res.type }} &bull; {{ res.isPaid ? ('$' + res.price) : 'Free' }}</span>
@@ -145,32 +202,45 @@
             </div>
           }
 
-          <!-- PDF-specific fields -->
+          <!-- PDF file -->
           @if (currentType() === 'PDF') {
             <div class="form-card">
-              <h2 class="card-heading">PDF Settings</h2>
-              <div class="form-group">
-                <label class="form-label">PDF File</label>
-                <div class="upload-row">
-                  <input #pdfFileInput type="file" accept="application/pdf"
-                         class="upload-file-input" (change)="onPdfSelected($event)" />
-                  <button type="button" class="btn-upload" (click)="pdfFileInput.click()" [disabled]="uploadingPdf()">
-                    {{ uploadingPdf() ? 'Uploading…' : '&#128196; Upload PDF' }}
-                  </button>
-                  @if (uploadPdfError()) {
-                    <span class="upload-error">{{ uploadPdfError() }}</span>
-                  }
+              <h2 class="card-heading">PDF file</h2>
+
+              @if (uploadsEnabled() === false) {
+                <div class="storage-note">
+                  <strong>File uploads aren't set up yet.</strong>
+                  Once the S3 settings are added on the server, an Upload button appears here and files are stored privately.
+                  Until then, paste a link to a PDF hosted elsewhere (https://…).
                 </div>
-                <input id="f-pdf" type="text" class="form-control" formControlName="pdfUrl"
-                       placeholder="S3 key (set automatically after upload)" style="margin-top:.5rem;" readonly />
-                <span class="form-hint">Upload a PDF (max 50 MB). The S3 key is stored automatically.</span>
-              </div>
+              }
+
               <div class="form-group">
-                <label class="form-label" for="f-preview">Free Preview Pages</label>
-                <input id="f-preview" type="number" class="form-control" formControlName="previewPageLimit"
-                       min="0" />
-                <span class="form-hint">Number of pages visible before a paywall is shown.</span>
+                @if (uploadsEnabled() !== false) {
+                  <div class="upload-row">
+                    <input #pdfFileInput type="file" accept="application/pdf" class="upload-file-input" (change)="onPdfSelected($event)" />
+                    <button type="button" class="btn-upload" (click)="pdfFileInput.click()" [disabled]="uploadingPdf() || uploadsEnabled() === null">
+                      {{ uploadingPdf() ? 'Uploading…' : pdfSource === 'none' ? 'Upload PDF' : 'Replace PDF' }}
+                    </button>
+                    <span class="form-hint" style="margin:0;">Max 50 MB. Stored privately; only learners with access can open it.</span>
+                  </div>
+                }
+
+                <label class="form-label" for="f-pdf" style="margin-top:.75rem;">{{ uploadsEnabled() === false ? 'PDF link' : 'Or paste a link' }}</label>
+                <input id="f-pdf" type="text" class="form-control" formControlName="pdfUrl"
+                       placeholder="https://… (filled in automatically after an upload)" />
+                @if (err('pdfUrl', 'fileLink')) { <span class="form-error">Use an uploaded file or a link starting with https://</span> }
+                @if (uploadPdfError()) { <span class="form-error">{{ uploadPdfError() }}</span> }
+
+                @if (pdfSource !== 'none' && !invalid('pdfUrl')) {
+                  <div class="pdf-status">
+                    <span>{{ pdfSource === 'upload' ? 'Uploaded file (private)' : 'External link' }}</span>
+                    <button type="button" class="btn-link" (click)="previewPdf()" [disabled]="previewingPdf()">{{ previewingPdf() ? 'Opening…' : 'Open PDF' }}</button>
+                    <button type="button" class="btn-link danger" (click)="clearPdf()">Remove</button>
+                  </div>
+                }
               </div>
+              <p class="form-hint">Paid PDFs open only for learners who bought them (or a bundle that includes them). Free PDFs open for everyone.</p>
             </div>
           }
         </div>
@@ -185,9 +255,13 @@
               <input type="checkbox" id="f-published" formControlName="isPublished" />
               <label for="f-published">Published (visible to users)</label>
             </div>
+            @if (missingContent()) {
+              <p class="publish-warning">{{ missingContent() }}</p>
+            }
             <div class="form-group">
               <label class="form-label" for="f-order">Display Order</label>
               <input id="f-order" type="number" class="form-control" formControlName="displayOrder" min="0" />
+              <span class="form-hint">Lower numbers appear first in the default "Recommended" order. Featured items always come first.</span>
             </div>
           </div>
 
@@ -201,14 +275,7 @@
             </div>
 
             @if (!form.get('pricingIsFree')?.value) {
-              <div class="form-group">
-                <label class="form-label" for="f-currency">Currency</label>
-                <select id="f-currency" class="form-control" formControlName="pricingCurrency">
-                  <option value="USD">USD ($)</option>
-                  <option value="EUR">EUR (€)</option>
-                  <option value="GBP">GBP (£)</option>
-                </select>
-              </div>
+              <p class="form-hint" style="margin:0 0 .85rem;">Prices are in US dollars (USD), the currency checkout charges in.</p>
 
               <div class="form-row">
                 <div class="form-group">
@@ -248,6 +315,22 @@
                 <span class="pricing-preview__label">Preview:</span>
                 <span class="pricing-preview__value">{{ pricingPreview }}</span>
               </div>
+
+              @if (previewUnit()) {
+                <div class="form-group" style="margin-top:1rem;">
+                  <label class="form-label" for="f-preview">Free preview</label>
+                  <div class="preview-input">
+                    <input id="f-preview" type="number" class="form-control" formControlName="previewPageLimit" min="0" max="50" />
+                    <span>{{ previewUnit() }}</span>
+                  </div>
+                  <span class="form-hint">
+                    @if (currentType() === 'PDF') { People can read this many pages before buying. They get a separate short file, never the full PDF. }
+                    @else { People can try this many {{ previewUnit() }} before buying. }
+                    0 = no free preview.
+                  </span>
+                  @if (err('previewPageLimit', 'max')) { <span class="form-error">50 at most.</span> }
+                </div>
+              }
             }
           </div>
 
@@ -370,10 +453,10 @@
               </div>
               @if (isPhased) {
                 <div class="form-group">
-                  <label class="form-label">Phase</label>
+                  <label class="form-label">Part</label>
                   <select class="form-control" formControlName="phase">
-                    <option [value]="1">Phase 1</option>
-                    <option [value]="2">Phase 2</option>
+                    <option [value]="1">Part 1</option>
+                    <option [value]="2">Part 2</option>
                   </select>
                 </div>
               }
@@ -420,10 +503,10 @@
               </div>
               @if (isPhased) {
                 <div class="form-group">
-                  <label class="form-label">Phase</label>
+                  <label class="form-label">Part</label>
                   <select class="form-control" formControlName="phase">
-                    <option [value]="1">Phase 1</option>
-                    <option [value]="2">Phase 2</option>
+                    <option [value]="1">Part 1</option>
+                    <option [value]="2">Part 2</option>
                   </select>
                 </div>
               }
@@ -479,10 +562,10 @@
                       </div>
                       @if (isPhased) {
                         <div class="form-group">
-                          <label class="form-label">Phase</label>
+                          <label class="form-label">Part</label>
                           <select class="form-control" formControlName="phase">
-                            <option [value]="1">Phase 1</option>
-                            <option [value]="2">Phase 2</option>
+                            <option [value]="1">Part 1</option>
+                            <option [value]="2">Part 2</option>
                           </select>
                         </div>
                       }
@@ -504,7 +587,7 @@
                     <div class="content-item-num">{{ i + 1 }}</div>
                     <div class="content-item-body">
                       @if (isPhased) {
-                        <span class="phase-badge" [class.phase-badge--2]="q.phase === 2">Phase {{ q.phase ?? 1 }}</span>
+                        <span class="phase-badge" [class.phase-badge--2]="q.phase === 2">Part {{ q.phase ?? 1 }}</span>
                       }
                       <p class="content-item-text">{{ q.question }}</p>
                       <div class="content-item-choices">
@@ -515,7 +598,7 @@
                         }
                       </div>
                       @if (q.explanation) {
-                        <p class="content-item-hint">&#128161; {{ q.explanation }}</p>
+                        <p class="content-item-hint"><strong>Explanation:</strong> {{ q.explanation }}</p>
                       }
                     </div>
                     <div class="content-item-actions">
@@ -564,10 +647,10 @@
                       </div>
                       @if (isPhased) {
                         <div class="form-group">
-                          <label class="form-label">Phase</label>
+                          <label class="form-label">Part</label>
                           <select class="form-control" formControlName="phase">
-                            <option [value]="1">Phase 1</option>
-                            <option [value]="2">Phase 2</option>
+                            <option [value]="1">Part 1</option>
+                            <option [value]="2">Part 2</option>
                           </select>
                         </div>
                       }
@@ -584,12 +667,12 @@
                     <div class="content-item-num">{{ i + 1 }}</div>
                     <div class="content-item-body">
                       @if (isPhased) {
-                        <span class="phase-badge" [class.phase-badge--2]="c.phase === 2">Phase {{ c.phase ?? 1 }}</span>
+                        <span class="phase-badge" [class.phase-badge--2]="c.phase === 2">Part {{ c.phase ?? 1 }}</span>
                       }
                       <p class="content-item-text"><strong>Q:</strong> {{ c.question }}</p>
                       <p class="content-item-text" style="margin-top:.35rem;"><strong>A:</strong> {{ c.answer }}</p>
                       @if (c.explanation) {
-                        <p class="content-item-hint">&#128161; {{ c.explanation }}</p>
+                        <p class="content-item-hint"><strong>Explanation:</strong> {{ c.explanation }}</p>
                       }
                     </div>
                     <div class="content-item-actions">
@@ -606,15 +689,9 @@
 
       </div>
     } @else if (isEditing() && currentType() === 'PDF') {
-      <div class="content-info-banner">
-        <span>&#128196;</span>
-        PDF resources don't have individual questions — manage the PDF URL and preview settings in the form above.
-      </div>
+      <div class="content-info-banner">PDF materials have no questions or cards. Manage the file in the PDF section above.</div>
     } @else if (!isEditing()) {
-      <div class="content-info-banner">
-        <span>&#128161;</span>
-        Save the resource first, then you'll be able to add questions or flashcards here.
-      </div>
+      <div class="content-info-banner">Save the material first, then you can add its questions or flashcards here.</div>
     }
 
   }

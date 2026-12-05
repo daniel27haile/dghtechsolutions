@@ -50,7 +50,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #2563eb;
+  background: #1b5bd9;
   color: #fff;
   font-size: .72rem;
   font-weight: 700;
@@ -160,7 +160,7 @@
 
 .cart-item__old-price {
   font-size: .78rem;
-  color: #9ca3af;
+  color: var(--muted);
   text-decoration: line-through;
 }
 
@@ -177,7 +177,7 @@
   flex-shrink: 0;
   background: none;
   border: none;
-  color: #9ca3af;
+  color: var(--muted);
   font-size: .9rem;
   cursor: pointer;
   padding: .25rem;
@@ -206,7 +206,7 @@
   font-family: inherit;
   outline: none;
   transition: border-color .15s;
-  &:focus { border-color: #2563eb; }
+  &:focus { border-color: #1b5bd9; }
 }
 
 .cart-coupon__apply { white-space: nowrap; }
@@ -276,7 +276,7 @@
 
   &--total {
     font-size: 1rem;
-    font-weight: 800;
+    font-weight: 700;
     color: #111827;
     padding-top: .45rem;
     border-top: 1px solid #e5e7eb;

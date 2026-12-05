@@ -1,0 +1,163 @@
+@if (loading()) {
+  <div class="lx-state"><span class="spinner"></span></div>
+} @else if (error()) {
+  <div class="lx-state">
+    @if (error() === 'not-enrolled') {
+      <h1>You're not enrolled in this course</h1>
+      <p>Lessons and class details are available after you enroll.</p>
+      <div class="lx-state__actions">
+        <a [routerLink]="['/courses', courseSlug]" class="btn btn--primary">View course &amp; enroll</a>
+        <a routerLink="/workspace/courses" class="btn btn--secondary">My Courses</a>
+      </div>
+    } @else if (error() === 'not-found') {
+      <h1>Course not found</h1>
+      <a routerLink="/resources" class="btn btn--primary">Browse courses</a>
+    } @else {
+      <h1>Something went wrong</h1>
+      <p>We couldn't load this course. Please refresh the page.</p>
+    }
+  </div>
+} @else {
+  @let d = data()!;
+  <div class="lx">
+    <!-- Top bar -->
+    <header class="lx-top">
+      <a routerLink="/workspace/courses" class="lx-top__back" aria-label="Back to My Courses">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        <span>My Courses</span>
+      </a>
+      <div class="lx-top__title">
+        <strong>{{ d.course.title }}</strong>
+        <span class="lx-top__fmts">
+          @for (f of d.formats; track f) { <span class="fmt" [class.fmt--live]="f === 'LIVE'" [class.fmt--self]="f === 'SELF_PACED'">{{ f === 'LIVE' ? 'Live online' : 'Self-paced' }}</span> }
+        </span>
+      </div>
+      <div class="lx-top__progress" [attr.aria-label]="percent() + '% complete'">
+        <span class="lx-bar"><span [style.width.%]="percent()"></span></span>
+        <span>{{ percent() }}%</span>
+      </div>
+      <button type="button" class="btn btn--secondary btn--sm lx-top__nav" (click)="navOpen.set(!navOpen())" [attr.aria-expanded]="navOpen()" aria-controls="lx-nav">Contents</button>
+    </header>
+
+    <div class="lx-body">
+      <!-- Curriculum -->
+      <nav class="lx-nav" id="lx-nav" [class.is-open]="navOpen()" aria-label="Course contents">
+        @if (isLive()) {
+          <button type="button" class="lx-nav__overview" [class.is-active]="!currentId()" (click)="open(null)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+            Live class details
+          </button>
+        }
+        @for (m of d.course.curriculum; track m._id; let mi = $index) {
+          <div class="lx-mod">
+            <p class="lx-mod__title"><span>Module {{ mi + 1 }}</span>{{ m.title }}</p>
+            <ul>
+              @for (l of m.lessons; track l._id) {
+                <li>
+                  <button type="button" class="lx-les" [class.is-active]="l._id === currentId()" [class.is-done]="completed().has(l._id)" (click)="open(l)" [attr.aria-current]="l._id === currentId() ? 'true' : null">
+                    <span class="lx-les__check" aria-hidden="true">
+                      @if (completed().has(l._id)) { <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> }
+                    </span>
+                    <span class="lx-les__title">{{ l.title }}</span>
+                    @if (l.duration) { <span class="lx-les__dur">{{ l.duration }}</span> }
+                    <span class="sr-only">{{ completed().has(l._id) ? '(completed)' : '' }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+        @if (!d.course.curriculum.length) { <p class="lx-nav__empty">Lessons will appear here when they are published.</p> }
+        <!-- The course's coding exercises (hidden when there are none) -->
+        <app-course-exercises [courseId]="d.course._id" variant="learn" />
+      </nav>
+      @if (navOpen()) { <div class="lx-scrim" (click)="navOpen.set(false)" aria-hidden="true"></div> }
+
+      <!-- Main -->
+      <main class="lx-main">
+        @if (!current()) {
+          <!-- Overview (live class details or empty course) -->
+          @if (d.cohort; as c) {
+            <section class="lx-class">
+              <span class="fmt fmt--live">Live online class</span>
+              <h1>{{ c.label }}</h1>
+              <dl class="lx-class__facts">
+                <div><dt>Starts</dt><dd>{{ c.startDate | date:'EEEE, MMM d, y' }}</dd></div>
+                @if (c.endDate) { <div><dt>Ends</dt><dd>{{ c.endDate | date:'MMM d, y' }}</dd></div> }
+                <div><dt>Schedule</dt><dd>{{ c.schedule }} {{ c.timezone }}</dd></div>
+                @if (d.course.live.sessionLength) { <div><dt>Session length</dt><dd>{{ d.course.live.sessionLength }}</dd></div> }
+                @if (d.course.instructor.name) { <div><dt>Instructor</dt><dd>{{ d.course.instructor.name }}</dd></div> }
+              </dl>
+              <div class="lx-class__join">
+                @if (classState() === 'ended') {
+                  <p>This class has ended. Recordings and materials remain available in the lessons.</p>
+                } @else if (c.meetingUrl) {
+                  <a [href]="c.meetingUrl" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--lg">
+                    {{ classState() === 'running' ? 'Join live class' : 'Open class link' }}
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+                  </a>
+                  <p>This link is private to enrolled learners — please don't share it.</p>
+                } @else {
+                  <p><strong>The joining link isn't available yet.</strong> It will appear here before the first session.</p>
+                }
+              </div>
+            </section>
+          }
+          @if (d.course.curriculum.length) {
+            <section class="lx-intro">
+              <h2>Course materials</h2>
+              <p>{{ lessons().length }} lessons across {{ d.course.curriculum.length }} modules. Recordings and notes are added here as the course progresses.</p>
+              <button type="button" class="btn btn--secondary" (click)="open(lessons()[0])">Start with lesson 1</button>
+            </section>
+          }
+        } @else {
+          @let l = current()!;
+          <article class="lx-lesson">
+            <p class="lx-lesson__crumb">{{ moduleOf()?.title }} <span aria-hidden="true">·</span> Lesson {{ index() + 1 }} of {{ lessons().length }}</p>
+            <h1>{{ l.title }}</h1>
+
+            @if (video(); as v) {
+              <div class="lx-video">
+                @if (v.kind === 'iframe') {
+                  <iframe [src]="v.url" [title]="l.title" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>
+                } @else if (v.kind === 'file') {
+                  <video [src]="v.url" controls preload="metadata"></video>
+                } @else {
+                  <a class="lx-video__link" [href]="v.url" target="_blank" rel="noopener noreferrer">Open lesson video</a>
+                }
+              </div>
+            }
+
+            @if (l.content) { <div class="lx-content">{{ l.content }}</div> }
+            @if (!video() && !l.content && !l.resource) {
+              <p class="lx-muted">Content for this lesson hasn't been published yet.@if (isLive()) { It will be added after the live session.}</p>
+            }
+
+            @if (l.resource; as r) {
+              <a class="lx-res" [routerLink]="['/resources', r._id]">
+                <span class="lx-res__ico" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                </span>
+                <span class="lx-res__body"><span>{{ resourceLabel(r.type) }}</span><strong>{{ r.title }}</strong></span>
+                <span class="lx-res__cta">Open</span>
+              </a>
+            }
+
+            <footer class="lx-lesson__foot">
+              <button type="button" class="btn btn--secondary" [disabled]="!prev()" (click)="open(prev())">Previous</button>
+              <button type="button" class="btn" [class.btn--primary]="!completed().has(l._id)" [class.btn--secondary]="completed().has(l._id)" [disabled]="saving()" (click)="toggleComplete()">
+                @if (completed().has(l._id)) { Mark as not complete } @else if (next()) { Mark complete &amp; continue } @else { Mark complete }
+              </button>
+              @if (completed().has(l._id) && next()) {
+                <button type="button" class="btn btn--primary" (click)="open(next())">Next lesson</button>
+              }
+            </footer>
+            @if (percent() === 100) {
+              <div class="lx-done">You've completed every lesson in this course.@if (d.course.certificate) { Contact us to receive your certificate of completion.}</div>
+            }
+          </article>
+        }
+      </main>
+    </div>
+  </div>
+}

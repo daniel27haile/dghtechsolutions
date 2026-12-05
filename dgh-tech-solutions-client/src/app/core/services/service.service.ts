@@ -13,12 +13,6 @@ export class ServiceService {
   getActive(): Observable<ApiResponse<Service[]>> {
     return this.http.get<ApiResponse<Service[]>>(this.base);
   }
-  getFeatured(): Observable<ApiResponse<Service[]>> {
-    return this.http.get<ApiResponse<Service[]>>(`${this.base}/featured`);
-  }
-  getBySlug(slug: string): Observable<ApiResponse<Service>> {
-    return this.http.get<ApiResponse<Service>>(`${this.base}/${slug}`);
-  }
 
   // ── Admin ─────────────────────────────────────────────────────────────────
   getAll(): Observable<ApiResponse<Service[]>> {

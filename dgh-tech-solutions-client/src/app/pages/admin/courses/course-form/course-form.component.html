@@ -1,0 +1,309 @@
+<div class="cf">
+  <header class="cf__head">
+    <div>
+      <a routerLink="/admin/courses" class="cf__back">← All courses</a>
+      <h1>{{ id ? 'Edit course' : 'New course' }}</h1>
+    </div>
+    <div class="cf__head-actions">
+      @if (saved()) { <span class="cf__saved">Saved</span> }
+      @if (id && m.isPublished && m.slug) { <a class="btn btn--secondary btn--sm" [href]="'/courses/' + m.slug" target="_blank" rel="noopener">View live page</a> }
+      <button type="button" class="btn btn--primary btn--sm" (click)="save()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save course' }}</button>
+    </div>
+  </header>
+
+  @if (error()) { <div class="alert alert--error" role="alert">{{ error() }}</div> }
+
+  @if (loading()) {
+    <div style="padding:3rem;text-align:center"><span class="spinner"></span></div>
+  } @else {
+  <div class="cf__layout">
+    <nav class="cf__nav" aria-label="Form sections">
+      <button type="button" [class.is-active]="section() === 'basics'" (click)="go('basics')">Basics</button>
+      <button type="button" [class.is-active]="section() === 'content'" (click)="go('content')">Outcomes &amp; audience</button>
+      <button type="button" [class.is-active]="section() === 'curriculum'" (click)="go('curriculum')">Curriculum</button>
+      <button type="button" [class.is-active]="section() === 'formats'" (click)="go('formats')">Formats &amp; pricing</button>
+      <button type="button" [class.is-active]="section() === 'instructor'" (click)="go('instructor')">Instructor &amp; FAQ</button>
+      <button type="button" [class.is-active]="section() === 'publish'" (click)="go('publish')">Publishing</button>
+    </nav>
+
+    <div class="cf__main">
+      <!-- Basics -->
+      <section id="cf-basics" class="panel">
+        <h2>Basics</h2>
+        <div class="form-group">
+          <label class="form-label" for="title">Title *</label>
+          <input id="title" class="form-control" [(ngModel)]="m.title" maxlength="160" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="subtitle">Subtitle</label>
+          <input id="subtitle" class="form-control" [(ngModel)]="m.subtitle" maxlength="300" placeholder="One sentence that describes the outcome" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="category">Category</label>
+            <input id="category" class="form-control" [(ngModel)]="m.category" list="cats" />
+            <datalist id="cats">@for (c of categories; track c) { <option [value]="c"></option> }</datalist>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="level">Level</label>
+            <select id="level" class="form-control" [(ngModel)]="m.level">@for (l of levels; track l) { <option [value]="l">{{ l }}</option> }</select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="language">Language</label>
+            <input id="language" class="form-control" [(ngModel)]="m.language" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="slug">URL slug</label>
+            <input id="slug" class="form-control" [(ngModel)]="m.slug" placeholder="Generated from title" />
+            <span class="form-hint">/courses/{{ m.slug || 'generated-from-title' }}</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="thumb">Thumbnail image URL</label>
+          <input id="thumb" class="form-control" [(ngModel)]="m.thumbnailUrl" placeholder="https://… (16:9, at least 1280×720)" />
+          <span class="form-hint">Leave empty to use a designed cover based on the category.</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="desc">Description</label>
+          <textarea id="desc" class="form-control" rows="6" [(ngModel)]="m.description"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tags">Tags</label>
+          <input id="tags" class="form-control" [(ngModel)]="m.tags" placeholder="Angular, Node.js, MongoDB" />
+          <span class="form-hint">Comma-separated. Used by catalog search.</span>
+        </div>
+      </section>
+
+      <!-- Content -->
+      <section id="cf-content" class="panel">
+        <h2>Outcomes &amp; audience</h2>
+        <p class="panel__hint">One item per line.</p>
+        <div class="form-group">
+          <label class="form-label" for="outcomes">What learners will learn</label>
+          <textarea id="outcomes" class="form-control" rows="5" [(ngModel)]="m.outcomes"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="req">Requirements</label>
+            <textarea id="req" class="form-control" rows="4" [(ngModel)]="m.requirements"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="aud">Who it's for</label>
+            <textarea id="aud" class="form-control" rows="4" [(ngModel)]="m.audience"></textarea>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tools">Tools &amp; technologies</label>
+          <textarea id="tools" class="form-control" rows="3" [(ngModel)]="m.tools"></textarea>
+        </div>
+      </section>
+
+      <!-- Curriculum -->
+      <section id="cf-curriculum" class="panel">
+        <div class="panel__head">
+          <h2>Curriculum</h2>
+          <button type="button" class="btn btn--secondary btn--sm" (click)="addModule()">+ Add module</button>
+        </div>
+        @if (curriculum.length === 0) { <p class="panel__hint">No modules yet. Add modules and lessons to show the course outline.</p> }
+        @for (mod of curriculum; track $index; let mi = $index) {
+          <div class="mod">
+            <div class="mod__head">
+              <span class="mod__num">Module {{ mi + 1 }}</span>
+              <div class="mod__tools">
+                <button type="button" class="icon-btn" (click)="moveModule(mi, -1)" [disabled]="mi === 0" aria-label="Move up">↑</button>
+                <button type="button" class="icon-btn" (click)="moveModule(mi, 1)" [disabled]="mi === curriculum.length - 1" aria-label="Move down">↓</button>
+                <button type="button" class="icon-btn icon-btn--danger" (click)="removeModule(mi)" aria-label="Remove module">✕</button>
+              </div>
+            </div>
+            <input class="form-control" [(ngModel)]="mod.title" placeholder="Module title" [attr.aria-label]="'Module ' + (mi + 1) + ' title'" />
+            <input class="form-control" [(ngModel)]="mod.summary" placeholder="Short summary (optional)" style="margin-top:.5rem" aria-label="Module summary" />
+            <div class="lessons">
+              @for (l of mod.lessons; track $index; let li = $index) {
+                <div class="lesson-wrap">
+                  <div class="lesson">
+                    <input class="form-control" [(ngModel)]="l.title" placeholder="Lesson title" aria-label="Lesson title" />
+                    <input class="form-control lesson__dur" [(ngModel)]="l.duration" placeholder="12 min" aria-label="Duration" />
+                    <button type="button" class="text-btn lesson__more" (click)="toggleLesson(lessonKey(mi, li))" [attr.aria-expanded]="openLesson() === lessonKey(mi, li)">
+                      {{ openLesson() === lessonKey(mi, li) ? 'Hide content' : 'Content' }}
+                      @if (l.videoUrl || l.content || l.resourceId) { <span class="lesson__dot" aria-label="has content"></span> }
+                    </button>
+                    <button type="button" class="icon-btn icon-btn--danger" (click)="removeLesson(mi, li)" aria-label="Remove lesson">✕</button>
+                  </div>
+                  @if (openLesson() === lessonKey(mi, li)) {
+                    <div class="lesson__details">
+                      <div class="form-group">
+                        <label class="form-label">Video URL</label>
+                        <input class="form-control" aria-label="Video URL" [(ngModel)]="l.videoUrl" placeholder="https://www.youtube.com/watch?v=… · Vimeo · Loom · .mp4" />
+                        <span class="form-hint">Only enrolled learners can see it, unless the lesson is marked as a free preview.</span>
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label">Lesson notes</label>
+                        <textarea class="form-control" rows="4" aria-label="Lesson notes" [(ngModel)]="l.content" placeholder="Summary, key points, links, exercises…"></textarea>
+                      </div>
+                      <div class="form-row">
+                        <div class="form-group">
+                          <label class="form-label">Linked study resource</label>
+                          <select class="form-control" aria-label="Linked study resource" [(ngModel)]="l.resourceId">
+                            <option value="">None</option>
+                            @for (r of resources(); track r._id) { <option [value]="r._id">{{ r.title }} ({{ r.type === 'MULTIPLE_CHOICE' ? 'Quiz' : r.type === 'SHORT_ANSWER' ? 'Flashcards' : r.type === 'BUNDLE' ? 'Bundle' : 'PDF' }}{{ r.isPaid ? ', paid' : '' }})</option> }
+                          </select>
+                          <span class="form-hint">Enrolled learners get access to it, even if it's sold separately.</span>
+                        </div>
+                        <div class="form-group">
+                          <label class="form-label">Visibility</label>
+                          <label class="form-check" style="height:44px"><input type="checkbox" [(ngModel)]="l.isPreview" /> Free preview (visible to everyone)</label>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+              <button type="button" class="text-btn" (click)="addLesson(mi)">+ Add lesson</button>
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- Formats -->
+      <section id="cf-formats" class="panel">
+        <h2>Formats &amp; pricing</h2>
+        <p class="panel__hint">Offer the course self-paced, as live online classes, or both. Each format can be free or paid independently.</p>
+
+        <div class="fmt-box" [class.is-on]="m.selfPaced.enabled">
+          <label class="fmt-box__toggle">
+            <input type="checkbox" [(ngModel)]="m.selfPaced.enabled" />
+            <span class="fmt fmt--self">Self-paced</span>
+            <span class="fmt-box__desc">On-demand access</span>
+          </label>
+          @if (m.selfPaced.enabled) {
+            <div class="fmt-box__body">
+              <div class="price-type" role="radiogroup" aria-label="Self-paced pricing">
+                <label [class.is-active]="isFree('selfPaced')"><input type="radio" name="sp-price" [checked]="isFree('selfPaced')" (change)="setFree('selfPaced', true)" /> Free</label>
+                <label [class.is-active]="!isFree('selfPaced')"><input type="radio" name="sp-price" [checked]="!isFree('selfPaced')" (change)="setFree('selfPaced', false)" /> Paid</label>
+              </div>
+              <div class="grid4">
+                @if (!isFree('selfPaced')) {
+                  <label class="form-group"><span class="form-label">Price (USD)</span><input type="number" min="1" class="form-control" [(ngModel)]="m.selfPaced.price" /></label>
+                  <label class="form-group"><span class="form-label">Sale price</span><input type="number" min="0" class="form-control" [(ngModel)]="m.selfPaced.salePrice" placeholder="—" /></label>
+                }
+                <label class="form-group"><span class="form-label">Hours of content</span><input type="number" min="0" class="form-control" [(ngModel)]="m.selfPaced.durationHours" /></label>
+                <label class="form-group"><span class="form-label">Lessons</span><input type="number" min="0" class="form-control" [(ngModel)]="m.selfPaced.lessonCount" /></label>
+              </div>
+              <div class="form-row">
+                <label class="form-group"><span class="form-label">Access (days)</span><input type="number" min="0" class="form-control" [(ngModel)]="m.selfPaced.accessDays" /><span class="form-hint">0 = lifetime access</span></label>
+                <label class="form-group"><span class="form-label">What's included (one per line)</span><textarea class="form-control" rows="3" [(ngModel)]="m.selfPaced.includes"></textarea></label>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="fmt-box" [class.is-on]="m.live.enabled">
+          <label class="fmt-box__toggle">
+            <input type="checkbox" [(ngModel)]="m.live.enabled" />
+            <span class="fmt fmt--live">Live online classes</span>
+            <span class="fmt-box__desc">Scheduled, instructor-led</span>
+          </label>
+          @if (m.live.enabled) {
+            <div class="fmt-box__body">
+              <div class="price-type" role="radiogroup" aria-label="Live class pricing">
+                <label [class.is-active]="isFree('live')"><input type="radio" name="lv-price" [checked]="isFree('live')" (change)="setFree('live', true)" /> Free</label>
+                <label [class.is-active]="!isFree('live')"><input type="radio" name="lv-price" [checked]="!isFree('live')" (change)="setFree('live', false)" /> Paid</label>
+              </div>
+              <div class="grid4">
+                @if (!isFree('live')) {
+                  <label class="form-group"><span class="form-label">Price (USD)</span><input type="number" min="1" class="form-control" [(ngModel)]="m.live.price" /></label>
+                  <label class="form-group"><span class="form-label">Sale price</span><input type="number" min="0" class="form-control" [(ngModel)]="m.live.salePrice" placeholder="—" /></label>
+                }
+                <label class="form-group"><span class="form-label">Duration (weeks)</span><input type="number" min="0" class="form-control" [(ngModel)]="m.live.durationWeeks" /></label>
+                <label class="form-group"><span class="form-label">Sessions / week</span><input type="number" min="0" class="form-control" [(ngModel)]="m.live.sessionsPerWeek" /></label>
+              </div>
+              <div class="form-row">
+                <label class="form-group"><span class="form-label">Session length</span><input class="form-control" [(ngModel)]="m.live.sessionLength" placeholder="2 hours" /></label>
+                <label class="form-group"><span class="form-label">What's included (one per line)</span><textarea class="form-control" rows="3" [(ngModel)]="m.live.includes"></textarea></label>
+              </div>
+
+              <div class="panel__head" style="margin-top:.5rem">
+                <h3>Class dates</h3>
+                <button type="button" class="btn btn--secondary btn--sm" (click)="addCohort()">+ Add class date</button>
+              </div>
+              @if (cohorts.length === 0) { <p class="panel__hint">Add at least one class date so learners can enroll in the live format.</p> }
+              @for (ch of cohorts; track $index; let i = $index) {
+                <div class="cohort">
+                  <div class="cohort__grid">
+                    <label class="form-group"><span class="form-label">Name *</span><input class="form-control" [(ngModel)]="ch.label" placeholder="Weekend batch" /></label>
+                    <label class="form-group"><span class="form-label">Start date *</span><input type="date" class="form-control" [(ngModel)]="ch.startDate" /></label>
+                    <label class="form-group"><span class="form-label">End date</span><input type="date" class="form-control" [(ngModel)]="ch.endDate" /></label>
+                    <label class="form-group"><span class="form-label">Schedule</span><input class="form-control" [(ngModel)]="ch.schedule" placeholder="Sat & Sun · 9:00–11:00 AM" /></label>
+                    <label class="form-group"><span class="form-label">Time zone</span><input class="form-control" [(ngModel)]="ch.timezone" placeholder="PT" /></label>
+                    <label class="form-group"><span class="form-label">Seats</span><input type="number" min="0" class="form-control" [(ngModel)]="ch.seatsTotal" /><span class="form-hint">0 = unlimited · {{ ch.seatsTaken || 0 }} taken</span></label>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Meeting link</label>
+                    <input class="form-control" aria-label="Meeting link" [(ngModel)]="ch.meetingUrl" placeholder="https://zoom.us/j/… or https://meet.google.com/…" />
+                    <span class="form-hint">Private — shown only to learners enrolled in this class, on their class page.</span>
+                  </div>
+                  <div class="cohort__foot">
+                    <label class="form-check">
+                      <input type="checkbox" [checked]="ch.status === 'OPEN'" (change)="ch.status = $any($event.target).checked ? 'OPEN' : 'CLOSED'" />
+                      Open for enrollment
+                    </label>
+                    <button type="button" class="text-btn text-btn--danger" (click)="removeCohort(i)">Remove</button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- Instructor -->
+      <section id="cf-instructor" class="panel">
+        <h2>Instructor</h2>
+        <div class="form-row">
+          <label class="form-group"><span class="form-label">Name</span><input class="form-control" [(ngModel)]="m.instructor.name" /></label>
+          <label class="form-group"><span class="form-label">Title</span><input class="form-control" [(ngModel)]="m.instructor.title" placeholder="Senior Software Engineer" /></label>
+        </div>
+        <div class="form-row">
+          <label class="form-group"><span class="form-label">Photo URL</span><input class="form-control" [(ngModel)]="m.instructor.avatarUrl" /></label>
+          <label class="form-group"><span class="form-label">LinkedIn URL</span><input class="form-control" [(ngModel)]="m.instructor.linkedinUrl" /></label>
+        </div>
+        <label class="form-group"><span class="form-label">Bio</span><textarea class="form-control" rows="4" [(ngModel)]="m.instructor.bio"></textarea></label>
+
+        <div class="panel__head" style="margin-top:1.5rem">
+          <h3>FAQ</h3>
+          <button type="button" class="btn btn--secondary btn--sm" (click)="addFaq()">+ Add question</button>
+        </div>
+        @for (f of faqs; track $index; let i = $index) {
+          <div class="faq">
+            <input class="form-control" [(ngModel)]="f.question" placeholder="Question" aria-label="Question" />
+            <textarea class="form-control" rows="2" [(ngModel)]="f.answer" placeholder="Answer" aria-label="Answer"></textarea>
+            <button type="button" class="text-btn text-btn--danger" (click)="removeFaq(i)">Remove</button>
+          </div>
+        }
+      </section>
+
+      <!-- Publish -->
+      <section id="cf-publish" class="panel">
+        <h2>Publishing</h2>
+        <div class="toggles">
+          <label class="form-check"><input type="checkbox" [(ngModel)]="m.isPublished" /> Published (visible in the catalog)</label>
+          <label class="form-check"><input type="checkbox" [(ngModel)]="m.isFeatured" /> Featured on the home page</label>
+          <label class="form-check"><input type="checkbox" [(ngModel)]="m.certificate" /> Includes certificate of completion</label>
+        </div>
+        <div class="form-group" style="max-width:200px;margin-top:1rem">
+          <label class="form-label">Sort order</label>
+          <input type="number" class="form-control" aria-label="Sort order" [(ngModel)]="m.sortOrder" />
+          <span class="form-hint">Lower numbers appear first.</span>
+        </div>
+      </section>
+
+      <div class="cf__foot">
+        <a routerLink="/admin/courses" class="btn btn--secondary">Cancel</a>
+        <button type="button" class="btn btn--primary" (click)="save()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save course' }}</button>
+      </div>
+    </div>
+  </div>
+  }
+</div>

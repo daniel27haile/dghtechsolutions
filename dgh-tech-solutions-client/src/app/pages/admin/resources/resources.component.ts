@@ -59,7 +59,7 @@ export class AdminResourcesComponent implements OnInit {
           this.loading.set(false);
         }
       },
-      error: () => this.loading.set(false),
+      error: () => { this.errorMsg.set('Could not load resources. Please refresh.'); this.loading.set(false); },
     });
   }
 
@@ -90,10 +90,11 @@ export class AdminResourcesComponent implements OnInit {
   }
 
   delete(id: string): void {
+    this.errorMsg.set('');
     if (!confirm('Delete this resource? All associated questions and cards will also be deleted. This cannot be undone.')) return;
     this.resourceSvc.delete(id).subscribe({
       next:  () => this.load(),
-      error: () => this.errorMsg.set('Failed to delete resource.'),
+      error: (e: { error?: { message?: string } }) => this.errorMsg.set(e?.error?.message || 'Failed to delete resource.'),
     });
   }
 
@@ -105,9 +106,20 @@ export class AdminResourcesComponent implements OnInit {
 
   typeBadge(type: string): string {
     const map: Record<string, string> = {
-      PDF: 'PDF', MULTIPLE_CHOICE: 'MCQ', SHORT_ANSWER: 'Flashcards',
+      PDF: 'PDF', MULTIPLE_CHOICE: 'Quiz', SHORT_ANSWER: 'Flashcards', BUNDLE: 'Bundle',
     };
     return map[type] ?? type;
+  }
+
+  /** What the learner will actually get, so an empty published item stands out. */
+  contentNote(r: Resource): { text: string; missing: boolean } {
+    switch (r.type) {
+      case 'MULTIPLE_CHOICE': { const n = r.lessonCount ?? 0; return { text: n ? `${n} question${n === 1 ? '' : 's'}` : 'No questions yet', missing: !n }; }
+      case 'SHORT_ANSWER':    { const n = r.lessonCount ?? 0; return { text: n ? `${n} card${n === 1 ? '' : 's'}` : 'No cards yet', missing: !n }; }
+      case 'PDF':             return r.pdfUrl ? { text: 'PDF attached', missing: false } : { text: 'No PDF yet', missing: true };
+      case 'BUNDLE':          { const n = r.includedResourceIds?.length ?? 0; return { text: n ? `${n} item${n === 1 ? '' : 's'}` : 'No items yet', missing: !n }; }
+      default:                return { text: '', missing: false };
+    }
   }
 
   typeClass(type: string): string {

@@ -2,7 +2,8 @@ import { Component, OnInit, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { PublisherService } from '../../../core/services/publisher.service';
-import { PublisherAccount } from '../../../core/models';
+import { Observable } from 'rxjs';
+import { ApiResponse, PublisherAccount } from '../../../core/models';
 
 type FormMode = 'create' | 'edit' | null;
 
@@ -19,6 +20,8 @@ type FormMode = 'create' | 'edit' | null;
         </div>
         <button class="btn btn-primary btn-sm" (click)="openCreate()">+ New Publisher</button>
       </div>
+
+      @if (pageError()) { <div class="alert-error" role="alert">{{ pageError() }}</div> }
 
       <!-- Form panel -->
       @if (formMode()) {
@@ -99,7 +102,9 @@ type FormMode = 'create' | 'edit' | null;
                   <td class="td-actions">
                     <button class="action-btn" (click)="openEdit(p)">Edit</button>
                     @if (p.isActive) {
-                      <button class="action-btn action-btn--danger" (click)="deactivate(p)">Deactivate</button>
+                      <button class="action-btn action-btn--danger" [disabled]="busyId() === p._id" (click)="deactivate(p)">Deactivate</button>
+                    } @else {
+                      <button class="action-btn" [disabled]="busyId() === p._id" (click)="reactivate(p)">Reactivate</button>
                     }
                   </td>
                 </tr>
@@ -113,30 +118,30 @@ type FormMode = 'create' | 'edit' | null;
   styles: [`
     .admin-page { max-width: 1100px; }
     .page-header { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap; }
-    h1 { font-size:1.5rem; font-weight:700; color:var(--clr-dark); margin:0 0 .2rem; }
-    .page-sub { font-size:.875rem; color:var(--clr-text-muted); margin:0; }
+    h1 { font-size:var(--fs-2xl); font-weight:700; color:var(--clr-dark); margin:0 0 .2rem; }
+    .page-sub { font-size:var(--fs-md); color:var(--clr-text-muted); margin:0; }
     .form-panel { background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:1.5rem; margin-bottom:1.5rem; box-shadow:0 1px 3px rgba(0,0,0,.05); }
-    .form-title { font-size:1.05rem; font-weight:700; margin:0 0 1.25rem; color:var(--clr-dark); }
+    .form-title { font-size:var(--fs-base); font-weight:700; margin:0 0 1.25rem; color:var(--clr-dark); }
     .row-2 { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
     @media(max-width:600px) { .row-2 { grid-template-columns:1fr; } }
     .form-group { display:flex; flex-direction:column; gap:.35rem; margin-bottom:1rem; }
-    label { font-size:.85rem; font-weight:600; color:var(--clr-dark); }
+    label { font-size:var(--fs-sm); font-weight:600; color:var(--clr-dark); }
     .form-actions { display:flex; gap:.75rem; margin-top:1rem; }
-    .alert-error { background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:.65rem 1rem; border-radius:8px; font-size:.85rem; margin-bottom:.75rem; }
+    .alert-error { background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:.65rem 1rem; border-radius:8px; font-size:var(--fs-sm); margin-bottom:.75rem; }
     .table-wrap { background:#fff; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden; }
-    .data-table { width:100%; border-collapse:collapse; font-size:.875rem; }
+    .data-table { width:100%; border-collapse:collapse; font-size:var(--fs-md); }
     .data-table thead tr { background:#f9fafb; border-bottom:1px solid #e5e7eb; }
-    .data-table th { padding:.75rem 1rem; text-align:left; font-size:.78rem; font-weight:700; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; }
+    .data-table th { padding:.75rem 1rem; text-align:left; font-size:var(--fs-sm); font-weight:700; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; }
     .data-table td { padding:.85rem 1rem; border-bottom:1px solid #f3f4f6; vertical-align:middle; }
     .data-table tr:last-child td { border-bottom:none; }
     .row-inactive td { opacity:.55; }
     .td-name { font-weight:600; color:var(--clr-dark); }
     .td-muted { color:var(--clr-text-muted); }
     .td-actions { display:flex; gap:.5rem; }
-    .status-badge { display:inline-block; padding:.2rem .65rem; border-radius:999px; font-size:.72rem; font-weight:700; }
+    .status-badge { display:inline-block; padding:.2rem .65rem; border-radius:999px; font-size:var(--fs-xs); font-weight:700; }
     .status-active { background:#dcfce7; color:#16a34a; }
     .status-inactive { background:#f3f4f6; color:#9ca3af; }
-    .action-btn { background:none; border:1px solid #e5e7eb; border-radius:6px; padding:.3rem .7rem; font-size:.78rem; font-weight:600; cursor:pointer; color:var(--clr-dark); transition:all .15s; }
+    .action-btn { background:none; border:1px solid #e5e7eb; border-radius:6px; padding:.3rem .7rem; font-size:var(--fs-sm); font-weight:600; cursor:pointer; color:var(--clr-dark); transition:all .15s; }
     .action-btn:hover { background:#f3f4f6; }
     .action-btn--danger { color:#dc2626; border-color:#fca5a5; }
     .action-btn--danger:hover { background:#fef2f2; }
@@ -147,18 +152,18 @@ type FormMode = 'create' | 'edit' | null;
     .btn-primary:hover:not(:disabled) { background:var(--clr-primary-hover); }
     .btn-ghost { background:none; color:var(--clr-text-muted); border:1px solid #e5e7eb; }
     .btn-ghost:hover { background:#f3f4f6; color:var(--clr-dark); }
-    .btn-sm { padding:.45rem 1rem; font-size:.85rem; }
+    .btn-sm { padding:.45rem 1rem; font-size:var(--fs-sm); }
     .btn:disabled { opacity:.5; cursor:not-allowed; }
   `],
 })
 export class AdminPublishersComponent implements OnInit {
-  private publisherSvc = new (class extends Object {})(  );
-
   publishers = signal<PublisherAccount[]>([]);
   loading    = signal(true);
   formMode   = signal<FormMode>(null);
   formSaving = signal(false);
   formError  = signal('');
+  pageError  = signal('');
+  busyId     = signal<string | null>(null);
 
   f: {
     fullName: string; publisherName: string; username: string;
@@ -177,7 +182,7 @@ export class AdminPublishersComponent implements OnInit {
     this.loading.set(true);
     this.svc.getAll().subscribe({
       next: (r) => { this.publishers.set(r.data ?? []); this.loading.set(false); },
-      error: () => this.loading.set(false),
+      error: () => { this.pageError.set('Could not load publishers.'); this.loading.set(false); },
     });
   }
 
@@ -241,10 +246,23 @@ export class AdminPublishersComponent implements OnInit {
   }
 
   deactivate(p: PublisherAccount): void {
-    if (!confirm(`Deactivate ${p.fullName}? They will lose access.`)) return;
-    this.svc.deactivate(p._id).subscribe({
-      next: (r) => this.publishers.update(list => list.map(x => x._id === p._id ? r.data! : x)),
-      error: () => {},
+    if (!confirm(`Deactivate ${p.fullName}? They will lose access to the publisher dashboard. Their resources stay as they are.`)) return;
+    this.setActive(p, () => this.svc.deactivate(p._id), 'deactivate');
+  }
+
+  reactivate(p: PublisherAccount): void {
+    this.setActive(p, () => this.svc.update(p._id, { isActive: true }), 'reactivate');
+  }
+
+  private setActive(p: PublisherAccount, call: () => Observable<ApiResponse<PublisherAccount>>, verb: string): void {
+    this.pageError.set('');
+    this.busyId.set(p._id);
+    call().subscribe({
+      next: (r) => { this.publishers.update(list => list.map(x => x._id === p._id ? r.data! : x)); this.busyId.set(null); },
+      error: (e: { error?: { message?: string } }) => {
+        this.pageError.set(e?.error?.message || `Could not ${verb} ${p.fullName}.`);
+        this.busyId.set(null);
+      },
     });
   }
 }

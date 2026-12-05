@@ -1,61 +1,62 @@
-<!-- ═══ 1. HERO ══════════════════════════════════════════════════════════════ -->
-<section class="sv-hero" aria-labelledby="sv-hero-h1">
-  <div class="sv-orb sv-orb--a"></div>
-  <div class="sv-orb sv-orb--b"></div>
-  <div class="sv-hero-inner">
-    <p class="sv-eyebrow">{{ content()?.subtitle || 'What We Build' }}</p>
-    <h1 id="sv-hero-h1">{{ content()?.title || 'Helping Businesses Build&nbsp;Modern Software Solutions' }}</h1>
-    <p class="sv-hero-sub">
-      {{ content()?.body || 'End-to-end digital products — web apps, mobile apps, cloud platforms, APIs, AI-ready solutions, and enterprise dashboards. From first commit to production and beyond.' }}
-    </p>
-    <div class="sv-hero-ctas">
-      <a routerLink="/contact" class="btn btn--primary">Start Your Project</a>
-      <a routerLink="/contact" class="btn btn--outline">Contact Us</a>
-    </div>
-
-    <!-- Trust row -->
-    <div class="sv-trust" aria-label="Key credentials">
-      <div class="sv-tr-item">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        <span>8+ Years Experience</span>
-      </div>
-      <span class="sv-tr-div" aria-hidden="true"></span>
-      <div class="sv-tr-item">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
-        <span>Cloud Ready</span>
-      </div>
-      <span class="sv-tr-div" aria-hidden="true"></span>
-      <div class="sv-tr-item">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
-        <span>AI-Ready Solutions</span>
-      </div>
-      <span class="sv-tr-div" aria-hidden="true"></span>
-      <div class="sv-tr-item">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-        <span>End-to-End Development</span>
+<!-- Hero -->
+<section class="sv-hero" aria-labelledby="sv-title">
+  <div class="container sv-hero__grid">
+    <div>
+      <nav class="crumbs" aria-label="Breadcrumb"><a routerLink="/">Home</a><span aria-hidden="true">/</span><span>Services</span></nav>
+      <p class="overline">Services for businesses</p>
+      <h1 id="sv-title">{{ content()?.title || 'Software, AI and cloud engineering for growing businesses' }}</h1>
+      <p class="lead">{{ content()?.subtitle || 'We design, build and run web applications, AI assistants and cloud infrastructure — with the same engineering standards we teach in our courses.' }}</p>
+      <div class="sv-hero__actions">
+        <a routerLink="/contact" [queryParams]="{ type: 'project' }" class="btn btn--primary btn--lg">Request a proposal</a>
+        <a href="#work" (click)="scrollTo('work', $event)" class="btn btn--secondary btn--lg">See our work</a>
       </div>
     </div>
+    <aside class="sv-facts" aria-label="Working with DGH">
+      <dl>
+        <div><dt>Response time</dt><dd>Within one business day</dd></div>
+        <div><dt>First step</dt><dd>Free discovery call</dd></div>
+        <div><dt>Engagement</dt><dd>Fully remote, US and international</dd></div>
+        <div><dt>Ownership</dt><dd>You own the code and documentation</dd></div>
+      </dl>
+    </aside>
   </div>
 </section>
 
-<!-- ═══ 2. FEATURED SERVICES ════════════════════════════════════════════════ -->
-<section class="sv-section" aria-labelledby="sv-feat-heading">
-  <div class="sv-container">
-    <div class="sv-section-head">
-      <p class="sv-eyebrow">Core Services</p>
-      <h2 id="sv-feat-heading">What We Build</h2>
-      <p>Our primary capabilities — end-to-end digital products designed to perform at scale from day one.</p>
-    </div>
-    <div class="sv-feat-grid">
-      @for (svc of featuredServices; track svc.title) {
-        <article class="sv-feat-card">
-          <div class="sv-feat-icon" [innerHTML]="icon(svc.icon, 28)"></div>
-          <h3>{{ svc.title }}</h3>
-          <p>{{ svc.description }}</p>
-          <div class="sv-tags" [attr.aria-label]="svc.title + ' technologies'">
-            @for (tag of svc.tags; track tag) {
-              <span class="sv-tag">{{ tag }}</span>
-            }
+<!-- Service lines -->
+<section class="section" aria-labelledby="lines-title">
+  <div class="container sv-lines">
+    <nav class="sv-index" aria-label="Services">
+      <p class="sv-index__label">What we do</p>
+      @for (s of lines; track s.id) {
+        <a [href]="'#svc-' + s.id" [class.is-active]="active() === s.id" (click)="scrollTo(s.id, $event)">{{ s.title }}</a>
+      }
+      <a routerLink="/contact" [queryParams]="{ type: 'project', service: 'not-sure' }" class="sv-index__help">Not sure? Ask us</a>
+    </nav>
+
+    <div class="sv-list">
+      <h2 id="lines-title" class="sr-only">Our services</h2>
+      @for (s of lines; track s.id) {
+        <article class="sv-line" [id]="'svc-' + s.id">
+          <div class="sv-line__head">
+            <span class="sv-line__ico" [innerHTML]="icon(s.icon)"></span>
+            <div>
+              <h3>{{ s.title }}</h3>
+              <p>{{ s.summary }}</p>
+            </div>
+          </div>
+          <div class="sv-line__body">
+            <div>
+              <p class="sv-line__label">What's included</p>
+              <ul class="sv-checks">@for (o of s.outcomes; track o) { <li>{{ o }}</li> }</ul>
+            </div>
+            <div>
+              <p class="sv-line__label">Typical stack</p>
+              <p class="sv-stack">{{ s.stack.join(' · ') }}</p>
+              <a routerLink="/contact" [queryParams]="{ type: s.contactType, service: s.id }" class="link-arrow sv-line__cta">
+                Discuss this service
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            </div>
           </div>
         </article>
       }
@@ -63,160 +64,122 @@
   </div>
 </section>
 
-<!-- ═══ 3. SPECIALIZED SERVICES ════════════════════════════════════════════ -->
-<section class="sv-section sv-section--gray" aria-labelledby="sv-spec-heading">
-  <div class="sv-container">
-    <div class="sv-section-head">
-      <p class="sv-eyebrow">Specialized Work</p>
-      <h2 id="sv-spec-heading">Specialized Capabilities</h2>
-      <p>Targeted expertise for the details that make software products complete and production-ready.</p>
-    </div>
-    <div class="sv-spec-grid">
-      @for (svc of specializedServices; track svc.title) {
-        <article class="sv-spec-card">
-          <div class="sv-spec-icon" [innerHTML]="icon(svc.icon, 22)"></div>
-          <h3>{{ svc.title }}</h3>
-          <p>{{ svc.description }}</p>
-          <div class="sv-tags">
-            @for (tag of svc.tags; track tag) {
-              <span class="sv-tag">{{ tag }}</span>
-            }
-          </div>
-          @if (svc.link) {
-            <a [routerLink]="svc.link" class="sv-card-link">Browse {{ svc.title }} &rarr;</a>
-          }
-        </article>
-      }
-    </div>
-  </div>
-</section>
-
-<!-- ═══ 4. CMS SERVICE PACKAGES (conditional) ══════════════════════════════ -->
-@if (loading()) {
-  <div class="sv-loading" aria-label="Loading service packages"><app-loading-spinner /></div>
-} @else if (services().length > 0) {
-  <section class="sv-section" aria-label="Service packages">
-    <div class="sv-container">
-      <app-section-title
-        subtitle="Service Packages"
-        title="Current Offerings"
-        description="Active packages and solutions available for immediate engagement."
-        [center]="true"
-      />
-      <div class="sv-cms-grid">
-        @for (svc of services(); track svc._id) {
-          <app-service-card [service]="svc" />
+<!-- CMS packages (Admin → Services) -->
+@if (packages().length) {
+  <section class="section section--surface" aria-labelledby="pkg-title">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__text">
+          <span class="overline">Packages</span>
+          <h2 id="pkg-title">Service packages</h2>
+          <p>Defined engagements for common needs.</p>
+        </div>
+      </div>
+      <div class="sv-packages">
+        @for (p of packages(); track p._id) {
+          <article class="sv-pkg">
+            <h3>{{ p.title }}</h3>
+            <p>{{ p.shortDescription }}</p>
+            @if (p.features?.length) { <ul class="sv-checks">@for (f of p.features!; track f) { <li>{{ f }}</li> }</ul> }
+            <a routerLink="/contact" [queryParams]="{ type: 'project', service: p.title }" class="link-arrow">Ask about this package</a>
+          </article>
         }
       </div>
     </div>
   </section>
 }
 
-<!-- ═══ 5. WHY CHOOSE DGH ══════════════════════════════════════════════════ -->
-<section class="sv-section sv-section--gray" aria-labelledby="sv-why-heading">
-  <div class="sv-container">
-    <div class="sv-section-head">
-      <p class="sv-eyebrow">Why DGH</p>
-      <h2 id="sv-why-heading">Why Businesses Choose DGH Tech Solutions</h2>
-      <p>We combine technical depth with a clear focus on delivering software that actually works in production.</p>
+<!-- Process -->
+<section class="section section--surface" aria-labelledby="process-title">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-head__text">
+        <span class="overline">How we work</span>
+        <h2 id="process-title">A clear process from first call to launch</h2>
+        <p>No surprises: you see the scope before we start and the progress as we build.</p>
+      </div>
     </div>
-    <div class="sv-why-grid">
-      @for (card of whyCards; track card.title) {
-        <div class="sv-why-card">
-          <div class="sv-why-icon" [innerHTML]="icon(card.icon, 22)"></div>
-          <h3>{{ card.title }}</h3>
-          <p>{{ card.body }}</p>
+    <ol class="sv-steps">
+      @for (s of steps; track s.title; let i = $index) {
+        <li>
+          <span class="sv-steps__n">{{ i + 1 }}</span>
+          <h3>{{ s.title }}</h3>
+          <p>{{ s.desc }}</p>
+        </li>
+      }
+    </ol>
+  </div>
+</section>
+
+<!-- Work -->
+<section class="section" id="work" aria-labelledby="work-title">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-head__text">
+        <span class="overline">Selected work</span>
+        <h2 id="work-title">Projects we've delivered</h2>
+      </div>
+    </div>
+    <div class="sv-work">
+      @for (w of work; track w.title) {
+        <article class="sv-work__item">
+          <p class="sv-work__type">{{ w.type }}</p>
+          <h3>{{ w.title }}</h3>
+          <p>{{ w.desc }}</p>
+          <p class="sv-stack">{{ w.tags.join(' · ') }}</p>
+        </article>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Stack -->
+<section class="section section--surface" aria-labelledby="stack-title">
+  <div class="container sv-split">
+    <div>
+      <span class="overline">Technology</span>
+      <h2 id="stack-title">Tools we work with every day</h2>
+      <p class="sv-muted">We choose established, well-supported technologies so your product stays maintainable long after launch.</p>
+    </div>
+    <div class="sv-stackgrid">
+      @for (g of stack; track g.group) {
+        <div>
+          <p class="sv-line__label">{{ g.group }}</p>
+          <ul>@for (i of g.items; track i) { <li>{{ i }}</li> }</ul>
         </div>
       }
     </div>
   </div>
 </section>
 
-<!-- ═══ 6. DEVELOPMENT PROCESS ══════════════════════════════════════════════ -->
-<section class="sv-section" aria-labelledby="sv-proc-heading">
-  <div class="sv-container">
-    <div class="sv-section-head">
-      <p class="sv-eyebrow">How We Work</p>
-      <h2 id="sv-proc-heading">Our Development Process</h2>
-      <p>A structured, repeatable approach that keeps projects on track from discovery to deployment.</p>
-    </div>
-    <div class="sv-process" role="list">
-      @for (step of processSteps; track step.num) {
-        <div class="sv-step" role="listitem">
-          <div class="sv-step-num" aria-hidden="true">{{ step.num }}</div>
-          <div class="sv-step-label">{{ step.label }}</div>
-          <p class="sv-step-desc">{{ step.desc }}</p>
-        </div>
-      }
-    </div>
-  </div>
-</section>
-
-<!-- ═══ 7. TECHNOLOGIES ══════════════════════════════════════════════════════ -->
-<section class="sv-section sv-section--gray" aria-labelledby="sv-tech-heading">
-  <div class="sv-container">
-    <div class="sv-section-head">
-      <p class="sv-eyebrow">Our Stack</p>
-      <h2 id="sv-tech-heading">Technologies We Use</h2>
-      <p>Modern, well-supported tools that ensure maintainable, scalable, and production-ready software.</p>
-    </div>
-    <div class="sv-tech-pills" aria-label="Technologies">
-      @for (t of techs; track t) {
-        <span class="sv-tech-pill">{{ t }}</span>
-      }
-    </div>
-  </div>
-</section>
-
-<!-- ═══ 8. INDUSTRIES ════════════════════════════════════════════════════════ -->
-<section class="sv-section" aria-labelledby="sv-ind-heading">
-  <div class="sv-container">
-    <div class="sv-section-head">
-      <p class="sv-eyebrow">Who We Serve</p>
-      <h2 id="sv-ind-heading">Industries We Serve</h2>
-      <p>Experience across diverse sectors — we understand the specific challenges each industry faces.</p>
-    </div>
-    <div class="sv-ind-grid">
-      @for (ind of industries; track ind.label) {
-        <div class="sv-ind-card">
-          <div class="sv-ind-icon" [innerHTML]="icon(ind.icon, 20)"></div>
-          <span>{{ ind.label }}</span>
-        </div>
-      }
-    </div>
-  </div>
-</section>
-
-<!-- ═══ 9. PROJECT EXAMPLES ══════════════════════════════════════════════════ -->
-<section class="sv-section sv-section--gray" aria-labelledby="sv-ex-heading">
-  <div class="sv-container">
-    <div class="sv-section-head">
-      <p class="sv-eyebrow">Our Work</p>
-      <h2 id="sv-ex-heading">Project Examples</h2>
-      <p>A sample of the types of solutions we've built — each tailored to specific business needs.</p>
-    </div>
-    <div class="sv-ex-grid">
-      @for (ex of projectExamples; track ex.title) {
-        <div class="sv-ex-card">
-          <h3>{{ ex.title }}</h3>
-          <p>{{ ex.desc }}</p>
-          <div class="sv-tags">
-            @for (tag of ex.tags; track tag) {
-              <span class="sv-tag">{{ tag }}</span>
-            }
+<!-- FAQ + inquiry -->
+<section class="section" aria-labelledby="faq-title">
+  <div class="container sv-split">
+    <div>
+      <span class="overline">FAQ</span>
+      <h2 id="faq-title">Working with us</h2>
+      <div class="sv-faq">
+        @for (f of faqs; track f.q; let i = $index) {
+          <div class="sv-faq__item" [class.is-open]="openFaq() === i">
+            <button type="button" (click)="toggleFaq(i)" [attr.aria-expanded]="openFaq() === i" [attr.aria-controls]="'sv-faq-' + i">
+              <span>{{ f.q }}</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            @if (openFaq() === i) { <p [id]="'sv-faq-' + i">{{ f.a }}</p> }
           </div>
-        </div>
-      }
+        }
+      </div>
     </div>
+    <aside class="sv-inquiry" aria-labelledby="inq-title">
+      <h2 id="inq-title">Tell us about your project</h2>
+      <p>Share what you're building and we'll reply within one business day with next steps.</p>
+      <ul class="sv-inquiry__types">
+        @for (s of lines; track s.id) {
+          <li><a routerLink="/contact" [queryParams]="{ type: s.contactType, service: s.id }">{{ s.title }}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li>
+        }
+      </ul>
+      <a routerLink="/contact" [queryParams]="{ type: 'project' }" class="btn btn--light btn--full">Start an inquiry</a>
+    </aside>
   </div>
 </section>
-
-<!-- ═══ 10. FINAL CTA ════════════════════════════════════════════════════════ -->
-<app-cta-section
-  heading="Ready to build your next project?"
-  sub="Let's turn your idea into reliable, scalable, production-ready software."
-  primaryLabel="Start Your Project"
-  primaryLink="/contact"
-  secondaryLabel="Book Consultation"
-  secondaryLink="/contact"
-/>

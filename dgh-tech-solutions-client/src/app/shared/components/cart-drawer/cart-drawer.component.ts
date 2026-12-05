@@ -1,9 +1,10 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { RouterLink, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { CartService } from '../../../core/services/cart.service';
-import { ToastService } from '../../../core/services/toast.service';
-import { UserAuthService } from '../../../core/services/user-auth.service';
+import { CartService }      from '../../../core/services/cart.service';
+import { ToastService }     from '../../../core/services/toast.service';
+import { UserAuthService }  from '../../../core/services/user-auth.service';
+import { AuthModalService } from '../../../core/services/auth-modal.service';
 
 @Component({
   selector: 'app-cart-drawer',
@@ -13,10 +14,11 @@ import { UserAuthService } from '../../../core/services/user-auth.service';
   styleUrls: ['./cart-drawer.component.scss'],
 })
 export class CartDrawerComponent implements OnInit {
-  cartSvc   = inject(CartService);
-  toastSvc  = inject(ToastService);
-  userAuth  = inject(UserAuthService);
-  private router = inject(Router);
+  cartSvc       = inject(CartService);
+  toastSvc      = inject(ToastService);
+  userAuth      = inject(UserAuthService);
+  private authModalSvc = inject(AuthModalService);
+  private router       = inject(Router);
 
   couponInput = signal('');
   couponError = signal('');
@@ -69,7 +71,7 @@ export class CartDrawerComponent implements OnInit {
   checkout(): void {
     if (!this.userAuth.isLoggedIn()) {
       this.close();
-      this.router.navigate(['/login'], { queryParams: { returnUrl: '/resources' } });
+      this.authModalSvc.open('checkout', 'signin');
       return;
     }
     this.checkingOut.set(true);

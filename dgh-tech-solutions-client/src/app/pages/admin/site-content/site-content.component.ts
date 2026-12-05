@@ -8,6 +8,10 @@ interface BlockConfig {
   key: string;
   label: string;
   page: string;
+  /** Where this text appears on the site, shown to the admin above the form. */
+  hint: string;
+  hideTitle?: boolean;
+  hideSubtitle?: boolean;
   showBody?: boolean;
   showImageUrl?: boolean;
   showButtons?: boolean;
@@ -15,17 +19,19 @@ interface BlockConfig {
   showContactInfo?: boolean;
 }
 
+/**
+ * Only fields the public pages actually display are offered here, so every edit shows up on the site.
+ * Empty fields fall back to the page's built-in wording.
+ */
 const BLOCKS: BlockConfig[] = [
-  { key: 'home.hero',            label: 'Hero Banner',       page: 'Home',     showButtons: true, showImageUrl: true },
-  { key: 'home.feature',         label: 'Feature Section',   page: 'Home',     showBody: true,   showImageUrl: true },
-  { key: 'home.aboutPreview',    label: 'About Preview',     page: 'Home',     showBody: true,   showHighlights: true, showImageUrl: true },
-  { key: 'home.servicesPreview', label: 'Services Preview',  page: 'Home' },
-  { key: 'home.projectsPreview', label: 'Projects Preview',  page: 'Home' },
-  { key: 'home.contactCta',      label: 'Contact CTA',       page: 'Home',     showButtons: true },
-  { key: 'about.main',           label: 'About Page',        page: 'About',    showBody: true, showHighlights: true, showImageUrl: true },
-  { key: 'services.main',        label: 'Services Page',     page: 'Services', showBody: true },
-  { key: 'contact.main',         label: 'Contact Page',      page: 'Contact',  showContactInfo: true },
-  { key: 'footer.main',          label: 'Footer',            page: 'Footer',   showBody: true },
+  { key: 'home.hero',            label: 'Hero',               page: 'Home',     hint: 'Heading, intro and image at the top of the home page. With an image set, it shows beside the heading; without one, a sample practice question from your quizzes appears there instead.', showImageUrl: true },
+  { key: 'home.servicesPreview', label: 'For businesses band', page: 'Home',    hint: 'Heading and text of the dark "For businesses" section on the home page.', hideSubtitle: true, showBody: true },
+  { key: 'home.projectsPreview', label: 'Client work label',  page: 'Home',     hint: 'Small label above the list of recent client work on the home page.', hideSubtitle: true },
+  { key: 'home.contactCta',      label: 'Closing banner',     page: 'Home',     hint: 'Blue banner at the bottom of the home page, with up to two buttons.', showButtons: true },
+  { key: 'about.main',           label: 'About Page',         page: 'About',    hint: 'Heading, intro and story text on the About page.', showBody: true },
+  { key: 'services.main',        label: 'Services Page',      page: 'Services', hint: 'Heading and intro at the top of the Services page.' },
+  { key: 'contact.main',         label: 'Contact Page',       page: 'Contact',  hint: 'Heading, intro and contact details on the Contact page.', showContactInfo: true },
+  { key: 'footer.main',          label: 'Footer',             page: 'Footer',   hint: 'Short description under the logo in the site footer.', hideTitle: true, hideSubtitle: true, showBody: true },
 ];
 
 const PAGES = ['Home', 'About', 'Services', 'Contact', 'Footer'];

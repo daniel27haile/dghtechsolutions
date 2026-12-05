@@ -1,0 +1,149 @@
+<div class="qf-page">
+  <div class="qf-header">
+    <a routerLink="/admin/qr-codes" class="back-link">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      QR Codes
+    </a>
+    <h1>{{ isEdit() ? 'Edit QR Code' : 'New QR Code' }}</h1>
+  </div>
+
+  @if (fetching()) {
+    <div class="qf-loading">Loading…</div>
+  } @else {
+    <div class="qf-layout">
+      <!-- ── Left: form ──────────────────────────────────────────────────── -->
+      <form class="qf-form" (ngSubmit)="submit()" novalidate>
+        @if (errorMsg()) {
+          <div class="form-error-banner">{{ errorMsg() }}</div>
+        }
+
+        <!-- Name -->
+        <div class="form-group" [class.has-error]="ctrl('name').invalid && ctrl('name').touched">
+          <label for="qf-name">Name <span class="required">*</span></label>
+          <input
+            id="qf-name"
+            type="text"
+            formControlName="name"
+            [formControl]="$any(ctrl('name'))"
+            placeholder="e.g. Business Card QR"
+            (blur)="autoSlug()"
+          />
+          @if (ctrl('name').hasError('required') && ctrl('name').touched) {
+            <span class="field-error">Name is required.</span>
+          }
+          @if (ctrl('name').hasError('maxlength') && ctrl('name').touched) {
+            <span class="field-error">Name must be 100 characters or fewer.</span>
+          }
+        </div>
+
+        <!-- Slug -->
+        <div class="form-group" [class.has-error]="ctrl('slug').invalid && ctrl('slug').touched">
+          <label for="qf-slug">
+            Slug <span class="required">*</span>
+            <span class="label-hint">Used in the redirect URL: /q/<em>slug</em></span>
+          </label>
+          <input
+            id="qf-slug"
+            type="text"
+            formControlName="slug"
+            [formControl]="$any(ctrl('slug'))"
+            placeholder="e.g. business-card"
+          />
+          @if (ctrl('slug').hasError('required') && ctrl('slug').touched) {
+            <span class="field-error">Slug is required.</span>
+          }
+          @if (ctrl('slug').hasError('pattern') && ctrl('slug').touched) {
+            <span class="field-error">Slug may only contain lowercase letters, numbers, and hyphens.</span>
+          }
+          @if (ctrl('slug').hasError('maxlength') && ctrl('slug').touched) {
+            <span class="field-error">Slug must be 80 characters or fewer.</span>
+          }
+        </div>
+
+        <!-- Destination URL -->
+        <div class="form-group" [class.has-error]="ctrl('destinationUrl').invalid && ctrl('destinationUrl').touched">
+          <label for="qf-dest">Destination URL <span class="required">*</span></label>
+          <input
+            id="qf-dest"
+            type="url"
+            formControlName="destinationUrl"
+            [formControl]="$any(ctrl('destinationUrl'))"
+            placeholder="https://dghtechsolutions.com/resources"
+          />
+          @if (ctrl('destinationUrl').hasError('required') && ctrl('destinationUrl').touched) {
+            <span class="field-error">Destination URL is required.</span>
+          }
+          @if (ctrl('destinationUrl').hasError('maxlength') && ctrl('destinationUrl').touched) {
+            <span class="field-error">URL must be 2000 characters or fewer.</span>
+          }
+        </div>
+
+        <!-- Active toggle -->
+        <div class="form-group form-group--inline">
+          <label class="toggle-label" for="qf-active">
+            <input
+              id="qf-active"
+              type="checkbox"
+              formControlName="isActive"
+              [formControl]="$any(ctrl('isActive'))"
+              class="toggle-input"
+            />
+            <span class="toggle-track"></span>
+            Active
+          </label>
+          <span class="label-hint">Inactive codes return 404 instead of redirecting.</span>
+        </div>
+
+        <!-- Notes -->
+        <div class="form-group">
+          <label for="qf-notes">Notes <span class="label-optional">(optional)</span></label>
+          <textarea
+            id="qf-notes"
+            rows="3"
+            formControlName="notes"
+            [formControl]="$any(ctrl('notes'))"
+            placeholder="Internal notes about this QR code…"
+          ></textarea>
+          @if (ctrl('notes').hasError('maxlength') && ctrl('notes').touched) {
+            <span class="field-error">Notes must be 500 characters or fewer.</span>
+          }
+        </div>
+
+        <div class="form-actions">
+          <a routerLink="/admin/qr-codes" class="btn btn--outline">Cancel</a>
+          <button type="submit" class="btn btn--primary" [disabled]="loading()">
+            {{ loading() ? 'Saving…' : (isEdit() ? 'Save Changes' : 'Create QR Code') }}
+          </button>
+        </div>
+      </form>
+
+      <!-- ── Right: preview ─────────────────────────────────────────────── -->
+      <aside class="qf-preview">
+        <h2 class="preview-heading">Redirect URL Preview</h2>
+
+        @if (previewUrl()) {
+          <div class="preview-url-box">
+            <code class="preview-url">{{ previewUrl() }}</code>
+            <button class="preview-copy-btn" (click)="copyPreview()" type="button" title="Copy URL">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy
+            </button>
+          </div>
+          <p class="preview-hint">Scanning this QR code will redirect users to the destination URL above.</p>
+        } @else {
+          <p class="preview-empty">Enter a slug to see the redirect URL.</p>
+        }
+
+        <div class="preview-info">
+          <h3>How it works</h3>
+          <ol>
+            <li>Create a QR code with a unique slug.</li>
+            <li>Download or share the generated QR image.</li>
+            <li>When scanned, users are redirected to your destination URL.</li>
+            <li>Every scan is tracked — view analytics on the list page.</li>
+          </ol>
+        </div>
+      </aside>
+    </div>
+  }
+</div>

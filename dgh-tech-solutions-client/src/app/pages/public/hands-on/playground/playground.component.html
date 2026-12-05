@@ -1,0 +1,148 @@
+@if (notFound()) {
+  <div class="ex-state">
+    <h1>Playground not found</h1>
+    <p>It may have been deleted.</p>
+    <a routerLink="/hands-on/playground" class="btn btn--primary">Open a new playground</a>
+  </div>
+} @else {
+  <div class="ex">
+    <!-- Title bar -->
+    <header class="ex-bar">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a routerLink="/hands-on">Hands-on</a><span aria-hidden="true">/</span><span>Playground</span>
+      </nav>
+      <div class="ex-bar__row">
+        @if (userAuth.isLoggedIn()) {
+          <input class="pg-title" type="text" maxlength="100" aria-label="Playground name"
+                 [value]="title()" (input)="onTitle($any($event.target).value)" (blur)="flushSave()" />
+        } @else {
+          <h1>Playground</h1>
+        }
+
+        <div class="pg-controls">
+          @if (!isSaved()) {
+            <app-lang-picker [value]="runtime()" [options]="runtimes" (changed)="chooseRuntime($event)" />
+          } @else {
+            <span class="ex-lang pg-saved-lang"><app-lang-icon [runtime]="runtime()" />{{ labels[runtime()] }}</span>
+          }
+
+          @if (userAuth.isLoggedIn() && mine().length) {
+            <label class="sr-only" for="pg-mine">Open one of your playgrounds</label>
+            <select #pick id="pg-mine" class="pg-mine" (change)="openMine(pick.value); pick.value = ''">
+              <option value="">Your playgrounds ({{ mine().length }})</option>
+              @for (p of mine(); track p._id) {
+                <option [value]="p._id" [disabled]="p._id === playgroundId()">{{ p.title }} · {{ labels[p.runtime] }}</option>
+              }
+            </select>
+          }
+
+          @if (isSaved()) {
+            <a routerLink="/hands-on/playground" [queryParams]="{ lang: runtime() }" class="btn btn--secondary btn--sm">New</a>
+            <button type="button" class="btn btn--ghost btn--sm pg-delete" (click)="deletePlayground()">Delete</button>
+          } @else if (userAuth.isLoggedIn()) {
+            <button type="button" class="btn btn--primary btn--sm" (click)="saveToAccount()" [disabled]="saving() || editorState() !== 'ready'">
+              {{ saving() ? 'Saving…' : 'Save to my playgrounds' }}
+            </button>
+          }
+        </div>
+      </div>
+    </header>
+
+    <div class="ex-work" [class.ex-work--preview]="isPreview()">
+      <!-- Notes: the learner's own question or task -->
+      <aside class="ex-info" aria-label="Notes">
+        <div class="ex-tabs"><span class="pg-notes__label">Notes</span></div>
+        <div class="ex-info__body pg-notes">
+          <label class="pg-notes__hint" for="pg-notes">Write the question or task you're practising. It's saved with your code.</label>
+          <textarea id="pg-notes" class="pg-notes__area" maxlength="5000"
+                    placeholder="e.g. Write a function that reverses a string without using reverse()."
+                    [value]="notes()" (input)="onNotes($any($event.target).value)" (blur)="flushSave()"></textarea>
+          @if (!userAuth.isLoggedIn()) {
+            <p class="ex-muted pg-signin"><a routerLink="/login" [queryParams]="signInParams()">Sign in</a> to save playgrounds to your account and open them on any device.</p>
+          }
+        </div>
+      </aside>
+
+      <!-- Editor + output -->
+      <section class="ex-code" aria-label="Code">
+        <div class="ex-toolbar">
+          <div class="ex-files" role="tablist" aria-label="Files">
+            @for (name of fileNames(); track name; let i = $index) {
+              <button type="button" role="tab" [id]="'pg-tab-' + name" [attr.aria-selected]="activeFile() === name"
+                      [attr.tabindex]="activeFile() === name ? 0 : -1" [class.is-active]="activeFile() === name"
+                      (click)="openFile(name)" (keydown)="onTabKey($event, i)">{{ name }}</button>
+            }
+          </div>
+          <div class="ex-actions">
+            <span class="ex-save" aria-live="polite">
+              @switch (saveState()) {
+                @case ('saving') { Saving… }
+                @case ('saved') { Saved }
+                @case ('local') { Saved in this browser }
+                @case ('error') { Not saved yet }
+              }
+            </span>
+            <button type="button" class="btn btn--ghost btn--sm" (click)="resetCode()" [disabled]="editorState() !== 'ready' || running()" title="Replace with the starter code">Reset</button>
+            <button type="button" class="btn btn--primary btn--sm" (click)="run()" [disabled]="editorState() !== 'ready' || running()" [attr.aria-busy]="running()" [title]="'Run (' + shortcut + '+Enter)'">
+              @if (running()) { <span class="ex-spinner ex-spinner--sm" aria-hidden="true"></span> Running… } @else {
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5Z"/></svg> Run }
+            </button>
+          </div>
+        </div>
+
+        <div class="ex-editor">
+          <div #editorHost class="ex-editor__host"></div>
+          @if (loading() || editorState() === 'loading') {
+            <div class="ex-editor__overlay" role="status"><span class="ex-spinner" aria-hidden="true"></span> Loading editor…</div>
+          } @else if (editorState() === 'error') {
+            <div class="ex-editor__overlay" role="alert">
+              The code editor could not be loaded.
+              <button type="button" class="btn btn--secondary btn--sm" (click)="retryEditor()">Try again</button>
+            </div>
+          }
+        </div>
+
+        <div class="ex-output">
+          <div class="ex-tabs ex-tabs--output" role="tablist" aria-label="Output">
+            @if (isPreview()) {
+              <button type="button" role="tab" id="pg-ot-p" aria-controls="pg-op-p" [attr.aria-selected]="outputTab() === 'preview'" [class.is-active]="outputTab() === 'preview'" (click)="outputTab.set('preview')">Preview</button>
+            }
+            <button type="button" role="tab" id="pg-ot-c" aria-controls="pg-op-c" [attr.aria-selected]="outputTab() === 'console'" [class.is-active]="outputTab() === 'console'" (click)="outputTab.set('console')">
+              @if (runtime() === 'sql') { Results } @else { Console @if (logs().length) { <span class="ex-count">{{ logs().length }}</span> } }
+            </button>
+            <span class="ex-output__status">
+              @if ((runtime() === 'python' || runtime() === 'sql') && pythonState() === 'loading') { Starting {{ runtime() === 'sql' ? 'PostgreSQL' : 'Python' }}… }
+              @else if ((runtime() === 'python' || runtime() === 'sql') && pythonState() === 'error') { {{ runtime() === 'sql' ? 'PostgreSQL' : 'Python' }} unavailable }
+              @else if (lastDuration() !== null) { Finished in {{ lastDuration() }} ms }
+            </span>
+          </div>
+
+          <div class="ex-output__body">
+            @if (isPreview()) {
+              <div class="ex-pane ex-pane--preview" role="tabpanel" id="pg-op-p" aria-labelledby="pg-ot-p" [class.is-active]="outputTab() === 'preview'">
+                <div #previewHost class="ex-preview"></div>
+                @if (lastDuration() === null && !running()) {
+                  <p class="ex-empty ex-empty--overlay">Press <strong>Run</strong> to see your page.</p>
+                }
+              </div>
+            }
+            <div class="ex-pane" role="tabpanel" id="pg-op-c" aria-labelledby="pg-ot-c" [class.is-active]="outputTab() === 'console'" tabindex="0">
+              @if (!logs().length && !runError() && !sqlOutput()) {
+                <p class="ex-empty">
+                  @if (running()) { Running… } @else { Run your {{ runtime() === 'sql' ? 'SQL' : 'code' }} to see {{ runtime() === 'sql' ? 'the results' : 'its output' }} here. Shortcut: <kbd>{{ shortcut }}</kbd> + <kbd>Enter</kbd> }
+                </p>
+              }
+              @if (logs().length) {
+                <pre class="ex-console">@for (l of logs(); track $index) {<span [class]="'ex-log ex-log--' + l.level">{{ l.text }}</span>
+}</pre>
+              }
+              @if (sqlOutput(); as out) { <app-sql-results [output]="out" /> }
+              @if (logsTruncated()) { <p class="ex-muted ex-trunc">Output was cut off after {{ logs().length }} lines.</p> }
+              @if (runError()) { <pre class="ex-error" role="alert">{{ runError() }}</pre> }
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+}

@@ -1,0 +1,297 @@
+// ── Backdrop ─────────────────────────────────────────────────────────────────
+
+.am-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 13, 31, 0.72);
+  backdrop-filter: blur(4px);
+  padding: 1rem;
+  animation: am-fade-in 0.18s ease;
+}
+
+// ── Dialog ────────────────────────────────────────────────────────────────────
+
+.am-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 2rem;
+  box-shadow: 0 24px 64px rgba(4, 13, 31, 0.28);
+  animation: am-slide-up 0.22s ease;
+  max-height: 90vh;
+  overflow-y: auto;
+
+  // Scrollbar hidden but functional
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+// ── Close button ──────────────────────────────────────────────────────────────
+
+.am-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+
+  &:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #1e40af;
+    outline-offset: 2px;
+  }
+}
+
+// ── Context banner (checkout) ─────────────────────────────────────────────────
+
+.am-context {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.875rem;
+  color: #1e3a8a;
+  line-height: 1.45;
+
+  &__icon {
+    font-size: 1rem;
+    flex-shrink: 0;
+    margin-top: 0.05rem;
+  }
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+
+.am-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid #e2e8f0;
+  margin-bottom: 1.5rem;
+}
+
+.am-tab {
+  flex: 1;
+  padding: 0.625rem 0;
+  border: none;
+  background: transparent;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: color 0.15s, border-color 0.15s;
+
+  &--active {
+    color: #1e40af;
+    border-bottom-color: #1e40af;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #1e40af;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+// ── Panel ─────────────────────────────────────────────────────────────────────
+
+.am-panel {
+  animation: am-fade-in 0.15s ease;
+}
+
+// ── Title ─────────────────────────────────────────────────────────────────────
+
+.am-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 1.25rem;
+}
+
+// ── Alert ─────────────────────────────────────────────────────────────────────
+
+.am-alert {
+  border-radius: 8px;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  margin-bottom: 1rem;
+
+  &--error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+  }
+}
+
+// ── Form fields ───────────────────────────────────────────────────────────────
+
+.am-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.am-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.am-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.am-input {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.9375rem;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #0f172a;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  box-sizing: border-box;
+
+  &::placeholder { color: var(--muted); }
+
+  &:focus {
+    outline: none;
+    border-color: #1e40af;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.1);
+  }
+
+  &--error {
+    border-color: #ef4444;
+
+    &:focus { box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12); }
+  }
+}
+
+.am-field-error {
+  font-size: 0.8125rem;
+  color: #dc2626;
+}
+
+// ── Primary button ────────────────────────────────────────────────────────────
+
+.am-btn-primary {
+  width: 100%;
+  padding: 0.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+  border: none;
+  border-radius: 10px;
+  background: var(--brand);
+  color: #ffffff;
+  cursor: pointer;
+  margin-top: 0.5rem;
+  transition: opacity 0.15s, transform 0.1s, box-shadow 0.15s;
+  box-shadow: 0 2px 8px rgba(30, 64, 175, 0.35);
+
+  &:hover:not(:disabled) {
+    opacity: 0.92;
+    box-shadow: 0 4px 16px rgba(30, 64, 175, 0.4);
+  }
+
+  &:active:not(:disabled) { transform: scale(0.99); }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #1e40af;
+    outline-offset: 2px;
+  }
+}
+
+// ── Merging state ─────────────────────────────────────────────────────────────
+
+.am-merging {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem 1rem;
+
+  &__spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid #e2e8f0;
+    border-top-color: #1e40af;
+    border-radius: 50%;
+    animation: am-spin 0.7s linear infinite;
+  }
+
+  &__text {
+    font-size: 0.9375rem;
+    color: #475569;
+    text-align: center;
+  }
+}
+
+// ── Animations ────────────────────────────────────────────────────────────────
+
+@keyframes am-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes am-slide-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes am-spin {
+  to { transform: rotate(360deg); }
+}
+
+// ── Mobile bottom sheet ───────────────────────────────────────────────────────
+
+@media (max-width: 480px) {
+  .am-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .am-dialog {
+    max-width: 100%;
+    border-radius: 20px 20px 0 0;
+    padding: 1.5rem 1.25rem 2rem;
+    max-height: 92vh;
+    animation: am-sheet-up 0.25s ease;
+  }
+
+  @keyframes am-sheet-up {
+    from { opacity: 0; transform: translateY(100%); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+}

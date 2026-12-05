@@ -24,7 +24,7 @@ export class AdminServicesComponent implements OnInit {
     this.loading.set(true);
     this.svc.getAll().subscribe({
       next: (r) => { this.services.set(r.data ?? []); this.loading.set(false); },
-      error: () => this.loading.set(false),
+      error: () => { this.errorMsg.set('Could not load services. Please refresh.'); this.loading.set(false); },
     });
   }
 
@@ -56,7 +56,7 @@ export class AdminServicesComponent implements OnInit {
     if (!confirm('Delete this service? This cannot be undone.')) return;
     this.svc.delete(id).subscribe({
       next: () => this.load(),
-      error: () => { this.errorMsg.set('Failed to delete service. Please try again.'); },
+      error: (e: { error?: { message?: string } }) => { this.errorMsg.set(e?.error?.message || 'Failed to delete service. Please try again.'); },
     });
   }
 }

@@ -1,0 +1,146 @@
+import { ExerciseFile, ExerciseRuntime } from '../../../../core/models/exercise';
+
+/** Starter files for a new playground. File names must match PLAYGROUND_FILES on the API. */
+export const PLAYGROUND_TEMPLATES: Record<ExerciseRuntime, ExerciseFile[]> = {
+  javascript: [{
+    name: 'main.js',
+    content: [
+      '// Write any JavaScript and press Run. Output appears in the console.',
+      '',
+      'function greet(name) {',
+      '  return `Hello, ${name}!`;',
+      '}',
+      '',
+      "console.log(greet('world'));",
+      '',
+    ].join('\n'),
+  }],
+  typescript: [{
+    name: 'main.ts',
+    content: [
+      '// Write any TypeScript and press Run. Type errors show in the editor and the console.',
+      '',
+      'function greet(name: string): string {',
+      '  return `Hello, ${name}!`;',
+      '}',
+      '',
+      "console.log(greet('world'));",
+      '',
+    ].join('\n'),
+  }],
+  python: [{
+    name: 'main.py',
+    content: [
+      '# Write any Python and press Run. Output appears in the console.',
+      '',
+      'def greet(name):',
+      '    return f"Hello, {name}!"',
+      '',
+      '',
+      'print(greet("world"))',
+      '',
+    ].join('\n'),
+  }],
+  web: [
+    {
+      name: 'index.html',
+      content: [
+        '<!doctype html>',
+        '<html lang="en">',
+        '<head>',
+        '  <meta charset="utf-8">',
+        '  <title>Playground</title>',
+        '</head>',
+        '<body>',
+        '  <h1>Hello, world!</h1>',
+        '  <button type="button">Click me</button>',
+        '</body>',
+        '</html>',
+        '',
+      ].join('\n'),
+    },
+    {
+      name: 'styles.css',
+      content: [
+        'body {',
+        '  font-family: system-ui, sans-serif;',
+        '  padding: 2rem;',
+        '}',
+        '',
+      ].join('\n'),
+    },
+    {
+      name: 'script.js',
+      content: [
+        "document.querySelector('button').addEventListener('click', () => {",
+        "  console.log('Clicked!');",
+        '});',
+        '',
+      ].join('\n'),
+    },
+  ],
+  sql: [
+    {
+      name: 'schema.sql',
+      content: [
+        '-- Tables and sample data. This runs first, every time you press Run.',
+        'CREATE TABLE books (',
+        '  id         SERIAL PRIMARY KEY,',
+        '  title      TEXT NOT NULL,',
+        '  author     TEXT NOT NULL,',
+        '  published  INT,',
+        '  price      NUMERIC(6, 2)',
+        ');',
+        '',
+        'INSERT INTO books (title, author, published, price) VALUES',
+        "  ('Clean Code', 'Robert C. Martin', 2008, 32.50),",
+        "  ('The Pragmatic Programmer', 'Andrew Hunt', 1999, 41.00),",
+        "  ('Designing Data-Intensive Applications', 'Martin Kleppmann', 2017, 45.99),",
+        "  ('Refactoring', 'Martin Fowler', 1999, 38.75);",
+        '',
+      ].join('\n'),
+    },
+    {
+      name: 'query.sql',
+      content: [
+        '-- Write any PostgreSQL and press Run. Results appear as tables.',
+        'SELECT title, author, price',
+        'FROM books',
+        'WHERE published > 2000',
+        'ORDER BY price DESC;',
+        '',
+      ].join('\n'),
+    },
+  ],
+  react: [
+    {
+      name: 'App.jsx',
+      content: [
+        "import { useState } from 'react';",
+        '',
+        '// Your App component is rendered in the preview when you press Run.',
+        'export default function App() {',
+        '  const [count, setCount] = useState(0);',
+        '',
+        '  return (',
+        '    <div>',
+        '      <h1>Hello, React!</h1>',
+        '      <button onClick={() => setCount(count + 1)}>Clicked {count} times</button>',
+        '    </div>',
+        '  );',
+        '}',
+        '',
+      ].join('\n'),
+    },
+    {
+      name: 'styles.css',
+      content: [
+        'body {',
+        '  font-family: system-ui, sans-serif;',
+        '  padding: 2rem;',
+        '}',
+        '',
+      ].join('\n'),
+    },
+  ],
+};
