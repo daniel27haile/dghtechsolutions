@@ -1,23 +1,25 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, OnDestroy, ViewChild, computed, inject, signal,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, NgZone, OnDestroy, ViewChild, computed, inject, signal,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { combineLatest } from 'rxjs';
 import type * as MonacoNs from 'monaco-editor';
-import { PlaygroundService } from '../../../../core/services/playground.service';
+import { PlaygroundService, QuestionInput } from '../../../../core/services/playground.service';
 import { UserAuthService } from '../../../../core/services/user-auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
-import { ExerciseFile, ExerciseRuntime, Playground, RUNTIME_LABELS } from '../../../../core/models/exercise';
+import { ExerciseFile, ExerciseRuntime, Playground, PlaygroundQuestion, RUNTIME_LABELS } from '../../../../core/models/exercise';
 import { LogLine, mergeFiles } from '../runtime/program';
 import { SqlOutput } from '../runtime/runners';
 import { SqlResultsComponent } from '../sql-results/sql-results.component';
 import { LangPickerComponent } from '../lang-picker/lang-picker.component';
 import { LangIconComponent } from '../../../../shared/components/lang-icon/lang-icon.component';
 import { CodeRunner, PythonState, isPreviewRuntime } from '../runtime/code-runner';
-import { Monaco, configureLanguages, languageFor, loadMonaco } from '../runtime/monaco';
+import { Monaco, configureLanguages, editorFontOptions, languageFor, loadMonaco } from '../runtime/monaco';
 import { PLAYGROUND_TEMPLATES } from '../runtime/templates';
+import { PlaygroundPickerComponent } from './playground-picker.component';
+import { QuestionListComponent, QuestionMove, QuestionRename } from './question-list.component';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'local' | 'error';
 interface Draft { files: ExerciseFile[]; notes: string; }
@@ -39,6 +41,14 @@ function writeDraft(r: ExerciseRuntime, d: Draft): boolean {
 function clearDraft(r: ExerciseRuntime): void {
   try { localStorage.removeItem(draftKey(r)); } catch { /* storage unavailable */ }
 }
+/** The question a learner last had open in each saved playground (this browser only). */
+const lastQuestionKey = (id: string) => `dgh_playground_q_${id}`;
+function readLastQuestion(id: string): string | null {
+  try { return localStorage.getItem(lastQuestionKey(id)); } catch { return null; }
+}
+function rememberQuestion(id: string, qid: string): void {
+  try { localStorage.setItem(lastQuestionKey(id), qid); } catch { /* storage unavailable */ }
+}
 function lastRuntime(): ExerciseRuntime {
   try { const v = localStorage.getItem(LAST_KEY); return RUNTIMES.includes(v as ExerciseRuntime) ? v as ExerciseRuntime : 'javascript'; } catch { return 'javascript'; }
 }
@@ -47,11 +57,13 @@ function lastRuntime(): ExerciseRuntime {
  * Free-form code playground. Without an id it's a scratch pad kept in this browser
  * (one per language); signed-in learners can save it to "Your playgrounds", after
  * which it lives at /hands-on/playground/:id and autosaves to their account.
+ * A saved playground holds several questions, each with its own notes and code;
+ * the editor shows the open question.
  */
 @Component({
   selector: 'app-playground',
   standalone: true,
-  imports: [RouterLink, SqlResultsComponent, LangIconComponent, LangPickerComponent],
+  imports: [RouterLink, SqlResultsComponent, LangIconComponent, LangPickerComponent, PlaygroundPickerComponent, QuestionListComponent],
   templateUrl: './playground.component.html',
   styleUrl: './playground.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,6 +84,11 @@ export class PlaygroundComponent implements OnDestroy {
   }
   private editorHost?: ElementRef<HTMLDivElement>;
   @ViewChild('previewHost') previewHost?: ElementRef<HTMLDivElement>;
+  @ViewChild('actionsMenu') actionsMenu?: ElementRef<HTMLElement>;
+  /** Focus the name field as soon as a rename or save-name form opens. */
+  @ViewChild('nameField') set nameFieldRef(ref: ElementRef<HTMLInputElement> | undefined) {
+    if (ref) queueMicrotask(() => { ref.nativeElement.focus(); ref.nativeElement.select(); });
+  }
 
   readonly labels = RUNTIME_LABELS;
   readonly runtimes = RUNTIMES;
@@ -83,6 +100,13 @@ export class PlaygroundComponent implements OnDestroy {
   readonly notFound = signal(false);
   readonly saving = signal(false);
   readonly mine = signal<Playground[]>([]);
+  readonly questions = signal<PlaygroundQuestion[]>([]);
+  readonly activeQ = signal<string | null>(null);
+  readonly qBusy = signal(false);
+  readonly editingTitle = signal(false);
+  readonly naming = signal(false);
+  readonly menuOpen = signal(false);
+  readonly activeQuestion = computed(() => this.questions().find(q => q._id === this.activeQ()) ?? null);
 
   readonly fileNames = signal<string[]>([]);
   readonly activeFile = signal('');
@@ -109,7 +133,7 @@ export class PlaygroundComponent implements OnDestroy {
   private runner = new CodeRunner();
   private pending: { runtime: ExerciseRuntime; files: ExerciseFile[] } | null = null;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
-  private dirty = { files: false, notes: false, title: false };
+  private dirty = { files: false, notes: false };
   private logBuffer: LogLine[] = [];
   private logFlush: number | null = null;
   private seq = 0;
@@ -141,6 +165,10 @@ export class PlaygroundComponent implements OnDestroy {
       if (this.playgroundId() === null && runtime === this.runtime() && this.models.size) return; // same scratch pad
       this.playgroundId.set(null);
       this.title.set('Untitled playground');
+      this.questions.set([]);
+      this.activeQ.set(null);
+      this.editingTitle.set(false);
+      this.menuOpen.set(false);
       const draft = readDraft(runtime);
       this.notes.set(draft?.notes ?? '');
       this.titleSvc.setTitle(`${RUNTIME_LABELS[runtime]} playground | DGH Tech Solutions`);
@@ -156,9 +184,17 @@ export class PlaygroundComponent implements OnDestroy {
         this.loading.set(false);
         this.playgroundId.set(p._id);
         this.title.set(p.title);
-        this.notes.set(p.notes ?? '');
+        this.naming.set(false);
+        this.editingTitle.set(false);
+        this.menuOpen.set(false);
         this.titleSvc.setTitle(`${p.title} | Playground | DGH Tech Solutions`);
-        this.setFiles(p.runtime, mergeFiles(PLAYGROUND_TEMPLATES[p.runtime], p.files));
+        const qs = p.questions ?? [];
+        this.questions.set(qs);
+        const last = readLastQuestion(p._id);
+        const q = qs.find(x => x._id === last) ?? qs[0];
+        this.activeQ.set(q?._id ?? null);
+        this.notes.set(q?.notes ?? '');
+        this.setFiles(p.runtime, mergeFiles(PLAYGROUND_TEMPLATES[p.runtime], q?.files));
         this.saveState.set('saved');
       },
       error: err => {
@@ -210,7 +246,7 @@ export class PlaygroundComponent implements OnDestroy {
       if (!this.editor) {
         this.zone.runOutsideAngular(() => {
           this.editor = monaco.editor.create(host, {
-            automaticLayout: true, minimap: { enabled: false }, fontSize: 14, lineHeight: 21,
+            automaticLayout: true, minimap: { enabled: false }, ...editorFontOptions(),
             fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace",
             scrollBeyondLastLine: false, padding: { top: 12, bottom: 12 }, tabSize: 2, fixedOverflowWidgets: true,
             ariaLabel: 'Code editor',
@@ -229,7 +265,7 @@ export class PlaygroundComponent implements OnDestroy {
 
   retryEditor(): void {
     this.editorState.set('loading');
-    this.pending = { runtime: this.runtime(), files: PLAYGROUND_TEMPLATES[this.runtime()] };
+    this.pending = { runtime: this.runtime(), files: mergeFiles(PLAYGROUND_TEMPLATES[this.runtime()], this.activeQuestion()?.files) };
     this.applyPending();
   }
 
@@ -270,14 +306,172 @@ export class PlaygroundComponent implements OnDestroy {
   }
 
   resetCode(): void {
-    if (!confirm(`Replace your code with the ${RUNTIME_LABELS[this.runtime()]} starter code?`)) return;
+    const q = this.activeQuestion();
+    const message = q
+      ? `Replace the code for "${q.title}" with the ${RUNTIME_LABELS[this.runtime()]} starter code? Its notes stay.`
+      : `Replace your code with the ${RUNTIME_LABELS[this.runtime()]} starter code?`;
+    if (!confirm(message)) return;
     for (const f of PLAYGROUND_TEMPLATES[this.runtime()]) this.models.get(f.name)?.setValue(f.content);
     this.flushSave();
   }
 
-  // ── Notes & title ──────────────────────────────────────────────────────────
+  // ── Notes ──────────────────────────────────────────────────────────────────
   onNotes(value: string): void { this.notes.set(value); this.markDirty('notes'); }
-  onTitle(value: string): void { this.title.set(value); if (this.isSaved()) this.markDirty('title'); }
+
+  // ── Questions ──────────────────────────────────────────────────────────────
+  /** Open another question: save the current one first, then load its notes and code. */
+  selectQuestion(qid: string): void {
+    const id = this.playgroundId();
+    if (!id || qid === this.activeQ()) return;
+    const q = this.questions().find(x => x._id === qid);
+    if (!q) return;
+    this.flushSave();
+    this.activeQ.set(qid);
+    rememberQuestion(id, qid);
+    this.notes.set(q.notes);
+    this.resetOutput();
+    this.setFiles(this.runtime(), mergeFiles(PLAYGROUND_TEMPLATES[this.runtime()], q.files));
+  }
+
+  addQuestion(): void {
+    const id = this.playgroundId();
+    if (!id || this.qBusy()) return;
+    this.flushSave();
+    this.qBusy.set(true);
+    this.api.addQuestion(id, { files: PLAYGROUND_TEMPLATES[this.runtime()] }).subscribe({
+      next: res => {
+        this.qBusy.set(false);
+        if (this.playgroundId() !== id || !res.data) return;
+        this.questions.update(list => [...list, res.data!]);
+        this.syncMine();
+        this.selectQuestion(res.data._id);
+      },
+      error: err => { this.qBusy.set(false); this.toast.show(err?.error?.message || 'The question could not be added.', 'error'); },
+    });
+  }
+
+  renameQuestion({ id: qid, title }: QuestionRename): void {
+    const id = this.playgroundId();
+    const before = this.questions();
+    if (!id) return;
+    this.questions.update(list => list.map(q => q._id === qid ? { ...q, title } : q));
+    this.api.updateQuestion(id, qid, { title }).subscribe({
+      next: res => this.questions.update(list => list.map(q => q._id === qid ? { ...q, title: res.data?.title ?? title } : q)),
+      error: () => { this.questions.set(before); this.toast.show('The question could not be renamed.', 'error'); },
+    });
+  }
+
+  toggleDone(qid: string): void {
+    const id = this.playgroundId();
+    const q = this.questions().find(x => x._id === qid);
+    if (!id || !q) return;
+    const done = !q.done;
+    this.questions.update(list => list.map(x => x._id === qid ? { ...x, done } : x));
+    this.syncMine();
+    this.api.updateQuestion(id, qid, { done }).subscribe({
+      error: () => {
+        this.questions.update(list => list.map(x => x._id === qid ? { ...x, done: !done } : x));
+        this.syncMine();
+        this.toast.show('That change could not be saved.', 'error');
+      },
+    });
+  }
+
+  removeQuestion(qid: string): void {
+    const id = this.playgroundId();
+    const list = this.questions();
+    const i = list.findIndex(q => q._id === qid);
+    if (!id || i < 0 || list.length < 2) return;
+    if (!confirm(`Delete "${list[i].title}" with its notes and code? This can't be undone.`)) return;
+    this.qBusy.set(true);
+    this.api.deleteQuestion(id, qid).subscribe({
+      next: () => {
+        this.qBusy.set(false);
+        if (this.playgroundId() !== id) return;
+        const wasActive = this.activeQ() === qid;
+        if (wasActive) { this.dirty = { files: false, notes: false }; if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; } }
+        this.questions.update(l => l.filter(q => q._id !== qid));
+        this.syncMine();
+        if (wasActive) {
+          const next = this.questions()[Math.min(i, this.questions().length - 1)];
+          this.activeQ.set(null);
+          this.selectQuestion(next._id);
+        }
+      },
+      error: err => { this.qBusy.set(false); this.toast.show(err?.error?.message || 'The question could not be deleted.', 'error'); },
+    });
+  }
+
+  moveQuestion({ id: qid, by }: QuestionMove): void {
+    const id = this.playgroundId();
+    const before = this.questions();
+    const i = before.findIndex(q => q._id === qid);
+    const j = i + by;
+    if (!id || i < 0 || j < 0 || j >= before.length) return;
+    const next = [...before];
+    [next[i], next[j]] = [next[j], next[i]];
+    this.questions.set(next);
+    this.api.reorderQuestions(id, next.map(q => q._id)).subscribe({
+      error: () => { this.questions.set(before); this.toast.show('The new order could not be saved.', 'error'); },
+    });
+  }
+
+  /** Keep the "Your playgrounds" list in step with this playground's name and progress. */
+  private syncMine(): void {
+    const id = this.playgroundId();
+    const qs = this.questions();
+    this.mine.update(list => list.map(p => p._id === id
+      ? { ...p, title: this.title(), questionCount: qs.length, doneCount: qs.filter(q => q.done).length }
+      : p));
+  }
+
+  // ── Name, menu, duplicate ──────────────────────────────────────────────────
+  startRename(): void { this.menuOpen.set(false); this.editingTitle.set(true); }
+
+  saveTitle(value: string, e?: Event): void {
+    e?.preventDefault();
+    const id = this.playgroundId();
+    const title = value.trim() || 'Untitled playground';
+    this.editingTitle.set(false);
+    if (!id || title === this.title()) return;
+    const before = this.title();
+    this.title.set(title);
+    this.syncMine();
+    this.api.rename(id, title).subscribe({
+      next: res => {
+        const saved = res.data?.title ?? title;
+        this.title.set(saved);
+        this.titleSvc.setTitle(`${saved} | Playground | DGH Tech Solutions`);
+        this.syncMine();
+        this.toast.show('Playground renamed.', 'success');
+      },
+      error: () => { this.title.set(before); this.syncMine(); this.toast.show('The playground could not be renamed.', 'error'); },
+    });
+  }
+
+  duplicate(): void {
+    const id = this.playgroundId();
+    this.menuOpen.set(false);
+    if (!id) return;
+    this.flushSave();
+    this.api.duplicate(id).subscribe({
+      next: res => {
+        const copy = res.data!;
+        this.mine.update(list => [copy, ...list]);
+        this.toast.show(`Copied as "${copy.title}".`, 'success');
+        this.router.navigate(['/hands-on/playground', copy._id]);
+      },
+      error: err => this.toast.show(err?.error?.message || 'The playground could not be copied.', 'error'),
+    });
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocClick(e: MouseEvent): void {
+    if (this.menuOpen() && !this.actionsMenu?.nativeElement.contains(e.target as Node)) this.menuOpen.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void { this.menuOpen.set(false); }
 
   // ── Saving ─────────────────────────────────────────────────────────────────
   private markDirty(what: keyof PlaygroundComponent['dirty']): void {
@@ -288,9 +482,9 @@ export class PlaygroundComponent implements OnDestroy {
 
   flushSave(): void {
     if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; }
-    const { files, notes, title } = this.dirty;
-    if (!files && !notes && !title) return;
-    this.dirty = { files: false, notes: false, title: false };
+    const { files, notes } = this.dirty;
+    if (!files && !notes) return;
+    this.dirty = { files: false, notes: false };
     const runtime = this.runtime();
     const id = this.playgroundId();
 
@@ -298,39 +492,52 @@ export class PlaygroundComponent implements OnDestroy {
       this.saveState.set(writeDraft(runtime, { files: this.currentFiles(), notes: this.notes() }) ? 'local' : 'error');
       return;
     }
-    const body: { title?: string; files?: ExerciseFile[]; notes?: string } = {};
+    const qid = this.activeQ();
+    if (!qid) return;
+    const body: QuestionInput = {};
     if (files) body.files = this.currentFiles();
     if (notes) body.notes = this.notes();
-    if (title) body.title = this.title().trim() || 'Untitled playground';
+    // Keep the local copy current, so switching back to this question shows the latest code.
+    this.questions.update(list => list.map(q => q._id === qid ? { ...q, ...body } : q));
     this.saveState.set('saving');
-    this.api.update(id, body).subscribe({
-      next: res => {
-        if (this.playgroundId() !== id) return;
-        this.saveState.set('saved');
-        if (title) this.mine.update(list => list.map(p => p._id === id ? { ...p, title: res.data?.title ?? p.title } : p));
+    this.api.updateQuestion(id, qid, body).subscribe({
+      next: () => {
+        if (this.playgroundId() === id && this.activeQ() === qid) this.saveState.set('saved');
       },
       error: () => {
         if (this.playgroundId() !== id) return;
-        Object.assign(this.dirty, { files: this.dirty.files || files, notes: this.dirty.notes || notes, title: this.dirty.title || title });
-        this.saveState.set('error');
+        if (this.activeQ() === qid) {
+          Object.assign(this.dirty, { files: this.dirty.files || files, notes: this.dirty.notes || notes });
+          this.saveState.set('error');
+        } else {
+          const title = this.questions().find(q => q._id === qid)?.title ?? 'a question';
+          this.toast.show(`Your latest changes to "${title}" could not be saved. Open it and try again.`, 'error');
+        }
       },
     });
   }
 
-  /** Save the scratch pad to the learner's account. */
-  saveToAccount(): void {
+  /** Save the scratch pad to the learner's account under the name they chose. */
+  saveToAccount(name: string, e?: Event): void {
+    e?.preventDefault();
     if (this.saving() || this.isSaved()) return;
     const runtime = this.runtime();
     this.saving.set(true);
-    const title = this.title().trim() || 'Untitled playground';
-    this.api.create({ title, runtime, files: this.currentFiles(), notes: this.notes() }).subscribe({
+    const title = name.trim() || 'Untitled playground';
+    this.api.create({ title, runtime, questions: [{ title: 'Question 1', notes: this.notes(), files: this.currentFiles() }] }).subscribe({
       next: res => {
         this.saving.set(false);
+        this.naming.set(false);
         const p = res.data!;
         clearDraft(runtime);
-        this.dirty = { files: false, notes: false, title: false };
+        this.dirty = { files: false, notes: false };
         if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; }
-        this.mine.update(list => [{ _id: p._id, title: p.title, runtime: p.runtime, createdAt: p.createdAt, updatedAt: p.updatedAt }, ...list]);
+        const qs = p.questions ?? [];
+        this.mine.update(list => [{ _id: p._id, title: p.title, runtime: p.runtime, createdAt: p.createdAt, updatedAt: p.updatedAt, questionCount: qs.length, doneCount: 0 }, ...list]);
+        this.title.set(p.title);
+        this.questions.set(qs);
+        this.activeQ.set(qs[0]?._id ?? null);
+        this.titleSvc.setTitle(`${p.title} | Playground | DGH Tech Solutions`);
         this.playgroundId.set(p._id); // keeps the editor as is when the route changes
         this.saveState.set('saved');
         this.router.navigate(['/hands-on/playground', p._id], { replaceUrl: true });
@@ -345,10 +552,13 @@ export class PlaygroundComponent implements OnDestroy {
 
   deletePlayground(): void {
     const id = this.playgroundId();
-    if (!id || !confirm(`Delete "${this.title()}"? This can't be undone.`)) return;
+    this.menuOpen.set(false);
+    const count = this.questions().length;
+    const what = count > 1 ? ` and all ${count} questions in it` : '';
+    if (!id || !confirm(`Delete "${this.title()}"${what}? This can't be undone.`)) return;
     this.api.remove(id).subscribe({
       next: () => {
-        this.dirty = { files: false, notes: false, title: false };
+        this.dirty = { files: false, notes: false };
         this.mine.update(list => list.filter(p => p._id !== id));
         this.toast.show('Playground deleted.', 'success');
         this.playgroundId.set(null);

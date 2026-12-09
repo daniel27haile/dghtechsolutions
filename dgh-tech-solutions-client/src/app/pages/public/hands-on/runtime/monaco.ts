@@ -7,19 +7,20 @@
 import type * as MonacoNs from 'monaco-editor';
 import { ExerciseRuntime } from '../../../../core/models/exercise';
 import { VENDOR, absoluteUrl } from './program';
+import { registerJsxHelpers } from './jsx-editing';
 
 export type Monaco = typeof MonacoNs;
 let loading: Promise<Monaco> | null = null;
 
 export function loadMonaco(): Promise<Monaco> {
   const w = window as any;
-  if (w.monaco?.editor) return Promise.resolve(w.monaco);
+  if (w.monaco?.editor) { registerJsxHelpers(w.monaco); return Promise.resolve(w.monaco); }
   if (loading) return loading;
   const base = absoluteUrl(VENDOR.monaco);
   loading = new Promise<Monaco>((resolve, reject) => {
     const boot = () => {
       w.require.config({ paths: { vs: base } });
-      w.require(['vs/editor/editor.main'], () => resolve(w.monaco), (err: unknown) => reject(err));
+      w.require(['vs/editor/editor.main'], () => { registerJsxHelpers(w.monaco); resolve(w.monaco); }, (err: unknown) => reject(err));
     };
     if (typeof w.require?.config === 'function') { boot(); return; }
     const s = document.createElement('script');
@@ -92,4 +93,13 @@ export async function typeErrors(monaco: Monaco, model: MonacoNs.editor.ITextMod
     const text = typeof d.messageText === 'string' ? d.messageText : d.messageText.messageText;
     return `${file}${pos ? `:${pos.lineNumber}:${pos.column}` : ''} ${text}`;
   });
+}
+
+/**
+ * Editor text size. Touch screens get 16px: iOS Safari zooms the whole page in when a field
+ * smaller than 16px is focused, and Monaco's hidden input uses the editor font size.
+ */
+export function editorFontOptions(): { fontSize: number; lineHeight: number } {
+  const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  return touch ? { fontSize: 16, lineHeight: 24 } : { fontSize: 14, lineHeight: 21 };
 }

@@ -1,9 +1,9 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ExerciseService } from '../../../core/services/exercise.service';
 import { CourseService } from '../../../core/services/course.service';
-import { AdminExerciseRow, RUNTIME_LABELS } from '../../../core/models/exercise';
+import { AdminExerciseRow, AdminFolderRow, LEVEL_LABELS, RUNTIME_LABELS } from '../../../core/models/exercise';
 import { ADMIN_COURSE_STYLES } from '../courses/admin-courses.styles';
 import { LangIconComponent } from '../../../shared/components/lang-icon/lang-icon.component';
 
@@ -20,21 +20,94 @@ import { LangIconComponent } from '../../../shared/components/lang-icon/lang-ico
         </div>
         <div class="ac__actions">
           <a href="/hands-on" target="_blank" rel="noopener" class="btn btn--secondary btn--sm">View on site</a>
-          <a routerLink="/admin/exercises/new" class="btn btn--primary btn--sm">+ New exercise</a>
+          @if (view() === 'folders') {
+            <a routerLink="/admin/exercises/folders/new" class="btn btn--primary btn--sm">+ New folder</a>
+          } @else {
+            <a routerLink="/admin/exercises/new" class="btn btn--primary btn--sm">+ New exercise</a>
+          }
         </div>
+      </div>
+
+      <div class="ax-tabs" role="tablist" aria-label="Exercise views">
+        <button type="button" role="tab" [attr.aria-selected]="view() === 'folders'" [class.is-active]="view() === 'folders'" (click)="setView('folders')">
+          Folders <span>{{ folders().length }}</span>
+        </button>
+        <button type="button" role="tab" [attr.aria-selected]="view() === 'all'" [class.is-active]="view() === 'all'" (click)="setView('all')">
+          Other exercises <span>{{ standalone().length }}</span>
+        </button>
       </div>
 
       @if (error()) { <div class="alert alert--error" role="alert">{{ error() }}</div> }
 
-      @if (loading()) {
+      @if (view() === 'folders') {
+        @if (loading()) {
+          <div class="ac__loading"><span class="spinner"></span></div>
+        } @else if (!folders().length) {
+          <div class="empty-state">
+            <p class="empty-state__title">No folders yet</p>
+            <p class="empty-state__text">A folder groups one language's questions into Easy, Medium and Advanced levels, each with its own notes. Learners work through the levels in order.</p>
+            <a routerLink="/admin/exercises/folders/new" class="btn btn--primary">Create a folder</a>
+          </div>
+        } @else {
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Folder</th>
+                  @for (l of levelNames; track l) { <th class="num">{{ l }}</th> }
+                  <th>Updated</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of folders(); track f._id) {
+                  <tr>
+                    <td>
+                      <div class="ax__ex">
+                        <app-lang-icon [runtime]="f.runtime" size="lg" />
+                        <div>
+                          <a class="ac__title ax__link" [routerLink]="['/admin/exercises/folders', f._id]">{{ f.title }}</a>
+                          <div class="ac__sub">{{ labels[f.runtime] }} · /hands-on/path/{{ f.slug }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    @for (c of f.counts; track c.level) {
+                      <td class="num">
+                        @if (c.total) { {{ c.total }}@if (c.published !== c.total) { <span class="ac__sub"> ({{ c.published }} live)</span> } }
+                        @else { <span class="muted">0</span> }
+                      </td>
+                    }
+                    <td class="num">{{ f.updatedAt | date:'MMM d' }}</td>
+                    <td>
+                      <button type="button" class="badge" [class.badge--success]="f.isPublished" [class.badge--muted]="!f.isPublished"
+                              (click)="toggleFolder(f)" [title]="f.isPublished ? 'Click to unpublish (hides all its questions)' : 'Click to publish'">
+                        {{ f.isPublished ? 'Published' : 'Draft' }}
+                      </button>
+                    </td>
+                    <td>
+                      <div class="ac__row-actions">
+                        @if (f.isPublished) { <a class="btn btn--ghost btn--sm" [href]="'/hands-on/path/' + f.slug" target="_blank" rel="noopener">View</a> }
+                        <a class="btn btn--secondary btn--sm" [routerLink]="['/admin/exercises/folders', f._id]">Open</a>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="ax-note">Exercises in a draft folder stay hidden from learners even if they are published themselves.</p>
+        }
+      } @else if (loading()) {
         <div class="ac__loading"><span class="spinner"></span></div>
-      } @else if (rows().length === 0) {
+      } @else if (standalone().length === 0) {
         <div class="empty-state">
-          <p class="empty-state__title">No exercises yet</p>
-          <p class="empty-state__text">Create a coding exercise with starter code, tests and hints.</p>
-          <a routerLink="/admin/exercises/new" class="btn btn--primary">Create your first exercise</a>
+          <p class="empty-state__title">No exercises outside a folder</p>
+          <p class="empty-state__text">Questions inside a folder are listed on that folder's page. An exercise outside a folder appears in its language's track on the site.</p>
+          <a routerLink="/admin/exercises/new" class="btn btn--primary">Create an exercise</a>
         </div>
       } @else {
+        <p class="ax-note ax-note--top">Exercises that aren't in a folder. Questions inside a folder are listed on the folder's page.</p>
         <div class="ac__filters">
           <label class="sr-only" for="ax-lang">Language</label>
           <select id="ax-lang" class="form-control" [value]="runtime()" (change)="runtime.set($any($event.target).value)">
@@ -63,7 +136,10 @@ import { LangIconComponent } from '../../../shared/components/lang-icon/lang-ico
                       <app-lang-icon [runtime]="e.runtime" size="lg" />
                       <div>
                         <div class="ac__title">{{ e.title }}</div>
-                        <div class="ac__sub">{{ labels[e.runtime] }} · {{ e.level }} · /hands-on/{{ e.slug }}</div>
+                        <div class="ac__sub">{{ labels[e.runtime] }} · {{ levelLabels[e.level] }} · /hands-on/{{ e.slug }}</div>
+                        @if (pathRuntimes().has(e.runtime)) {
+                          <div class="ax-hint">{{ labels[e.runtime] }} has a path, so this is only on the {{ labels[e.runtime] }} language page, not in "More languages".</div>
+                        }
                       </div>
                     </div>
                   </td>
@@ -95,12 +171,34 @@ import { LangIconComponent } from '../../../shared/components/lang-icon/lang-ico
       }
     </div>
   `,
-  styles: [ADMIN_COURSE_STYLES, `.ax__ex { display: flex; align-items: center; gap: .75rem; }`],
+  styles: [ADMIN_COURSE_STYLES, `
+    .ax__ex { display: flex; align-items: center; gap: .75rem; }
+    .ax__link:hover { color: var(--brand); text-decoration: underline; }
+    .ax-tabs { display: flex; gap: .25rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
+    .ax-tabs button {
+      display: inline-flex; align-items: center; gap: .4rem; min-height: 42px; padding: 0 .9rem; margin-bottom: -1px;
+      background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer;
+      font: inherit; font-size: var(--fs-md); font-weight: 600; color: var(--muted);
+    }
+    .ax-tabs button:hover { color: var(--ink); }
+    .ax-tabs button.is-active { color: var(--ink); border-bottom-color: var(--brand); }
+    .ax-tabs button span { font-size: var(--fs-xs); background: var(--surface-2); border-radius: 999px; padding: .05rem .45rem; color: var(--muted); }
+    .ax-note { margin: .75rem 0 0; font-size: var(--fs-sm); color: var(--muted); }
+    .ax-note--top { margin: 0 0 1rem; }
+    .ax-hint { margin-top: .2rem; font-size: var(--fs-xs); color: var(--muted); }
+  `],
 })
 export class AdminExercisesComponent implements OnInit {
   private svc = inject(ExerciseService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private courses = inject(CourseService);
   readonly labels = RUNTIME_LABELS;
+  readonly levelLabels = LEVEL_LABELS;
+  readonly levelNames = ['Easy', 'Medium', 'Advanced'];
+  folders = signal<AdminFolderRow[]>([]);
+  /** Folders (default) or the exercises outside a folder (?view=all). */
+  view = signal<'folders' | 'all'>(this.route.snapshot.queryParamMap.get('view') === 'all' ? 'all' : 'folders');
   readonly runtimes = Object.keys(RUNTIME_LABELS) as (keyof typeof RUNTIME_LABELS)[];
   rows = signal<AdminExerciseRow[]>([]);
   courseTitles = signal(new Map<string, string>());
@@ -108,7 +206,11 @@ export class AdminExercisesComponent implements OnInit {
   error = signal('');
   runtime = signal('');
 
-  visible = computed(() => this.runtime() ? this.rows().filter(r => r.runtime === this.runtime()) : this.rows());
+  /** Exercises outside a folder: the public language tracks. Folder questions are managed on the folder page. */
+  standalone = computed(() => this.rows().filter(r => !r.folderId));
+  /** Languages with a published path: the site lists them by their path card, not under "More languages". */
+  pathRuntimes = computed(() => new Set<string>(this.folders().filter(f => f.isPublished).map(f => f.runtime)));
+  visible = computed(() => this.standalone().filter(r => !this.runtime() || r.runtime === this.runtime()));
   publishedCount = computed(() => this.rows().filter(r => r.isPublished).length);
 
   ngOnInit(): void {
@@ -119,8 +221,22 @@ export class AdminExercisesComponent implements OnInit {
     });
   }
 
+  setView(v: 'folders' | 'all'): void {
+    this.view.set(v);
+    this.router.navigate([], { queryParams: { view: v === 'all' ? 'all' : null }, replaceUrl: true });
+  }
+
+  toggleFolder(f: AdminFolderRow): void {
+    this.error.set('');
+    this.svc.adminUpdateFolder(f._id, { isPublished: !f.isPublished }).subscribe({
+      next: () => this.folders.update(list => list.map(x => x._id === f._id ? { ...x, isPublished: !f.isPublished } : x)),
+      error: err => this.error.set(err?.error?.message || 'Could not update the folder.'),
+    });
+  }
+
   load(): void {
     this.loading.set(true);
+    this.svc.adminFolders().subscribe({ next: r => this.folders.set(r.data ?? []), error: () => this.error.set('Could not load folders.') });
     this.svc.adminList().subscribe({
       next: r => { this.rows.set(r.data ?? []); this.loading.set(false); },
       error: () => { this.error.set('Could not load exercises.'); this.loading.set(false); },

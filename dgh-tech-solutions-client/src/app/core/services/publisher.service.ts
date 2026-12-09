@@ -15,7 +15,7 @@ export class PublisherService {
 
   create(data: {
     username: string; email: string; password: string;
-    fullName: string; publisherName?: string; bio?: string;
+    fullName: string; publisherName?: string; bio?: string; affiliateCommissionPayer?: PublisherAccount['affiliateCommissionPayer'];
   }): Observable<ApiResponse<PublisherAccount>> {
     return this.http.post<ApiResponse<PublisherAccount>>(this.base, data);
   }

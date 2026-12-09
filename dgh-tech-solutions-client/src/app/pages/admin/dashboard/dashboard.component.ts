@@ -6,9 +6,9 @@ import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { AnalyticsService } from '../../../core/services/analytics.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { ProjectService } from '../../../core/services/project.service';
+import { CourseService } from '../../../core/services/course.service';
 import { ContactService, MessageCounts, MessagesPage } from '../../../core/services/contact.service';
-import { AnalyticsSummary, ContactMessage, Project } from '../../../core/models';
+import { AnalyticsSummary, ContactMessage, Course } from '../../../core/models';
 import { StatCardComponent } from './components/stat-card.component';
 import { RecentMessagesComponent } from './components/recent-messages.component';
 import { TopPagesComponent } from './components/top-pages.component';
@@ -25,7 +25,7 @@ const REFRESH_INTERVAL_MS = 30_000;
 })
 export class DashboardComponent implements OnInit {
   analytics    = signal<AnalyticsSummary | null>(null);
-  projects     = signal<Project[]>([]);
+  courses      = signal<Course[]>([]);
   messages     = signal<ContactMessage[]>([]);
   /** Inbox-wide totals from the API (the message list itself is only the latest page). */
   messageCounts = signal<MessageCounts | null>(null);
@@ -38,8 +38,7 @@ export class DashboardComponent implements OnInit {
   recentMessages = computed(() => this.messages().slice(0, 6));
   newMsgCount    = computed(() => this.messageCounts()?.new ?? 0);
   totalMsgCount  = computed(() => this.messageCounts()?.all ?? 0);
-  publishedCount = computed(() => this.projects().filter((p) => p.isPublished).length);
-  featuredCount  = computed(() => this.projects().filter((p) => p.isFeatured).length);
+  publishedCourses = computed(() => this.courses().filter((c) => c.isPublished).length);
 
   private destroyRef    = inject(DestroyRef);
   private manualRefresh$ = new Subject<void>();
@@ -48,7 +47,7 @@ export class DashboardComponent implements OnInit {
   constructor(
     private analyticsSvc: AnalyticsService,
     private authSvc:      AuthService,
-    private projectSvc:   ProjectService,
+    private courseSvc:    CourseService,
     private contactSvc:   ContactService,
     private router:       Router,
   ) {}
@@ -82,7 +81,7 @@ export class DashboardComponent implements OnInit {
           analytics: this.analyticsSvc.getSummary().pipe(
             catchError(() => of({ data: null } as { data: AnalyticsSummary | null }))
           ),
-          projects: this.projectSvc.getAll().pipe(catchError(() => of({ data: [] }))),
+          courses:  this.courseSvc.adminList().pipe(catchError(() => of({ data: [] as Course[] }))),
           messages: this.contactSvc.getMessages(1, 6).pipe(catchError(() => of<MessagesPage>({ success: false, data: [] }))),
         }).pipe(
           catchError(() => {
@@ -98,9 +97,9 @@ export class DashboardComponent implements OnInit {
         );
       }),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe(({ analytics, projects, messages }) => {
+    ).subscribe(({ analytics, courses, messages }) => {
       this.analytics.set(analytics.data ?? null);
-      this.projects.set(projects.data ?? []);
+      this.courses.set(courses.data ?? []);
       this.messages.set(messages.data ?? []);
       this.messageCounts.set(messages.counts ?? null);
       this.lastUpdated.set(new Date());

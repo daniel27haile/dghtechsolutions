@@ -44,14 +44,6 @@ export class AdminServicesComponent implements OnInit {
     });
   }
 
-  toggleFeatured(s: Service): void {
-    this.errorMsg.set('');
-    this.svc.update(s._id!, { isFeatured: !s.isFeatured }).subscribe({
-      next: () => this.load(),
-      error: () => { this.errorMsg.set('Failed to update featured status. Please try again.'); },
-    });
-  }
-
   delete(id: string): void {
     if (!confirm('Delete this service? This cannot be undone.')) return;
     this.svc.delete(id).subscribe({

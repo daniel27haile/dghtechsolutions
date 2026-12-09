@@ -178,7 +178,8 @@
   &__status { margin-left: auto; align-self: center; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; padding-left: .5rem; }
   &__body { position: relative; flex: 1; min-height: 0; @media (max-width: 960px) { min-height: 260px; } }
 }
-.ex-work--preview .ex-output { flex-basis: 48%; }
+// Desktop only: on narrower screens the column has no fixed height, so a % basis would overflow it.
+.ex-work--preview .ex-output { flex-basis: 48%; @media (max-width: 960px) { flex-basis: auto; } }
 
 // Inactive panes stay laid out (visibility, not display) so the preview keeps real sizes for checks.
 .ex-pane {
@@ -215,6 +216,19 @@
   a:not(.btn) { color: inherit; font-weight: var(--fw-semibold); text-decoration: underline; }
   .btn { margin-left: auto; }
 }
+// Shown after the last question of a folder level is passed.
+.ex-levelup {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1rem; margin-bottom: .85rem;
+  padding: 1rem 1.1rem; border: 1px solid var(--success); border-radius: var(--radius-md); background: #fff;
+  strong { display: block; font-size: var(--fs-base); color: var(--ink); }
+  p { margin: .2rem 0 0; font-size: var(--fs-md); color: var(--body); }
+}
+.ex-levelup__icon {
+  flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--success); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ex-levelup__text { flex: 1 1 240px; min-width: 0; }
+.ex-levelup__cta { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem; @media (max-width: 560px) { flex-basis: 100%; .btn { flex: 1; } } }
 .ex-results {
   list-style: none; margin: 0; padding: 0;
   li {
@@ -228,4 +242,9 @@
     display: block; margin-top: .3rem; padding: .35rem .5rem; border-radius: 4px; background: var(--surface);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .78rem; color: #991b1b; white-space: pre-wrap; word-break: break-word;
   }
+}
+
+// Phones: 44px touch targets for the editor actions (Reset, Run, Solution…).
+@media (max-width: 640px) {
+  .ex-actions .btn--sm { height: 44px; }
 }

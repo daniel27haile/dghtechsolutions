@@ -5,7 +5,7 @@
       <h1>Course Progress</h1>
       <p class="page-sub">{{ records().length }} learner record{{ records().length !== 1 ? 's' : '' }} total</p>
     </div>
-    <button class="btn btn-primary" (click)="load()">&#8635; Refresh</button>
+    <button class="btn btn--secondary" (click)="load()">&#8635; Refresh</button>
   </div>
 
   @if (errorMsg()) {

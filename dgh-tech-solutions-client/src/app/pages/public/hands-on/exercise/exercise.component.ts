@@ -16,11 +16,12 @@ import { renderInstructions } from '../runtime/instructions';
 import { LogLine, TestResult, mergeFiles } from '../runtime/program';
 import { RunOutcome, SqlOutput } from '../runtime/runners';
 import { trackPosition } from '../runtime/tracks';
-import { ExerciseSummary } from '../../../../core/models/exercise';
+import { ExerciseFolderDetail, ExerciseSummary, LEVEL_LABELS } from '../../../../core/models/exercise';
+import { folderPosition, levelKey } from '../runtime/folders';
 import { SqlResultsComponent } from '../sql-results/sql-results.component';
 import { LangIconComponent } from '../../../../shared/components/lang-icon/lang-icon.component';
 import { CodeRunner, PythonState, isPreviewRuntime } from '../runtime/code-runner';
-import { Monaco, configureLanguages, languageFor, loadMonaco } from '../runtime/monaco';
+import { Monaco, configureLanguages, editorFontOptions, languageFor, loadMonaco } from '../runtime/monaco';
 
 type OutputTab = 'preview' | 'console' | 'tests';
 type SaveState = 'idle' | 'saving' | 'saved' | 'local' | 'error';
@@ -70,6 +71,8 @@ export class ExerciseComponent implements OnDestroy {
   @ViewChild('previewHost') previewHost?: ElementRef<HTMLDivElement>;
 
   readonly labels = RUNTIME_LABELS;
+  readonly levelLabels = LEVEL_LABELS;
+  readonly levelKey = levelKey;
   readonly exercise = signal<ExerciseDetail | null>(null);
   readonly loading = signal(true);
   readonly notFound = signal(false);
@@ -98,6 +101,20 @@ export class ExerciseComponent implements OnDestroy {
   readonly solutionLoading = signal(false);
   /** Where this exercise sits in its language track: "Exercise 2 of 5", previous and next (same language only). */
   readonly position = signal<{ index: number; total: number; prev: ExerciseSummary | null; next: ExerciseSummary | null } | null>(null);
+  /** The exercise's folder (Easy → Medium → Advanced path), when it belongs to one. */
+  readonly folder = signal<ExerciseFolderDetail | null>(null);
+  /** Where this question sits in its folder level, counting a pass that just happened. */
+  readonly folderPos = computed(() => {
+    const f = this.folder(), ex = this.exercise();
+    return f && ex ? folderPosition(f, ex.slug, this.isPassed() ? ex.slug : null) : null;
+  });
+  /** Header navigation: inside the folder level when there is one, else the language track. */
+  readonly nav = computed(() => {
+    const fp = this.folderPos();
+    if (fp) return { label: `${fp.label} · ${fp.index + 1} of ${fp.total}`, unit: 'question', prev: fp.prev, next: fp.next?.locked ? null : fp.next };
+    const p = this.position();
+    return p ? { label: `Exercise ${p.index + 1} of ${p.total}`, unit: 'exercise', prev: p.prev, next: p.next } : null;
+  });
 
   readonly instructionsHtml = computed(() => renderInstructions(this.exercise()?.instructions));
   readonly isPreviewRuntime = computed(() => isPreviewRuntime(this.exercise()?.runtime));
@@ -146,6 +163,7 @@ export class ExerciseComponent implements OnDestroy {
     this.hintsShown.set(0);
     this.leftTab.set('instructions');
     this.position.set(null);
+    this.folder.set(null);
 
     this.api.get(slug).subscribe({
       next: res => {
@@ -154,7 +172,7 @@ export class ExerciseComponent implements OnDestroy {
         this.exercise.set(ex);
         this.progress.set(ex.progress ?? null);
         this.loading.set(false);
-        this.title.setTitle(`${ex.title} | Hands-on | DGH Tech Solutions`);
+        this.title.setTitle(`${ex.title || 'Locked question'} | Hands-on | DGH Tech Solutions`);
         this.outputTab.set(['web', 'react'].includes(ex.runtime) ? 'preview' : 'console');
         if (!ex.locked) {
           if (ex.runtime === 'python') this.warmPython();
@@ -174,6 +192,14 @@ export class ExerciseComponent implements OnDestroy {
   retry(): void { this.load(this.route.snapshot.paramMap.get('slug') ?? ''); }
 
   private loadPosition(slug: string): void {
+    const folderSlug = this.exercise()?.folder?.slug;
+    if (folderSlug) {
+      this.api.folder(folderSlug).subscribe({
+        next: res => { if (this.exercise()?.slug === slug) this.folder.set(res.data ?? null); },
+        error: () => { /* the level navigation is optional */ },
+      });
+      return;
+    }
     this.api.list().subscribe({
       next: res => { if (this.exercise()?.slug === slug) this.position.set(trackPosition(res.data ?? [], slug)); },
       error: () => { /* the track navigation is optional */ },
@@ -217,8 +243,7 @@ export class ExerciseComponent implements OnDestroy {
           this.editor = monaco.editor.create(host, {
             automaticLayout: true,
             minimap: { enabled: false },
-            fontSize: 14,
-            lineHeight: 21,
+            ...editorFontOptions(),
             fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace",
             scrollBeyondLastLine: false,
             padding: { top: 12, bottom: 12 },
@@ -302,6 +327,8 @@ export class ExerciseComponent implements OnDestroy {
         this.progress.set(res.data ?? null);
         this.saveState.set('saved');
         clearDraft(ex.slug);
+        // A pass in a folder unlocks the next question: reload the folder to get it.
+        if (ex.folder && result && result.total > 0 && result.passed === result.total) this.loadPosition(ex.slug);
       },
       error: () => {
         if (this.exercise()?.slug !== ex.slug) return;

@@ -41,6 +41,8 @@ export interface IResourceDocument extends Document {
   requirements: string[];
   targetAudience: string[];
   ownerId: Types.ObjectId | null;
+  /** Publisher resources: which affiliates may promote it. DGH's own resources are open to all affiliates. */
+  affiliatePromotion: { mode: 'none' | 'all' | 'selected'; affiliateIds: Types.ObjectId[] };
   publishedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -119,6 +121,10 @@ const resourceSchema = new Schema<IResourceDocument>(
     requirements:   [{ type: String, trim: true }],
     targetAudience: [{ type: String, trim: true }],
     ownerId: { type: Schema.Types.ObjectId, ref: 'AdminUser', default: null, index: true },
+    affiliatePromotion: {
+      mode:         { type: String, enum: ['none', 'all', 'selected'], default: 'none' },
+      affiliateIds: [{ type: Schema.Types.ObjectId, ref: 'AdminUser' }],
+    },
     publishedAt: { type: Date, default: null },
   },
   { timestamps: true }

@@ -33,6 +33,7 @@
             "tsConfig": "tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
+              "src/site.webmanifest",
               "src/assets",
               "src/robots.txt",
               "src/sitemap.xml",

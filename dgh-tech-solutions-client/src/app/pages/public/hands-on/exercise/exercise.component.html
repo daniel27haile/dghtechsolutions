@@ -20,24 +20,29 @@
     <header class="ex-bar">
       <nav class="crumbs" aria-label="Breadcrumb">
         <a routerLink="/hands-on">Hands-on</a><span aria-hidden="true">/</span>
-        <a routerLink="/hands-on" [queryParams]="{ runtime: ex.runtime }">{{ labels[ex.runtime] }}</a>
+        @if (ex.folder; as fo) {
+          <a [routerLink]="['/hands-on/path', fo.slug]">{{ fo.title }}</a><span aria-hidden="true">/</span>
+          <a [routerLink]="['/hands-on/path', fo.slug, levelKey(ex.level)]">{{ levelLabels[ex.level] }}</a>
+        } @else {
+          <a routerLink="/hands-on" [queryParams]="{ runtime: ex.runtime }">{{ labels[ex.runtime] }}</a>
+        }
       </nav>
       <div class="ex-bar__row">
-        <h1>{{ ex.title }}</h1>
+        <h1>{{ ex.title || 'Locked question' }}</h1>
         <div class="ex-meta">
           <span class="ex-lang"><app-lang-icon [runtime]="ex.runtime" />{{ labels[ex.runtime] }}</span>
-          <span>{{ ex.level }}</span>
+          @if (!ex.folder) { <span>{{ levelLabels[ex.level] }}</span> }
           <span>About {{ ex.estimatedMinutes }} min</span>
           @if (isPassed()) { <span class="badge badge--success">Passed</span> }
-          @if (position(); as p) {
+          @if (nav(); as p) {
             <span class="ex-pos">
               <a class="ex-pos__btn" [class.is-off]="!p.prev" [routerLink]="p.prev ? ['/hands-on', p.prev.slug] : null"
-                 [attr.aria-disabled]="!p.prev" [attr.aria-label]="p.prev ? 'Previous exercise: ' + p.prev.title : 'No previous exercise'" [attr.tabindex]="p.prev ? null : -1">
+                 [attr.aria-disabled]="!p.prev" [attr.aria-label]="p.prev ? 'Previous ' + p.unit + ': ' + p.prev.title : 'No previous ' + p.unit" [attr.tabindex]="p.prev ? null : -1">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
               </a>
-              <span class="ex-pos__text">Exercise {{ p.index + 1 }} of {{ p.total }}</span>
+              <span class="ex-pos__text">{{ p.label }}</span>
               <a class="ex-pos__btn" [class.is-off]="!p.next" [routerLink]="p.next ? ['/hands-on', p.next.slug] : null"
-                 [attr.aria-disabled]="!p.next" [attr.aria-label]="p.next ? 'Next exercise: ' + p.next.title : 'No next exercise'" [attr.tabindex]="p.next ? null : -1">
+                 [attr.aria-disabled]="!p.next" [attr.aria-label]="p.next ? 'Next ' + p.unit + ': ' + p.next.title : 'No next ' + p.unit" [attr.tabindex]="p.next ? null : -1">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
               </a>
             </span>
@@ -46,7 +51,24 @@
       </div>
     </header>
 
-    @if (ex.locked) {
+    @if (ex.locked && ex.lockReason === 'order') {
+      <section class="ex-locked">
+        <div class="ex-locked__card">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <h2>This question is still locked</h2>
+          @if (userAuth.isLoggedIn()) {
+            <p>Questions open one at a time. Pass <strong>{{ ex.blockedBy?.title || 'the earlier questions' }}</strong> first and this one unlocks.</p>
+          } @else {
+            <p>Questions open one at a time as you pass them. Sign in so your passes are saved, then start from the first question.</p>
+          }
+          <div class="ex-locked__actions">
+            @if (ex.blockedBy; as b) { <a [routerLink]="['/hands-on', b.slug]" class="btn btn--primary">{{ userAuth.isLoggedIn() ? 'Go to ' + b.title : 'Start with question 1' }}</a> }
+            @if (!userAuth.isLoggedIn()) { <a routerLink="/login" [queryParams]="signInParams()" class="btn btn--secondary">Sign in</a> }
+            @if (ex.folder; as fo) { <a [routerLink]="['/hands-on/path', fo.slug, levelKey(ex.level)]" class="btn btn--ghost">See the {{ levelLabels[ex.level] }} level</a> }
+          </div>
+        </div>
+      </section>
+    } @else if (ex.locked) {
       <section class="ex-locked">
         <div class="ex-locked__card">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
@@ -234,13 +256,49 @@
                       <div class="ex-passed" role="status">
                         <strong>All {{ r.length }} tests passed.</strong>
                         <span>@if (userAuth.isLoggedIn()) { Your progress is saved. } @else { <a routerLink="/login" [queryParams]="signInParams()">Sign in</a> to record it. }</span>
-                        @if (position()?.next; as next) {
-                          <a [routerLink]="['/hands-on', next.slug]" class="btn btn--primary btn--sm">Next exercise</a>
+                        @if (folderPos(); as fp) {
+                          @if (fp.next && !fp.next.locked) {
+                            <a [routerLink]="['/hands-on', fp.next.slug]" class="btn btn--primary btn--sm">Next question unlocked →</a>
+                          } @else if (fp.next && !userAuth.isLoggedIn()) {
+                            <span class="ex-done-track">Sign in to save this pass and unlock the next question.</span>
+                          } @else if (fp.next) {
+                            <span class="ex-done-track">Unlocking the next question…</span>
+                          } @else if (!fp.levelDone && fp.firstOpen) {
+                            <span class="ex-done-track">That's the last {{ fp.label }} question. {{ fp.remaining }} still to pass.</span>
+                            <a [routerLink]="['/hands-on', fp.firstOpen.slug]" class="btn btn--primary btn--sm">Go to {{ fp.firstOpen.title }}</a>
+                          }
+                        } @else if (position()?.next) {
+                          <a [routerLink]="['/hands-on', position()!.next!.slug]" class="btn btn--primary btn--sm">Next exercise</a>
                         } @else if (position()) {
                           <span class="ex-done-track">You've finished all {{ labels[ex.runtime] }} exercises.</span>
                           <a routerLink="/hands-on" class="btn btn--primary btn--sm">Choose another language</a>
                         }
                       </div>
+                      @if (folderPos(); as fp) {
+                        @if (fp.levelDone && !fp.next) {
+                          <div class="ex-levelup" role="status">
+                            <span class="ex-levelup__icon" aria-hidden="true">
+                              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="m8.5 12.5-1.5 8.5 5-3 5 3-1.5-8.5"/></svg>
+                            </span>
+                            <div class="ex-levelup__text">
+                              <strong>{{ fp.label }} level complete</strong>
+                              <p>{{ fp.level.doneMessage || 'You passed every question in this level. Well done.' }}</p>
+                            </div>
+                            <div class="ex-levelup__cta">
+                              @if (fp.nextLevel; as nx) {
+                                @if (nx.total) {
+                                  <a [routerLink]="['/hands-on/path', ex.folder!.slug, nx.key]" class="btn btn--primary btn--sm">Start the {{ nx.label }} level</a>
+                                } @else {
+                                  <span class="ex-done-track">The {{ nx.label }} level is coming soon.</span>
+                                  <a [routerLink]="['/hands-on/path', ex.folder!.slug]" class="btn btn--secondary btn--sm">Back to {{ ex.folder!.title }}</a>
+                                }
+                              } @else {
+                                <a [routerLink]="['/hands-on/path', ex.folder!.slug]" class="btn btn--primary btn--sm">See your progress</a>
+                              }
+                            </div>
+                          </div>
+                        }
+                      }
                     } @else {
                       <p class="ex-summary" role="status">{{ passedCount() }} of {{ r.length }} tests passed. Fix the ones marked below and run the tests again.</p>
                     }

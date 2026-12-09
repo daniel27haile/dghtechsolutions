@@ -5,6 +5,7 @@ import McqQuestion from '../models/McqQuestion';
 import ShortAnswerCard from '../models/ShortAnswerCard';
 import PurchaseAccess from '../models/PurchaseAccess';
 import Course from '../models/Course';
+import AdminUser from '../models/AdminUser';
 import { hasCourseLinkedAccess } from '../services/courseAccess';
 import { displayImageUrl, isStorageKey, signedUrl } from '../services/storage';
 import { audit } from '../services/auditLog';
@@ -93,6 +94,7 @@ function sampleSize(resource: any): number {
 function toPublicResource(r: any, canReadPdf = false): any {
   const obj = typeof r?.toObject === 'function' ? r.toObject() : { ...r };
   obj.hasPdf = !!obj.pdfUrl;
+  delete obj.affiliatePromotion; // internal: which affiliates may promote it
   obj.thumbnailUrl = displayImageUrl(obj.thumbnailUrl);
   // Uploaded PDFs are private S3 keys; only the detail endpoint turns one into a signed URL.
   if ((obj.isPaid && !canReadPdf) || isStorageKey(obj.pdfUrl)) delete obj.pdfUrl;
@@ -284,10 +286,26 @@ export const getAdminById = async (req: Request, res: Response, next: NextFuncti
   }
 };
 
+/** Keeps a resource's affiliate promotion setting valid: known mode, ids of real affiliates only. */
+async function cleanPromotion(body: any): Promise<string | null> {
+  if (body.affiliatePromotion === undefined) return null;
+  const p = body.affiliatePromotion ?? {};
+  const mode = p.mode ?? 'none';
+  if (!['none', 'all', 'selected'].includes(mode)) return 'Invalid affiliate promotion setting.';
+  let affiliateIds: string[] = [];
+  if (mode === 'selected') {
+    const wanted = (Array.isArray(p.affiliateIds) ? p.affiliateIds : []).filter((id: unknown) => typeof id === 'string' && mongoose.isValidObjectId(id));
+    affiliateIds = (await AdminUser.find({ _id: { $in: wanted }, role: 'affiliate' }).select('_id').lean()).map((a: any) => String(a._id));
+    if (!affiliateIds.length) return 'Choose at least one affiliate, or pick another promotion option.';
+  }
+  body.affiliatePromotion = { mode, affiliateIds };
+  return null;
+}
+
 export const create = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const body = stripComputed(syncPricingFields({ ...req.body }));
-    const fileError = checkFileFields(body);
+    const fileError = checkFileFields(body) ?? await cleanPromotion(body);
     if (fileError) { res.status(400).json({ success: false, message: fileError }); return; }
     if (req.admin?.role === 'publisher') {
       body.ownerId = req.admin._id;
@@ -305,7 +323,7 @@ export const update = async (req: Request, res: Response, next: NextFunction): P
   try {
     const body = stripComputed(syncPricingFields({ ...req.body }));
     delete body.ownerId;
-    const fileError = checkFileFields(body);
+    const fileError = checkFileFields(body) ?? await cleanPromotion(body);
     if (fileError) { res.status(400).json({ success: false, message: fileError }); return; }
 
     if (req.admin?.role === 'publisher') {

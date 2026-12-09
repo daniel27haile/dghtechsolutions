@@ -6,8 +6,13 @@ export interface IAdminUserDocument extends Document {
   email: string;
   password?: string;
   fullName: string;
-  role: 'superadmin' | 'admin' | 'publisher';
+  role: 'superadmin' | 'admin' | 'publisher' | 'affiliate';
   publisherName: string;
+  /** Affiliates: contact phone and how the admin pays them (e.g. bank name + last 4 digits). */
+  phone: string;
+  payoutDetails: string;
+  /** Publishers: who pays affiliate commission on their sales, as agreed with DGH. */
+  affiliateCommissionPayer: 'publisher' | 'dgh' | 'split';
   bio: string;
   isActive: boolean;
   lastLogin?: Date;
@@ -47,10 +52,13 @@ const adminUserSchema = new Schema<IAdminUserDocument>(
     },
     role: {
       type: String,
-      enum: ['superadmin', 'admin', 'publisher'],
+      enum: ['superadmin', 'admin', 'publisher', 'affiliate'],
       default: 'admin',
     },
     publisherName: { type: String, trim: true, default: '' },
+    phone:         { type: String, trim: true, default: '', maxlength: 40 },
+    payoutDetails: { type: String, trim: true, default: '', maxlength: 300 },
+    affiliateCommissionPayer: { type: String, enum: ['publisher', 'dgh', 'split'], default: 'publisher' },
     bio:           { type: String, trim: true, default: '' },
     isActive: {
       type: Boolean,

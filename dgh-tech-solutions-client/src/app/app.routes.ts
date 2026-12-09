@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard }     from './core/guards/auth.guard';
 import { userAuthGuard } from './core/guards/user-auth.guard';
 import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
-import { adminOnlyGuard } from './core/guards/admin-only.guard';
+import { adminOnlyGuard, adminOrPublisherGuard, affiliateOnlyGuard } from './core/guards/admin-only.guard';
 
 export const routes: Routes = [
   // ── Public layout ─────────────────────────────────────────────────────────
@@ -62,13 +62,6 @@ export const routes: Routes = [
         data: { preload: true },
       },
       {
-        path: 'projects/:slug',
-        loadComponent: () =>
-          import('./pages/public/project-detail/project-detail.component').then((m) => m.ProjectDetailComponent),
-        // Title is set dynamically in ProjectDetailComponent after the project loads
-        title: 'Project | DGH Tech Solutions',
-      },
-      {
         path: 'resources',
         loadComponent: () =>
           import('./pages/public/learning-hub/learning-hub.component').then((m) => m.LearningHubComponent),
@@ -102,6 +95,19 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/public/hands-on/playground/playground.component').then((m) => m.PlaygroundComponent),
         title: 'Code Playground | DGH Tech Solutions',
+      },
+      // Step-by-step paths (exercise folders): Easy → Medium → Advanced.
+      {
+        path: 'hands-on/path/:slug',
+        loadComponent: () =>
+          import('./pages/public/hands-on/path/path.component').then((m) => m.PathComponent),
+        title: 'Hands-on | DGH Tech Solutions',
+      },
+      {
+        path: 'hands-on/path/:slug/:level',
+        loadComponent: () =>
+          import('./pages/public/hands-on/path/path.component').then((m) => m.PathComponent),
+        title: 'Hands-on | DGH Tech Solutions',
       },
       {
         path: 'hands-on/:slug',
@@ -228,32 +234,9 @@ export const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       {
         path: 'dashboard',
+        canActivate: [adminOnlyGuard],
         loadComponent: () => import('./pages/admin/dashboard/dashboard.component').then((m) => m.DashboardComponent),
         title: 'Dashboard | Admin',
-      },
-
-      // ── Projects ──────────────────────────────────────────────────────────
-      // Specific routes BEFORE generic to ensure correct matching
-      {
-        path: 'projects/new',
-        canActivate: [adminOnlyGuard],
-        loadComponent: () =>
-          import('./pages/admin/projects/project-form/project-form.component').then((m) => m.ProjectFormComponent),
-        title: 'New Project | Admin',
-      },
-      {
-        path: 'projects/edit/:id',
-        canActivate: [adminOnlyGuard],
-        loadComponent: () =>
-          import('./pages/admin/projects/project-form/project-form.component').then((m) => m.ProjectFormComponent),
-        title: 'Edit Project | Admin',
-      },
-      {
-        path: 'projects',
-        canActivate: [adminOnlyGuard],
-        loadComponent: () =>
-          import('./pages/admin/projects/projects.component').then((m) => m.AdminProjectsComponent),
-        title: 'Projects | Admin',
       },
 
       // ── Services ──────────────────────────────────────────────────────────
@@ -282,6 +265,7 @@ export const routes: Routes = [
       // ── Resources ─────────────────────────────────────────────────────────
       {
         path: 'resources/new',
+        canActivate: [adminOrPublisherGuard],
         loadComponent: () =>
           import('./pages/admin/resources/resource-form/resource-form.component').then(
             (m) => m.ResourceFormComponent
@@ -290,6 +274,7 @@ export const routes: Routes = [
       },
       {
         path: 'resources/edit/:id',
+        canActivate: [adminOrPublisherGuard],
         loadComponent: () =>
           import('./pages/admin/resources/resource-form/resource-form.component').then(
             (m) => m.ResourceFormComponent
@@ -298,6 +283,7 @@ export const routes: Routes = [
       },
       {
         path: 'resources',
+        canActivate: [adminOrPublisherGuard],
         loadComponent: () =>
           import('./pages/admin/resources/resources.component').then((m) => m.AdminResourcesComponent),
         title: 'Resources | Admin',
@@ -337,6 +323,22 @@ export const routes: Routes = [
 
       // ── Hands-on exercises ────────────────────────────────────────────────
       {
+        path: 'exercises/folders/new',
+        canActivate: [adminOnlyGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./pages/admin/exercises/folder-form/folder-form.component').then((m) => m.AdminFolderFormComponent),
+        title: 'New Folder | Admin',
+      },
+      {
+        path: 'exercises/folders/:id',
+        canActivate: [adminOnlyGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./pages/admin/exercises/folder-form/folder-form.component').then((m) => m.AdminFolderFormComponent),
+        title: 'Folder | Admin',
+      },
+      {
         path: 'exercises/new',
         canActivate: [adminOnlyGuard],
         canDeactivate: [unsavedChangesGuard],
@@ -372,6 +374,7 @@ export const routes: Routes = [
       // ── Coupons ───────────────────────────────────────────────────────────
       {
         path: 'coupons',
+        canActivate: [adminOrPublisherGuard],
         loadComponent: () =>
           import('./pages/admin/coupons/coupons.component').then((m) => m.AdminCouponsComponent),
         title: 'Coupons | Admin',
@@ -386,13 +389,39 @@ export const routes: Routes = [
         title: 'Publishers | Admin',
       },
       {
+        path: 'affiliates/new',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () => import('./pages/admin/affiliates/affiliate-form/affiliate-form.component').then((m) => m.AffiliateFormComponent),
+        title: 'New affiliate | Admin',
+      },
+      {
+        path: 'affiliates/:id',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () => import('./pages/admin/affiliates/affiliate-detail/affiliate-detail.component').then((m) => m.AffiliateDetailComponent),
+        title: 'Affiliate | Admin',
+      },
+      {
+        path: 'affiliates',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () => import('./pages/admin/affiliates/affiliates.component').then((m) => m.AffiliatesComponent),
+        title: 'Affiliates | Admin',
+      },
+      {
+        path: 'affiliate-dashboard',
+        canActivate: [affiliateOnlyGuard],
+        loadComponent: () => import('./pages/admin/affiliate-dashboard/affiliate-dashboard.component').then((m) => m.AffiliateDashboardComponent),
+        title: 'My dashboard | Affiliate',
+      },
+      {
         path: 'payouts',
+        canActivate: [adminOrPublisherGuard],
         loadComponent: () =>
           import('./pages/admin/payouts/payouts.component').then((m) => m.AdminPayoutsComponent),
         title: 'Payouts | Admin',
       },
       {
         path: 'publisher-dashboard',
+        canActivate: [adminOrPublisherGuard],
         loadComponent: () =>
           import('./pages/admin/publisher-dashboard/publisher-dashboard.component').then(
             (m) => m.PublisherDashboardComponent

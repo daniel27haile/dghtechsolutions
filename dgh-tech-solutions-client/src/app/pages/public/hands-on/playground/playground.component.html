@@ -12,12 +12,39 @@
         <a routerLink="/hands-on">Hands-on</a><span aria-hidden="true">/</span><span>Playground</span>
       </nav>
       <div class="ex-bar__row">
-        @if (userAuth.isLoggedIn()) {
-          <input class="pg-title" type="text" maxlength="100" aria-label="Playground name"
-                 [value]="title()" (input)="onTitle($any($event.target).value)" (blur)="flushSave()" />
-        } @else {
-          <h1>Playground</h1>
-        }
+        <div class="pg-name">
+          @if (editingTitle()) {
+            <form class="pg-form" (submit)="saveTitle(nameField.value, $event)">
+              <label class="sr-only" for="pg-name-input">Playground name</label>
+              <input #nameField id="pg-name-input" class="pg-input" type="text" maxlength="100" [value]="title()"
+                     (keydown.escape)="editingTitle.set(false)" />
+              <button type="submit" class="btn btn--primary btn--sm">Save</button>
+              <button type="button" class="btn btn--ghost btn--sm" (click)="editingTitle.set(false)">Cancel</button>
+            </form>
+          } @else {
+            <h1 class="pg-name__title">{{ isSaved() ? title() : 'Playground' }}</h1>
+            @if (isSaved()) {
+              <button type="button" class="pg-icon-btn" (click)="startRename()" aria-label="Rename playground" title="Rename">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </button>
+              <div class="pg-menu" #actionsMenu>
+                <button type="button" class="pg-icon-btn" aria-haspopup="menu" [attr.aria-expanded]="menuOpen()" aria-label="More actions"
+                        (click)="menuOpen.set(!menuOpen())">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                </button>
+                @if (menuOpen()) {
+                  <div class="pg-menu__backdrop" (click)="menuOpen.set(false)" aria-hidden="true"></div>
+                  <div class="pg-menu__panel" role="menu" aria-label="Playground actions">
+                    <div class="pg-menu__head" aria-hidden="true">{{ title() }}</div>
+                    <button type="button" role="menuitem" (click)="startRename()">Rename</button>
+                    <button type="button" role="menuitem" (click)="duplicate()">Duplicate</button>
+                    <button type="button" role="menuitem" class="is-danger" (click)="deletePlayground()">Delete playground</button>
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
 
         <div class="pg-controls">
           @if (!isSaved()) {
@@ -27,38 +54,51 @@
           }
 
           @if (userAuth.isLoggedIn() && mine().length) {
-            <label class="sr-only" for="pg-mine">Open one of your playgrounds</label>
-            <select #pick id="pg-mine" class="pg-mine" (change)="openMine(pick.value); pick.value = ''">
-              <option value="">Your playgrounds ({{ mine().length }})</option>
-              @for (p of mine(); track p._id) {
-                <option [value]="p._id" [disabled]="p._id === playgroundId()">{{ p.title }} · {{ labels[p.runtime] }}</option>
-              }
-            </select>
+            <app-playground-picker [items]="mine()" [currentId]="playgroundId()" (picked)="openMine($event)" />
           }
 
           @if (isSaved()) {
             <a routerLink="/hands-on/playground" [queryParams]="{ lang: runtime() }" class="btn btn--secondary btn--sm">New</a>
-            <button type="button" class="btn btn--ghost btn--sm pg-delete" (click)="deletePlayground()">Delete</button>
-          } @else if (userAuth.isLoggedIn()) {
-            <button type="button" class="btn btn--primary btn--sm" (click)="saveToAccount()" [disabled]="saving() || editorState() !== 'ready'">
-              {{ saving() ? 'Saving…' : 'Save to my playgrounds' }}
-            </button>
+          } @else if (userAuth.isLoggedIn() && !naming()) {
+            <button type="button" class="btn btn--primary btn--sm" (click)="naming.set(true)" [disabled]="editorState() !== 'ready'">Save to my playgrounds</button>
           }
         </div>
       </div>
+
+      @if (naming() && !isSaved()) {
+        <form class="pg-saveform" (submit)="saveToAccount(nameField.value, $event)">
+          <label class="pg-saveform__label" for="pg-save-name">Name this playground</label>
+          <div class="pg-form">
+            <input #nameField id="pg-save-name" class="pg-input" type="text" maxlength="100" placeholder="e.g. array-pg"
+                   (keydown.escape)="naming.set(false)" />
+            <button type="submit" class="btn btn--primary btn--sm" [disabled]="saving() || editorState() !== 'ready'">{{ saving() ? 'Saving…' : 'Save' }}</button>
+            <button type="button" class="btn btn--ghost btn--sm" (click)="naming.set(false)">Cancel</button>
+          </div>
+          <p class="pg-saveform__hint">Once it's saved you can add more questions, each with its own notes and code.</p>
+        </form>
+      }
     </header>
 
     <div class="ex-work" [class.ex-work--preview]="isPreview()">
-      <!-- Notes: the learner's own question or task -->
-      <aside class="ex-info" aria-label="Notes">
-        <div class="ex-tabs"><span class="pg-notes__label">Notes</span></div>
+      <!-- Questions and notes -->
+      <aside class="ex-info" aria-label="Questions and notes">
         <div class="ex-info__body pg-notes">
-          <label class="pg-notes__hint" for="pg-notes">Write the question or task you're practising. It's saved with your code.</label>
-          <textarea id="pg-notes" class="pg-notes__area" maxlength="5000"
-                    placeholder="e.g. Write a function that reverses a string without using reverse()."
-                    [value]="notes()" (input)="onNotes($any($event.target).value)" (blur)="flushSave()"></textarea>
+          @if (isSaved() && questions().length) {
+            <app-question-list [questions]="questions()" [activeId]="activeQ()" [busy]="qBusy()"
+                               (selected)="selectQuestion($event)" (add)="addQuestion()" (rename)="renameQuestion($event)"
+                               (toggleDone)="toggleDone($event)" (remove)="removeQuestion($event)" (move)="moveQuestion($event)" />
+          }
+          <div class="pg-notes__field">
+            <label class="pg-notes__label" for="pg-notes">{{ activeQuestion() ? 'Notes for this question' : 'Notes' }}</label>
+            <span class="pg-notes__hint" id="pg-notes-hint">Write the question or task you're practising. It's saved with your code.</span>
+            <textarea id="pg-notes" class="pg-notes__area" maxlength="5000" aria-describedby="pg-notes-hint"
+                      placeholder="e.g. Write a function that reverses a string without using reverse()."
+                      [value]="notes()" (input)="onNotes($any($event.target).value)" (blur)="flushSave()"></textarea>
+          </div>
           @if (!userAuth.isLoggedIn()) {
             <p class="ex-muted pg-signin"><a routerLink="/login" [queryParams]="signInParams()">Sign in</a> to save playgrounds to your account and open them on any device.</p>
+          } @else if (!isSaved()) {
+            <p class="ex-muted pg-signin">Save this playground to keep several questions in it, each with its own notes and code.</p>
           }
         </div>
       </aside>

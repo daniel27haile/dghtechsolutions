@@ -69,7 +69,8 @@ async function resolveCouponFields(req: Request, body: any, existing: any): Prom
 // ── GET /api/coupons — admin: all; publisher: own ────────────────────────────
 export const getCoupons = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const filter = isAdmin(req.admin) ? {} : { publisherId: req.admin!._id };
+    // Affiliate coupons are managed under Affiliates (they carry commission history).
+    const filter = isAdmin(req.admin) ? { scope: { $ne: 'affiliate' } } : { publisherId: req.admin!._id };
     const coupons = await Coupon.find(filter).sort({ createdAt: -1 });
     res.json({ success: true, count: coupons.length, data: coupons });
   } catch (err) { next(err); }
@@ -108,6 +109,9 @@ export const updateCoupon = async (req: Request, res: Response, next: NextFuncti
   try {
     const coupon: any = await Coupon.findById(req.params.id);
     if (!coupon) { res.status(404).json({ success: false, message: 'Coupon not found.' }); return; }
+    if (coupon.scope === 'affiliate') {
+      res.status(409).json({ success: false, message: 'This is an affiliate coupon. Manage it under Affiliates.' }); return;
+    }
 
     if (!isAdmin(req.admin) && coupon.publisherId?.toString() !== req.admin!._id.toString()) {
       res.status(403).json({ success: false, message: 'Not authorized.' }); return;
@@ -129,6 +133,9 @@ export const deleteCoupon = async (req: Request, res: Response, next: NextFuncti
   try {
     const coupon: any = await Coupon.findById(req.params.id);
     if (!coupon) { res.status(404).json({ success: false, message: 'Coupon not found.' }); return; }
+    if (coupon.scope === 'affiliate') {
+      res.status(409).json({ success: false, message: 'This is an affiliate coupon. Manage it under Affiliates.' }); return;
+    }
 
     if (!isAdmin(req.admin) && coupon.publisherId?.toString() !== req.admin!._id.toString()) {
       res.status(403).json({ success: false, message: 'Not authorized.' }); return;

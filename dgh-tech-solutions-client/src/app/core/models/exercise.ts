@@ -1,9 +1,27 @@
 export type ExerciseRuntime = 'javascript' | 'typescript' | 'python' | 'web' | 'react' | 'sql';
+
+/**
+ * Which exercises a folder can hold: its own language, and for a JavaScript folder also
+ * "web" (HTML page + script) exercises for DOM questions. Mirrors the API's folderAcceptsRuntime.
+ */
+export function folderAcceptsRuntime(folderRuntime: ExerciseRuntime, exerciseRuntime: ExerciseRuntime): boolean {
+  return folderRuntime === exerciseRuntime || (folderRuntime === 'javascript' && exerciseRuntime === 'web');
+}
 export type ExerciseStatus = 'IN_PROGRESS' | 'PASSED';
 
 export interface ExerciseFile { name: string; content: string; }
 export interface ExerciseTest { name: string; code: string; }
 export interface ExerciseCourseRef { _id: string; title: string; slug: string; }
+export interface ExerciseFolderRef { _id: string; title: string; slug: string; }
+export type ExerciseLevel = 'Beginner' | 'Intermediate' | 'Advanced';
+
+/** Levels in learning order, with the names learners see (stored values stay Beginner/Intermediate/Advanced). */
+export const LEVELS: { value: ExerciseLevel; label: string; key: string }[] = [
+  { value: 'Beginner', label: 'Easy', key: 'easy' },
+  { value: 'Intermediate', label: 'Medium', key: 'medium' },
+  { value: 'Advanced', label: 'Advanced', key: 'advanced' },
+];
+export const LEVEL_LABELS: Record<ExerciseLevel, string> = { Beginner: 'Easy', Intermediate: 'Medium', Advanced: 'Advanced' };
 
 export interface ExerciseSummary {
   _id: string;
@@ -11,13 +29,20 @@ export interface ExerciseSummary {
   slug: string;
   summary: string;
   runtime: ExerciseRuntime;
-  level: 'Beginner' | 'Intermediate' | 'Advanced';
+  level: ExerciseLevel;
   estimatedMinutes: number;
   tags: string[];
   access: 'free' | 'enrolled';
   course: ExerciseCourseRef | null;
+  /** The folder (Easy → Medium → Advanced path) this exercise belongs to, if any. */
+  folder?: ExerciseFolderRef | null;
   /** The signed-in learner's status, or null when not started / signed out. */
   status: ExerciseStatus | null;
+  /**
+   * Folder questions open one at a time. A locked question comes with an empty
+   * title, slug and summary: learners see only that it is there.
+   */
+  locked?: boolean;
 }
 
 export interface ExerciseProgress {
@@ -30,8 +55,12 @@ export interface ExerciseProgress {
 }
 
 export interface ExerciseDetail extends Omit<ExerciseSummary, 'status'> {
-  /** True when the exercise belongs to a course the learner isn't enrolled in (files/tests omitted). */
+  /** True when the learner can't open it yet (files/tests omitted); `lockReason` says why. */
   locked: boolean;
+  /** 'enrol': part of a course the learner isn't enrolled in. 'order': an earlier question in its path isn't passed yet. */
+  lockReason?: 'enrol' | 'order';
+  /** For 'order': the question to pass first. */
+  blockedBy?: { slug: string; title: string; level: ExerciseLevel } | null;
   instructions?: string;
   starterFiles?: ExerciseFile[];
   tests?: ExerciseTest[];
@@ -62,13 +91,26 @@ export interface PracticeSummary {
   activeDays: number;
 }
 
-/** A learner's saved playground (GET /api/playgrounds/:id). The list omits files and notes. */
+/** One question a learner is practising inside a playground: its own notes and code. */
+export interface PlaygroundQuestion {
+  _id: string;
+  title: string;
+  notes: string;
+  files: ExerciseFile[];
+  done: boolean;
+}
+
+/**
+ * A learner's saved playground. GET /api/playgrounds/:id includes `questions`;
+ * the list (GET /api/playgrounds) has only the counts.
+ */
 export interface Playground {
   _id: string;
   title: string;
   runtime: ExerciseRuntime;
-  files?: ExerciseFile[];
-  notes?: string;
+  questions?: PlaygroundQuestion[];
+  questionCount?: number;
+  doneCount?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -91,6 +133,7 @@ export interface AdminExercise {
   setupSql: string;
   access: 'free' | 'enrolled';
   courseId: string | null;
+  folderId: string | null;
   isPublished: boolean;
   sortOrder: number;
   updatedAt?: string;
@@ -105,10 +148,76 @@ export interface AdminExerciseRow {
   level: ExerciseSummary['level'];
   access: 'free' | 'enrolled';
   courseId: string | null;
+  folderId?: string | null;
   isPublished: boolean;
   sortOrder: number;
   updatedAt: string;
   stats: { learners: number; passed: number };
+}
+
+// ── Exercise folders: one language's questions in Easy → Medium → Advanced levels ──
+export interface FolderNote { title: string; content: string; }
+
+/** GET /api/exercises/folders: a published folder with the learner's progress per level. */
+export interface ExerciseFolderSummary {
+  _id: string;
+  title: string;
+  slug: string;
+  runtime: ExerciseRuntime;
+  summary: string;
+  levels: { level: ExerciseLevel; intro: string; total: number; passed: number; started: number; locked?: boolean }[];
+  total: number;
+  passed: number;
+}
+
+export interface FolderLevelDetail {
+  level: ExerciseLevel;
+  intro: string;
+  notes: FolderNote[];
+  checklist: string;
+  doneMessage: string;
+  /** True until the learner passes every earlier question in the folder. */
+  locked?: boolean;
+  exercises: ExerciseSummary[];
+}
+
+/** GET /api/exercises/folders/:slug */
+export interface ExerciseFolderDetail {
+  _id: string;
+  title: string;
+  slug: string;
+  runtime: ExerciseRuntime;
+  summary: string;
+  levels: FolderLevelDetail[];
+}
+
+export interface AdminFolderLevel { level: ExerciseLevel; intro: string; notes: FolderNote[]; checklist: string; doneMessage: string; }
+
+/** Folder as an admin edits it (GET /api/exercises/admin/folders/:id). */
+export interface AdminExerciseFolder {
+  _id?: string;
+  title: string;
+  slug: string;
+  runtime: ExerciseRuntime;
+  summary: string;
+  levels: AdminFolderLevel[];
+  isPublished: boolean;
+  sortOrder: number;
+  updatedAt?: string;
+  exercises?: (Pick<AdminExerciseRow, '_id' | 'title' | 'slug' | 'runtime' | 'level' | 'isPublished' | 'sortOrder' | 'updatedAt' | 'stats'>)[];
+}
+
+/** Row in the admin folder list (GET /api/exercises/admin/folders). */
+export interface AdminFolderRow {
+  _id: string;
+  title: string;
+  slug: string;
+  runtime: ExerciseRuntime;
+  summary: string;
+  isPublished: boolean;
+  sortOrder: number;
+  updatedAt: string;
+  counts: { level: ExerciseLevel; total: number; published: number }[];
 }
 
 export const RUNTIME_LABELS: Record<ExerciseRuntime, string> = {

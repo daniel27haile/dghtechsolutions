@@ -30,7 +30,7 @@ const buildDailyArray = (countMap: Map<string, number>, days = 7): Array<{ date:
   const now = new Date();
   for (let i = days - 1; i >= 0; i--) {
     const d = new Date(now);
-    d.setDate(now.getDate() - i);
+    d.setUTCDate(now.getUTCDate() - i);
     const dateStr = d.toISOString().slice(0, 10);
     result.push({ date: dateStr, count: countMap.get(dateStr) ?? 0 });
   }
@@ -76,20 +76,16 @@ export const getSummary = async (req: Request, res: Response, next: NextFunction
   try {
     const now = new Date();
 
-    const startOfWeek = new Date(now);
-    startOfWeek.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-    startOfWeek.setHours(0, 0, 0, 0);
+    // All boundaries are UTC so the counters agree with the daily chart, which
+    // groups by UTC date ($dateToString defaults to UTC). Weeks start on Monday.
+    const utcMidnight = (offsetDays = 0): Date =>
+      new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offsetDays));
 
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
-    const startOfYear  = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
-
-    const sevenDaysAgo = new Date(now);
-    sevenDaysAgo.setDate(now.getDate() - 6);
-    sevenDaysAgo.setHours(0, 0, 0, 0);
-
-    const thirtyDaysAgo = new Date(now);
-    thirtyDaysAgo.setDate(now.getDate() - 30);
-    thirtyDaysAgo.setHours(0, 0, 0, 0);
+    const startOfWeek   = utcMidnight(-((now.getUTCDay() + 6) % 7));
+    const startOfMonth  = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const startOfYear   = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
+    const sevenDaysAgo  = utcMidnight(-6);
+    const thirtyDaysAgo = utcMidnight(-30);
 
     const [total, weekly, monthly, yearly, dailyRaw, topPages, devices, recent] =
       await Promise.all([

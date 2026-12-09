@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ExerciseService } from '../../../../core/services/exercise.service';
 import { PlaygroundService } from '../../../../core/services/playground.service';
 import { UserAuthService } from '../../../../core/services/user-auth.service';
 import { LangIconComponent } from '../../../../shared/components/lang-icon/lang-icon.component';
-import { ExerciseRuntime, ExerciseSummary, Playground, RUNTIME_LABELS } from '../../../../core/models/exercise';
+import { ExerciseFolderSummary, ExerciseRuntime, ExerciseSummary, LEVEL_LABELS, LEVELS, Playground, RUNTIME_LABELS } from '../../../../core/models/exercise';
 import { Track, buildTracks, formatMinutes } from '../runtime/tracks';
 
 const FILTERS: { value: ExerciseRuntime | ''; label: string }[] = [
@@ -22,7 +22,7 @@ const FILTERS: { value: ExerciseRuntime | ''; label: string }[] = [
 @Component({
   selector: 'app-hands-on-list',
   standalone: true,
-  imports: [RouterLink, DatePipe, LangIconComponent],
+  imports: [RouterLink, DatePipe, NgTemplateOutlet, LangIconComponent],
   templateUrl: './hands-on-list.component.html',
   styleUrl: './hands-on-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +48,13 @@ export class HandsOnListComponent {
   readonly track = computed<Track | null>(() => this.tracks().find(t => t.runtime === this.runtime()) ?? null);
   readonly minutes = formatMinutes;
   readonly passed = computed(() => this.all().filter(e => e.status === 'PASSED').length);
+  readonly levelLabels = LEVEL_LABELS;
+  /** Published folders: step-by-step Easy → Medium → Advanced paths. */
+  readonly folders = signal<ExerciseFolderSummary[]>([]);
+  /** Languages for "Choose a language": those with a step-by-step path are reached through the path card instead. */
+  readonly languageTracks = computed(() => this.tracks().filter(t => !this.folders().some(f => f.runtime === t.runtime)));
+  /** Folders for the open language track. */
+  readonly trackFolders = computed(() => this.folders().filter(f => f.runtime === this.runtime()));
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(q => {
@@ -67,7 +74,25 @@ export class HandsOnListComponent {
       next: res => { this.all.set(res.data ?? []); this.loading.set(false); },
       error: () => { this.error.set(true); this.loading.set(false); },
     });
+    this.api.folders().subscribe({ next: res => this.folders.set(res.data ?? []), error: () => { /* paths are optional */ } });
   }
+
+  /** The level a folder card points to and its button label: Start Easy, Continue Medium, Review. */
+  folderCta(f: ExerciseFolderSummary): { key: string; level: string | null; label: string } {
+    const levels = f.levels.filter(l => l.total > 0);
+    const open = levels.find(l => l.passed < l.total);
+    const key = (lv: string) => LEVELS.find(x => x.value === lv)!.key;
+    if (!open) return { key: levels.length ? key(levels[0].level) : 'easy', level: null, label: levels.length ? 'Review' : 'Open' };
+    const name = LEVEL_LABELS[open.level];
+    return { key: key(open.level), level: open.level, label: open.passed || open.started ? `Continue ${name}` : `Start ${name}` };
+  }
+
+  levelName(level: string): string { return LEVEL_LABELS[level as keyof typeof LEVEL_LABELS] ?? level; }
+
+  /** Levels that have questions (empty levels show as "Coming soon"). */
+  activeLevels(f: ExerciseFolderSummary): number { return f.levels.filter(l => l.total > 0).length; }
+
+  folderPercent(f: ExerciseFolderSummary): number { return f.total ? Math.round((f.passed / f.total) * 100) : 0; }
 
   setRuntime(value: ExerciseRuntime | ''): void {
     this.router.navigate([], { queryParams: { runtime: value || null }, queryParamsHandling: 'merge', replaceUrl: true });

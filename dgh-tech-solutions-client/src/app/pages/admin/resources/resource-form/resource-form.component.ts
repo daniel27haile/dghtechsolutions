@@ -1,9 +1,11 @@
-import { Component, OnInit, signal, computed } from '@angular/core';
+import { Component, OnInit, signal, computed, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ResourceService } from '../../../../core/services/resource.service';
 import { UploadService }   from '../../../../core/services/upload.service';
-import { Resource, McqQuestion, ShortAnswerCard, ResourcePricing, ResourceLabels } from '../../../../core/models';
+import { Resource, McqQuestion, ShortAnswerCard, ResourcePricing, ResourceLabels, AffiliatePromotion, CommissionPayer } from '../../../../core/models';
+import { AuthService } from '../../../../core/services/auth.service';
+import { AffiliateService, PAYER_LABEL } from '../../../../core/services/affiliate.service';
 
 /** One entry per non-empty line. */
 const lines = (v: unknown): string[] => String(v ?? '').split('\n').map(s => s.trim()).filter(Boolean);
@@ -98,6 +100,30 @@ export class ResourceFormComponent implements OnInit {
   bundleIncluded  = signal<Set<string>>(new Set());
   loadingResources = signal(false);
 
+  // ── Affiliate promotion (publisher-owned items only; DGH items are open to every affiliate) ──
+  private auth    = inject(AuthService);
+  private affSvc  = inject(AffiliateService);
+  private ownerId = signal<string | null>(null);
+  isPublisher     = computed(() => this.auth.currentAdmin()?.role === 'publisher');
+  /** A publisher's own item, or one an admin opened that belongs to a publisher. */
+  publisherOwned  = computed(() => this.isPublisher() || !!this.ownerId());
+  promoMode       = signal<AffiliatePromotion['mode']>('none');
+  promoIds        = signal<Set<string>>(new Set());
+  affiliateDir    = signal<{ _id: string; fullName: string }[]>([]);
+  commissionPayer = signal<CommissionPayer | null>(null);
+  readonly payerLabel = PAYER_LABEL;
+
+  setPromoMode(mode: AffiliatePromotion['mode']): void {
+    this.promoMode.set(mode);
+    this.form.markAsDirty();
+  }
+  togglePromoAffiliate(id: string): void {
+    const next = new Set(this.promoIds());
+    next.has(id) ? next.delete(id) : next.add(id);
+    this.promoIds.set(next);
+    this.form.markAsDirty();
+  }
+
   constructor(
     private route:       ActivatedRoute,
     private router:      Router,
@@ -110,6 +136,10 @@ export class ResourceFormComponent implements OnInit {
     const id = this.route.snapshot.paramMap.get('id');
     this.resourceId.set(id);
     this.buildForms();
+    this.affSvc.directory().subscribe({
+      next: (r) => { this.affiliateDir.set(r.data?.affiliates ?? []); this.commissionPayer.set(r.data?.commissionPayer ?? null); },
+      error: () => this.affiliateDir.set([]),
+    });
     this.uploadSvc.status().subscribe({
       next: (r) => this.uploadsEnabled.set(!!r.data?.enabled),
       error: () => this.uploadsEnabled.set(false),
@@ -254,6 +284,9 @@ export class ResourceFormComponent implements OnInit {
   }
 
   private patchForm(r: Resource): void {
+    this.ownerId.set(r.ownerId ?? null);
+    this.promoMode.set(r.affiliatePromotion?.mode ?? 'none');
+    this.promoIds.set(new Set((r.affiliatePromotion?.affiliateIds ?? []).map(String)));
     const p = r.pricing;
     const l = r.labels;
     this.form.patchValue({
@@ -352,6 +385,10 @@ export class ResourceFormComponent implements OnInit {
   // ── Save resource info ─────────────────────────────────────────────────────
   save(): void {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    if (this.publisherOwned() && this.promoMode() === 'selected' && !this.promoIds().size) {
+      this.errorMsg.set('Choose at least one affiliate, or pick another promotion option.');
+      return;
+    }
     this.saving.set(true);
     this.errorMsg.set('');
     this.successMsg.set('');
@@ -401,6 +438,12 @@ export class ResourceFormComponent implements OnInit {
       curriculum:          this.curriculum()
         .map(c => ({ sectionTitle: c.sectionTitle.trim(), lessons: lines(c.lessonsText) }))
         .filter(c => c.sectionTitle || c.lessons.length),
+      ...(this.publisherOwned() ? {
+        affiliatePromotion: {
+          mode: this.promoMode(),
+          affiliateIds: this.promoMode() === 'selected' ? Array.from(this.promoIds()) : [],
+        },
+      } : {}),
     };
 
     const id = this.resourceId();

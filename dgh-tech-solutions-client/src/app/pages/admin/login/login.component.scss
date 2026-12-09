@@ -30,17 +30,16 @@
   margin-bottom: 2rem;
 }
 
-.brand-mark svg {
-  width: 36px;
-  height: 36px;
+.brand-mark {
+  width: 44px;
+  height: 44px;
   display: block;
-  border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(37,99,235,.25);
+  flex-shrink: 0;
 }
 
-.brand-text { line-height: 1; }
+.brand-text { display: flex; flex-direction: column; gap: .2rem; line-height: 1.15; }
 .brand-name { font-size: var(--fs-lg); font-weight: 700; color: #111827; letter-spacing: -.02em; }
-.brand-sub  { font-size: var(--fs-lg); font-weight: 500; color: #6b7280; letter-spacing: -.01em; }
+.brand-sub  { font-size: var(--fs-md); font-weight: 500; color: #6b7280; }
 
 // ── Heading ───────────────────────────────────────────────────────────────────
 .login-heading {

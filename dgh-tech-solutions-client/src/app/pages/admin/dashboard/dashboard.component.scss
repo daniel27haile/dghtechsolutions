@@ -110,7 +110,7 @@ h1 { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.01em; color: 
 // ── Stat grid ─────────────────────────────────────────────────────────────────
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr)); // 6 cards → two even rows, never 5 + 1
   gap: 1rem;
   margin-bottom: 1.5rem;
 }
@@ -127,9 +127,10 @@ h1 { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.01em; color: 
 
 @media (max-width: 960px) {
   .panels-row { grid-template-columns: 1fr; }
+  .stat-grid  { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
-  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .stat-grid { gap: .75rem; }
 }
 
 // ── Shared panel shell ────────────────────────────────────────────────────────

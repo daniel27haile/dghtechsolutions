@@ -42,13 +42,6 @@ h1 { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.01em; color: 
 .icon-cell  { font-size: var(--fs-2xl); }
 .no-icon    { color: var(--clr-text-muted); }
 
-.toggle-btn {
-  background: none; border: none; font-size: var(--fs-lg);
-  color: var(--clr-gray-300); cursor: pointer;
-  transition: color .15s;
-  &.active { color: #f59e0b; }
-  &:hover  { color: #f59e0b; }
-}
 
 .status-toggle {
   font-size: var(--fs-xs); font-weight: 700; padding: .25rem .7rem;

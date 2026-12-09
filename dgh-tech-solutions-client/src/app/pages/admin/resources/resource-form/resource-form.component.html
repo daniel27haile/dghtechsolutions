@@ -334,6 +334,39 @@
             }
           </div>
 
+          <!-- Affiliate promotion -->
+          <div class="form-card">
+            <h2 class="card-heading">Affiliate promotion</h2>
+            @if (publisherOwned()) {
+              <p class="form-hint" style="margin-bottom:.85rem;">Affiliates share their own coupon code. Choose who may offer it on this item.</p>
+              <div class="promo-options" role="radiogroup" aria-label="Who can promote this item">
+                <label class="form-check"><input type="radio" name="promoMode" [checked]="promoMode() === 'none'" (change)="setPromoMode('none')" /> No affiliates</label>
+                <label class="form-check"><input type="radio" name="promoMode" [checked]="promoMode() === 'all'" (change)="setPromoMode('all')" /> All affiliates</label>
+                <label class="form-check"><input type="radio" name="promoMode" [checked]="promoMode() === 'selected'" (change)="setPromoMode('selected')" /> Only the affiliates I choose</label>
+              </div>
+              @if (promoMode() === 'selected') {
+                @if (affiliateDir().length) {
+                  <ul class="promo-list">
+                    @for (a of affiliateDir(); track a._id) {
+                      <li><label class="form-check"><input type="checkbox" [checked]="promoIds().has(a._id)" (change)="togglePromoAffiliate(a._id)" /> {{ a.fullName }}</label></li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="form-hint">There are no active affiliates yet.</p>
+                }
+              }
+              @if (promoMode() !== 'none') {
+                <p class="form-hint promo-payer">
+                  Commission:
+                  @if (commissionPayer()) { {{ payerLabel[commissionPayer()!] }}. } @else { paid as agreed with the publisher. }
+                  It is worked out on what the customer pays after the coupon discount. Agreed with DGH; contact DGH to change it.
+                </p>
+              }
+            } @else {
+              <p class="form-hint" style="margin:0;">Every affiliate can promote DGH items with their coupon. DGH pays the commission.</p>
+            }
+          </div>
+
           <!-- Labels -->
           <div class="form-card">
             <h2 class="card-heading">Labels</h2>

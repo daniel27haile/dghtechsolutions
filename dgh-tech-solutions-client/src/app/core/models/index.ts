@@ -18,37 +18,11 @@ export interface Pagination {
 
 // ─── Domain models ─────────────────────────────────────────────────────────────
 
-export interface Project {
-  _id?: string;
-  title: string;
-  slug: string;
-  shortDescription: string;
-  fullDescription?: string;
-  category?: string;
-  techStack?: string[];
-  imageUrl?: string;
-  liveUrl?: string;
-  githubUrl?: string;
-  problemSolved?: string;
-  features?: string[];
-  client?: string;
-  completedAt?: string;
-  isFeatured: boolean;
-  isPublished: boolean;
-  sortOrder?: number;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
 export interface Service {
   _id?: string;
   title: string;
   slug?: string;
   shortDescription: string;
-  fullDescription?: string;
-  icon?: string;
-  imageUrl?: string;
-  isFeatured: boolean;
   isPublished: boolean;
   sortOrder?: number;
   createdAt?: string;
@@ -98,14 +72,10 @@ export interface SiteContentSection {
 export interface SiteSettings {
   _id?: string;
   businessName: string;
-  founderName?: string;
   logoText: string;
-  headerLogoUrl?: string;
-  footerLogoUrl?: string;
   email: string;
   phone?: string;
   location?: string;
-  domain?: string;
   socialLinks: {
     linkedin: string;
     github: string;
@@ -115,8 +85,6 @@ export interface SiteSettings {
     youtube: string;
   };
   footerText: string;
-  metaDescription?: string;
-  metaKeywords?: string;
 }
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
@@ -247,6 +215,7 @@ export interface Resource {
   requirements?: string[];
   targetAudience?: string[];
   ownerId?: string | null;
+  affiliatePromotion?: AffiliatePromotion;
   accessState?: ResourceAccessState;
   publishedAt?: string;
   createdAt?: string;
@@ -438,6 +407,7 @@ export interface PublisherAccount {
   bio?: string;
   role: 'publisher';
   isActive: boolean;
+  affiliateCommissionPayer?: CommissionPayer;
   createdAt?: string;
 }
 
@@ -769,3 +739,124 @@ export interface LearnData {
   progress: { completedLessonIds: string[]; lastLessonId: string; totalLessons: number; percent: number };
 }
 export interface ProgressResult { completedLessonIds: string[]; lastLessonId: string; percent: number; totalLessons: number; }
+
+// ─── Affiliates ───────────────────────────────────────────────────────────────
+export type CommissionPayer = 'publisher' | 'dgh' | 'split';
+export type AffiliateCouponState = 'scheduled' | 'active' | 'expired' | 'off';
+
+export interface AffiliateCoupon {
+  _id: string;
+  code: string;
+  discountType: 'percentage' | 'fixed';
+  discountValue: number;
+  commissionType: 'percentage' | 'fixed';
+  commissionValue: number;
+  startsAt: string | null;
+  expiresAt: string | null;
+  maxRedemptions: number | null;
+  redemptionCount: number;
+  active: boolean;
+  state: AffiliateCouponState;
+}
+
+export interface AffiliateBalance {
+  earned: number;
+  paid: number;
+  pending: number;
+  owed: number;
+  requested: number;
+  available: number;
+  salesCount: number;
+}
+
+export interface Affiliate {
+  _id: string;
+  fullName: string;
+  username: string;
+  email: string;
+  phone?: string;
+  payoutDetails?: string;
+  bio?: string;
+  isActive: boolean;
+  lastLogin?: string;
+  createdAt?: string;
+}
+
+export interface AffiliateListItem extends Affiliate {
+  coupon: AffiliateCoupon | null;
+  couponCount: number;
+  balance: AffiliateBalance;
+  openRequests: number;
+}
+
+export interface AffiliateCommission {
+  _id: string;
+  couponCode: string;
+  customerEmail?: string;
+  saleAmount: number;
+  commissionType: 'percentage' | 'fixed';
+  commissionValue: number;
+  amount: number;
+  status: 'earned' | 'reversed';
+  reversedReason?: string;
+  createdAt: string;
+}
+
+export interface AffiliatePaymentEvent {
+  at: string;
+  byRole: 'admin' | 'affiliate';
+  byName: string;
+  action: 'recorded' | 'confirmed' | 'disputed' | 'responded' | 'voided';
+  note: string;
+}
+
+export type AffiliatePaymentStatus = 'awaiting_confirmation' | 'confirmed' | 'disputed' | 'voided';
+
+export interface AffiliatePayment {
+  _id: string;
+  amount: number;
+  method: 'bank_transfer' | 'mobile_money' | 'cash' | 'other';
+  reference: string;
+  paidAt: string;
+  note: string;
+  status: AffiliatePaymentStatus;
+  confirmedAt: string | null;
+  events: AffiliatePaymentEvent[];
+}
+
+export interface AffiliateRequest {
+  _id: string;
+  type: 'renewal' | 'coupon_change' | 'payment';
+  couponId: string | null;
+  amount: number | null;
+  message: string;
+  status: 'open' | 'done' | 'declined';
+  adminNote: string;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+export interface AffiliateBundle {
+  affiliate: Affiliate;
+  coupons: AffiliateCoupon[];
+  balance: AffiliateBalance;
+  commissions: AffiliateCommission[];
+  payments: AffiliatePayment[];
+  requests: AffiliateRequest[];
+}
+
+export interface AffiliateProduct {
+  _id: string;
+  title: string;
+  type: string;
+  category: string;
+  price: number;
+  thumbnailUrl?: string;
+  by: string;
+  path: string;
+}
+
+export interface AffiliatePromotion {
+  mode: 'none' | 'all' | 'selected';
+  affiliateIds: string[];
+}

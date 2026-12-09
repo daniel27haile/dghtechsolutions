@@ -4,7 +4,7 @@
       <h1>{{ isPublisher() ? 'My Resources' : 'Resources' }}</h1>
       <p class="page-sub">{{ resources().length }} resource{{ resources().length !== 1 ? 's' : '' }}{{ isPublisher() ? '' : ' total' }}</p>
     </div>
-    <button class="btn btn-primary" (click)="openNew()">+ New Resource</button>
+    <button class="btn btn--primary" (click)="openNew()">+ New Resource</button>
   </div>
 
   @if (errorMsg()) {
@@ -20,7 +20,7 @@
     <div class="empty-panel">
       <p class="empty-title">{{ isPublisher() ? 'No resources yet' : 'No resources yet' }}</p>
       <p class="empty-text">{{ isPublisher() ? 'Create your first resource to start earning.' : 'Add your first learning resource to get started.' }}</p>
-      <button class="btn btn-primary" (click)="openNew()">+ {{ isPublisher() ? 'Create Resource' : 'Add Resource' }}</button>
+      <button class="btn btn--primary" (click)="openNew()">+ {{ isPublisher() ? 'Create Resource' : 'Add Resource' }}</button>
     </div>
 
   } @else if (isPublisher()) {

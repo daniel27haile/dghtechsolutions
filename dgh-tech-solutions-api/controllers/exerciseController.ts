@@ -1,11 +1,13 @@
 import mongoose from 'mongoose';
 import { Request, Response, NextFunction } from 'express';
-import Exercise, { EXERCISE_RUNTIMES, MAX_FILES, MAX_FILE_CHARS } from '../models/Exercise';
+import Exercise, { EXERCISE_RUNTIMES, ExerciseRuntime, MAX_FILES, MAX_FILE_CHARS } from '../models/Exercise';
 import ExerciseProgress from '../models/ExerciseProgress';
 import ExerciseActivity from '../models/ExerciseActivity';
 import Course from '../models/Course';
 import Enrollment from '../models/Enrollment';
 import { audit } from '../services/auditLog';
+import ExerciseFolder, { folderAcceptsRuntime } from '../models/ExerciseFolder';
+import { folderLockFor, folderLocks, folderRefs, hiddenFolderIds } from '../services/exerciseFolders';
 
 /** Failed checks needed before the solution can be revealed (passing unlocks it too). */
 export const SOLUTION_UNLOCK_ATTEMPTS = 3;
@@ -25,7 +27,7 @@ export function learnerDay(raw: unknown, now = new Date()): string {
   return [shiftDay(today, -1), today, shiftDay(today, 1)].includes(raw) ? raw : today;
 }
 
-const LIST_FIELDS = 'title slug summary runtime level estimatedMinutes tags access courseId sortOrder';
+const LIST_FIELDS = 'title slug summary runtime level estimatedMinutes tags access courseId folderId sortOrder';
 
 async function courseRefs(ids: any[]): Promise<Map<string, { _id: any; title: string; slug: string }>> {
   const unique = [...new Set(ids.filter(Boolean).map(String))];
@@ -41,9 +43,14 @@ async function canAccess(exercise: any, user: any): Promise<boolean> {
   return !!(await Enrollment.exists({ userId: user._id, courseId: exercise.courseId, status: 'ACTIVE' }));
 }
 
+/** A published exercise that learners can see (not inside an unpublished folder). */
 async function findPublished(slug: string) {
-  return Exercise.findOne({ slug: String(slug).toLowerCase(), isPublished: true }).lean();
+  const e: any = await Exercise.findOne({ slug: String(slug).toLowerCase(), isPublished: true }).lean();
+  if (e?.folderId && !(await ExerciseFolder.exists({ _id: e.folderId, isPublished: true }))) return null;
+  return e;
 }
+
+const ORDER_LOCKED = { success: false, code: 'QUESTION_LOCKED', message: 'Pass the earlier questions in this path first.' };
 
 function progressView(p: any) {
   if (!p) return null;
@@ -64,9 +71,13 @@ export const getExercises = async (req: Request, res: Response, next: NextFuncti
     const runtime = String(req.query.runtime ?? '');
     if ((EXERCISE_RUNTIMES as readonly string[]).includes(runtime)) filter.runtime = runtime;
     if (req.query.course && mongoose.isValidObjectId(String(req.query.course))) filter.courseId = String(req.query.course);
+    const hidden = await hiddenFolderIds();
+    if (hidden.length) filter.folderId = { $nin: hidden };
 
     const exercises: any[] = await Exercise.find(filter).select(LIST_FIELDS).sort({ sortOrder: 1, createdAt: 1 }).lean();
     const courses = await courseRefs(exercises.map(e => e.courseId));
+    const folders = await folderRefs(exercises.map(e => e.folderId));
+    const locks = await folderLocks(exercises.map(e => e.folderId), req.user?._id);
 
     let statuses = new Map<string, string>();
     if (req.user && exercises.length) {
@@ -77,10 +88,15 @@ export const getExercises = async (req: Request, res: Response, next: NextFuncti
 
     res.json({
       success: true,
-      data: exercises.map(e => ({
+      // Locked folder questions keep their place but not their content.
+      data: exercises.map(e => locks.get(String(e._id))?.locked ? {
+        _id: e._id, title: '', slug: '', summary: '', runtime: e.runtime, level: e.level, estimatedMinutes: e.estimatedMinutes,
+        tags: [], access: e.access, course: null, folder: folders.get(String(e.folderId)) ?? null, status: null, locked: true,
+      } : ({
         _id: e._id, title: e.title, slug: e.slug, summary: e.summary, runtime: e.runtime, level: e.level,
         estimatedMinutes: e.estimatedMinutes, tags: e.tags, access: e.access,
         course: e.courseId ? (courses.get(String(e.courseId)) ?? null) : null,
+        folder: e.folderId ? (folders.get(String(e.folderId)) ?? null) : null,
         status: statuses.get(String(e._id)) ?? null,
       })),
     });
@@ -94,13 +110,19 @@ export const getExercise = async (req: Request, res: Response, next: NextFunctio
     if (!e) { res.status(404).json({ success: false, message: 'Exercise not found.' }); return; }
 
     const course = e.courseId ? ((await courseRefs([e.courseId])).get(String(e.courseId)) ?? null) : null;
+    const folder = e.folderId ? ((await folderRefs([e.folderId])).get(String(e.folderId)) ?? null) : null;
     const base = {
       _id: e._id, title: e.title, slug: e.slug, summary: e.summary, runtime: e.runtime, level: e.level,
-      estimatedMinutes: e.estimatedMinutes, tags: e.tags, access: e.access, course,
+      estimatedMinutes: e.estimatedMinutes, tags: e.tags, access: e.access, course, folder,
     };
 
     if (!(await canAccess(e, req.user))) {
-      res.json({ success: true, data: { ...base, locked: true } });
+      res.json({ success: true, data: { ...base, locked: true, lockReason: 'enrol' } });
+      return;
+    }
+    const order = await folderLockFor(e, req.user?._id);
+    if (order.locked) {
+      res.json({ success: true, data: { ...base, title: '', summary: '', locked: true, lockReason: 'order', blockedBy: order.blockedBy } });
       return;
     }
 
@@ -129,6 +151,7 @@ export const getSolution = async (req: Request, res: Response, next: NextFunctio
     const e: any = await findPublished(req.params.slug);
     if (!e) { res.status(404).json({ success: false, message: 'Exercise not found.' }); return; }
     if (!(await canAccess(e, req.user))) { res.status(403).json({ success: false, code: 'NOT_ENROLLED', message: 'Enroll in the course to open this exercise.' }); return; }
+    if ((await folderLockFor(e, req.user!._id)).locked) { res.status(403).json(ORDER_LOCKED); return; }
     if (!(e.solutionFiles ?? []).length) { res.status(404).json({ success: false, message: 'This exercise has no solution yet.' }); return; }
 
     const p: any = await ExerciseProgress.findOne({ userId: req.user!._id, exerciseId: e._id }).lean();
@@ -146,6 +169,8 @@ export const saveProgress = async (req: Request, res: Response, next: NextFuncti
     const e: any = await findPublished(req.params.slug);
     if (!e) { res.status(404).json({ success: false, message: 'Exercise not found.' }); return; }
     if (!(await canAccess(e, req.user))) { res.status(403).json({ success: false, code: 'NOT_ENROLLED', message: 'Enroll in the course to open this exercise.' }); return; }
+
+    if ((await folderLockFor(e, req.user!._id)).locked) { res.status(403).json(ORDER_LOCKED); return; }
 
     const { files, result, day } = req.body as { files?: unknown; result?: unknown; day?: unknown };
     const update: Record<string, any> = {};
@@ -214,9 +239,11 @@ export const getMySummary = async (req: Request, res: Response, next: NextFuncti
 
     // Exercises this learner can open: free ones plus those in courses they're enrolled in.
     const courseIds = await Enrollment.find({ userId, status: 'ACTIVE' }).distinct('courseId');
+    const hidden = await hiddenFolderIds();
     const exercises: any[] = await Exercise.find({
       isPublished: true,
       $or: [{ access: 'free' }, { courseId: { $in: courseIds } }],
+      ...(hidden.length ? { folderId: { $nin: hidden } } : {}),
     }).select('title slug runtime level estimatedMinutes courseId').sort({ sortOrder: 1, createdAt: 1 }).lean();
 
     const progress: any[] = await ExerciseProgress.find({ userId, exerciseId: { $in: exercises.map(e => e._id) } })
@@ -270,14 +297,25 @@ export const getMySummary = async (req: Request, res: Response, next: NextFuncti
 // ── Admin ────────────────────────────────────────────────────────────────────
 const ADMIN_FIELDS = [
   'title', 'slug', 'summary', 'instructions', 'runtime', 'level', 'estimatedMinutes', 'tags',
-  'starterFiles', 'solutionFiles', 'tests', 'hints', 'setupSql', 'access', 'courseId', 'isPublished', 'sortOrder',
+  'starterFiles', 'solutionFiles', 'tests', 'hints', 'setupSql', 'access', 'courseId', 'folderId', 'isPublished', 'sortOrder',
 ] as const;
 
 function pickFields(body: any): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const k of ADMIN_FIELDS) if (body?.[k] !== undefined) out[k] = body[k];
   if (out.courseId === '') out.courseId = null;
+  if (out.folderId === '') out.folderId = null;
   return out;
+}
+
+/** A folder must exist and accept the exercise's language (see folderAcceptsRuntime). Returns an error message or null. */
+async function folderProblem(folderId: unknown, runtime: unknown): Promise<string | null> {
+  if (folderId === null || folderId === undefined) return null;
+  if (!mongoose.isValidObjectId(String(folderId))) return 'Choose a valid folder.';
+  const folder: any = await ExerciseFolder.findById(String(folderId)).select('runtime').lean();
+  if (!folder) return 'That folder no longer exists.';
+  if (!folderAcceptsRuntime(folder.runtime, runtime as ExerciseRuntime)) return 'The folder is for a different language than this exercise.';
+  return null;
 }
 
 export const adminGetExercises = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -302,7 +340,10 @@ export const adminGetExercise = async (req: Request, res: Response, next: NextFu
 
 export const adminCreateExercise = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const e = await Exercise.create(pickFields(req.body));
+    const fields = pickFields(req.body);
+    const problem = await folderProblem(fields.folderId, fields.runtime);
+    if (problem) { res.status(400).json({ success: false, message: problem }); return; }
+    const e = await Exercise.create(fields);
     audit(req, 'exercise.create', String(e._id), { title: e.title });
     res.status(201).json({ success: true, data: e });
   } catch (err: any) {
@@ -317,6 +358,8 @@ export const adminUpdateExercise = async (req: Request, res: Response, next: Nex
     const e = await Exercise.findById(req.params.id);
     if (!e) { res.status(404).json({ success: false, message: 'Not found.' }); return; }
     e.set(pickFields(req.body));
+    const problem = await folderProblem(e.folderId, e.runtime);
+    if (problem) { res.status(400).json({ success: false, message: problem }); return; }
     await e.save();
     audit(req, 'exercise.update', String(e._id), { title: e.title });
     res.json({ success: true, data: e });

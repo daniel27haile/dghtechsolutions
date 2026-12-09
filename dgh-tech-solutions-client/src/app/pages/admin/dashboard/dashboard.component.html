@@ -19,7 +19,7 @@
         <span class="refresh-icon">↻</span>
         {{ refreshing() ? 'Refreshing...' : 'Refresh' }}
       </button>
-      <a routerLink="/admin/projects/new" class="btn-action">+ New Project</a>
+      <a routerLink="/admin/courses/new" class="btn-action">+ New course</a>
       <a routerLink="/admin/messages" class="btn-action secondary">
         Messages
         @if (newMsgCount() > 0) {
@@ -31,7 +31,7 @@
 
   @if (refreshError()) {
     <div class="refresh-error">
-      <span>⚠ {{ refreshError() }}</span>
+      <span>{{ refreshError() }}</span>
       <button class="refresh-error__dismiss" type="button" (click)="refreshError.set('')">✕</button>
     </div>
   }
@@ -46,37 +46,13 @@
   } @else {
     <!-- ── Stat Cards ─────────────────────────────────────────────────── -->
     <div class="stat-grid">
-      <app-stat-card
-        label="Total Visits"
-        [value]="analytics()?.total ?? 0"
-        icon="👁"
-        accent="primary" />
-      <app-stat-card
-        label="This Week"
-        [value]="analytics()?.weekly ?? 0"
-        icon="📅"
-        accent="info" />
-      <app-stat-card
-        label="This Month"
-        [value]="analytics()?.monthly ?? 0"
-        icon="📆"
-        accent="success" />
-      <app-stat-card
-        label="This Year"
-        [value]="analytics()?.yearly ?? 0"
-        icon="🗓"
-        accent="warning" />
-      <app-stat-card
-        label="Total Projects"
-        [value]="projects().length"
-        icon="◧"
-        accent="purple"
-        [sublabel]="publishedCount() + ' published'" />
-      <app-stat-card
-        label="Total Messages"
-        [value]="totalMsgCount()"
-        icon="◎"
-        accent="danger"
+      <app-stat-card label="Total visits" [value]="analytics()?.total ?? 0" icon="eye" />
+      <app-stat-card label="This week" [value]="analytics()?.weekly ?? 0" icon="calendar" />
+      <app-stat-card label="This month" [value]="analytics()?.monthly ?? 0" icon="calendar" />
+      <app-stat-card label="This year" [value]="analytics()?.yearly ?? 0" icon="calendar" />
+      <app-stat-card label="Courses" [value]="courses().length" icon="folder"
+        [sublabel]="publishedCourses() + ' published'" />
+      <app-stat-card label="Messages" [value]="totalMsgCount()" icon="mail"
         [sublabel]="newMsgCount() + ' unread'" />
     </div>
 

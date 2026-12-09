@@ -441,3 +441,15 @@ h1 { font-size: var(--fs-2xl); font-weight: 700; color: var(--clr-dark); margin:
   margin: .25rem 0 .85rem; padding: .6rem .75rem; border-radius: var(--radius);
   background: #fffbeb; color: #92400e; font-size: var(--fs-sm); line-height: 1.45;
 }
+
+// Affiliate promotion
+.promo-options { display: flex; flex-direction: column; gap: .5rem; margin-bottom: .85rem; }
+.promo-list {
+  list-style: none; margin: 0 0 .85rem; padding: .5rem .75rem; max-height: 220px; overflow-y: auto;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  li + li { margin-top: .35rem; }
+}
+.promo-payer { margin: 0; }
+@media (max-width: 640px) {
+  .promo-options .form-check, .promo-list .form-check { min-height: 44px; align-items: center; }
+}

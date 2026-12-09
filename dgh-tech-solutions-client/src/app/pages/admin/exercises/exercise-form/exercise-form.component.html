@@ -1,7 +1,11 @@
 <div class="xf">
   <header class="xf__head">
     <div>
-      <a routerLink="/admin/exercises" class="xf__back">← All exercises</a>
+      @if (m.folderId) {
+        <a [routerLink]="['/admin/exercises/folders', m.folderId]" class="xf__back">← Back to the folder</a>
+      } @else {
+        <a routerLink="/admin/exercises" class="xf__back">← All exercises</a>
+      }
       <h1>{{ id ? 'Edit exercise' : 'New exercise' }}</h1>
     </div>
     <div class="xf__head-actions">
@@ -38,7 +42,17 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="x-level">Level</label>
-            <select id="x-level" class="form-control" [(ngModel)]="m.level">@for (l of levels; track l) { <option [value]="l">{{ l }}</option> }</select>
+            <select id="x-level" class="form-control" [(ngModel)]="m.level">@for (l of levels; track l) { <option [value]="l">{{ levelLabels[l] }}</option> }</select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="x-folder">Folder</label>
+            <select id="x-folder" class="form-control" [(ngModel)]="m.folderId">
+              <option [ngValue]="null">None (a standalone exercise in the {{ labels[m.runtime] }} list)</option>
+              @for (f of folderOptions; track f._id) { <option [ngValue]="f._id">{{ f.title }}</option> }
+            </select>
+            <span class="form-hint">In a folder, the level above decides whether it's an Easy, Medium or Advanced question.</span>
           </div>
         </div>
         <div class="form-row">

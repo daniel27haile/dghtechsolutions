@@ -1,31 +1,73 @@
 // Same workspace layout as the exercise page (editor, output, panes).
 @import '../exercise/exercise.component';
 
-.pg-title {
-  min-width: 0; flex: 1 1 260px; max-width: 520px;
-  height: 38px; padding: 0 .6rem; margin-left: -.6rem;
-  border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent;
-  font: inherit; font-size: var(--fs-xl); font-weight: var(--fw-bold); color: var(--ink);
-  &:hover { border-color: var(--line); }
-  &:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(var(--brand-rgb), .15); background: #fff; }
-}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.pg-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
-
-.pg-saved-lang { display: inline-flex; align-items: center; gap: .45rem; }
-
-.pg-mine {
-  height: 36px; max-width: 240px; padding: 0 .6rem; border: 1px solid var(--line-2); border-radius: var(--radius);
-  background: #fff; font: inherit; font-size: var(--fs-sm); color: var(--ink); cursor: pointer;
+// ── Name: title + rename + actions menu ──────────────────────────────────────
+.pg-name { display: flex; align-items: center; gap: .25rem; min-width: 0; flex: 1 1 280px; }
+.pg-name__title { margin: 0; font-size: var(--fs-xl); line-height: var(--lh-tight); overflow-wrap: anywhere; min-width: 0; }
+.pg-icon-btn {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;
+  border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); cursor: pointer;
+  &:hover { background: var(--surface-2); color: var(--ink); }
+  &[aria-expanded="true"] { background: var(--surface-2); color: var(--ink); }
   &:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 }
-.pg-delete { color: var(--danger); &:hover { color: var(--danger); background: #fdecec; } }
+.pg-menu { position: relative; }
+.pg-menu__panel {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 41; min-width: 200px; padding: .35rem;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
+  button {
+    display: flex; align-items: center; width: 100%; min-height: 40px; padding: 0 .75rem; border: 0; border-radius: var(--radius-sm);
+    background: none; cursor: pointer; text-align: left; font: inherit; font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--ink-2);
+    &:hover, &:focus-visible { background: var(--surface-2); color: var(--ink); outline: none; }
+    &.is-danger { color: var(--danger); &:hover, &:focus-visible { background: #fdecec; color: var(--danger); } }
+  }
+}
 
-.pg-notes__label { align-self: center; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--ink); padding: 0 .65rem; }
-.pg-notes { display: flex; flex-direction: column; gap: .6rem; }
+.pg-menu__backdrop, .pg-menu__head { display: none; }
+// Phones (and touch screens in landscape): the actions menu becomes a bottom sheet.
+@media (max-width: 640px), (pointer: coarse) and (max-height: 520px) {
+  .pg-menu__backdrop { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(7, 19, 40, .45); animation: pg-fade .16s ease-out; }
+  .pg-menu__panel {
+    position: fixed; top: auto; left: 0; right: 0; bottom: 0; min-width: 0; max-height: 85vh; overflow-y: auto;
+    border: none; border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    padding: .5rem .75rem calc(.75rem + env(safe-area-inset-bottom)); animation: pg-up .2s ease-out;
+    button { min-height: 52px; font-size: var(--fs-base); }
+  }
+  .pg-menu__head {
+    display: block; padding: .5rem .75rem .7rem; margin-bottom: .35rem; border-bottom: 1px solid var(--line);
+    font-size: var(--fs-base); font-weight: var(--fw-semibold); color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+}
+@keyframes pg-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes pg-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pg-menu__panel, .pg-menu__backdrop { animation: none; } }
+
+// Inline forms (rename, name on save)
+.pg-form { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; flex: 1; min-width: 0; }
+.pg-input {
+  flex: 1 1 220px; min-width: 0; max-width: 420px; height: 38px; padding: 0 .7rem;
+  border: 1px solid var(--line-2); border-radius: var(--radius); background: #fff;
+  font: inherit; font-size: var(--fs-md); color: var(--ink);
+  &:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(var(--brand-rgb), .15); }
+  &::placeholder { color: var(--subtle); }
+}
+.pg-saveform { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.pg-saveform__label { display: block; margin-bottom: .35rem; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--ink); }
+.pg-saveform__hint { margin: .45rem 0 0; font-size: var(--fs-sm); color: var(--muted); }
+
+.pg-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; min-width: 0; }
+.pg-saved-lang { display: inline-flex; align-items: center; gap: .45rem; }
+
+// ── Questions and notes column ───────────────────────────────────────────────
+.pg-notes { display: flex; flex-direction: column; gap: 1rem; }
+.pg-notes__field { display: flex; flex-direction: column; gap: .35rem; flex: 1; min-height: 0; }
+.pg-notes__label { font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--ink); }
 .pg-notes__hint { font-size: var(--fs-sm); color: var(--muted); line-height: var(--lh-snug); }
 .pg-notes__area {
-  flex: 1; min-height: 160px; width: 100%; resize: vertical;
+  flex: 1; min-height: 140px; width: 100%; resize: vertical;
   padding: .7rem .8rem; border: 1px solid var(--line-2); border-radius: var(--radius);
   font: inherit; font-size: var(--fs-md); line-height: var(--lh-body); color: var(--ink);
   &:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(var(--brand-rgb), .15); }
@@ -33,3 +75,17 @@
   @media (max-width: 960px) { flex: none; min-height: 110px; }
 }
 .pg-signin { margin: 0; }
+
+// Phones: controls fill the row, 44px touch targets.
+@media (max-width: 640px) {
+  .pg-name { flex-basis: 100%; }
+  .pg-icon-btn { width: 44px; height: 44px; }
+  .pg-controls { width: 100%; }
+  .pg-controls app-playground-picker { flex: 1 1 160px; }
+  .pg-controls .btn--sm, .pg-form .btn--sm { height: 44px; }
+  .pg-input { height: 44px; max-width: none; flex-basis: 100%; }
+}
+// Touch screens: 16px fields, because iOS Safari zooms the page in on anything smaller.
+@media (max-width: 640px), (pointer: coarse) {
+  .pg-input, .pg-notes__area { font-size: 16px; }
+}

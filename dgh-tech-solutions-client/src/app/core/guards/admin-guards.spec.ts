@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, UrlTree, provideRouter } from '@angular/router';
 import { AuthService } from '../services/auth.service';
-import { adminOnlyGuard } from './admin-only.guard';
+import { adminOnlyGuard, adminOrPublisherGuard, affiliateOnlyGuard } from './admin-only.guard';
 import { unsavedChangesGuard } from './unsaved-changes.guard';
 
 describe('admin route guards', () => {
@@ -25,6 +25,22 @@ describe('admin route guards', () => {
     auth.currentAdmin.set({ role: 'publisher' } as any);
     const result = runAdminOnly() as UrlTree;
     expect(TestBed.inject(Router).serializeUrl(result)).toBe('/admin/publisher-dashboard');
+  });
+
+  it('keeps affiliates on their own dashboard', () => {
+    auth.currentAdmin.set({ role: 'affiliate' } as any);
+    const router = TestBed.inject(Router);
+    const url = (r: unknown) => router.serializeUrl(r as UrlTree);
+    expect(url(runAdminOnly())).toBe('/admin/affiliate-dashboard');
+    expect(url(TestBed.runInInjectionContext(() => adminOrPublisherGuard({} as any, {} as any)))).toBe('/admin/affiliate-dashboard');
+    expect(TestBed.runInInjectionContext(() => affiliateOnlyGuard({} as any, {} as any))).toBeTrue();
+  });
+
+  it('sends admins from the affiliate dashboard to the affiliates list', () => {
+    auth.currentAdmin.set({ role: 'admin' } as any);
+    const result = TestBed.runInInjectionContext(() => affiliateOnlyGuard({} as any, {} as any)) as UrlTree;
+    expect(TestBed.inject(Router).serializeUrl(result)).toBe('/admin/affiliates');
+    expect(TestBed.runInInjectionContext(() => adminOrPublisherGuard({} as any, {} as any))).toBeTrue();
   });
 
   it('only asks for confirmation when a form has unsaved changes', () => {

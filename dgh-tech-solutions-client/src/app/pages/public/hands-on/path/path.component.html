@@ -1,0 +1,321 @@
+@if (loading()) {
+  <div class="pt-state" role="status" aria-live="polite"><span class="pt-spinner" aria-hidden="true"></span> Loading…</div>
+} @else if (notFound()) {
+  <div class="pt-state">
+    <h1>Not found</h1>
+    <p>This path may have been moved or unpublished.</p>
+    <a routerLink="/hands-on" class="btn btn--primary">Browse hands-on coding</a>
+  </div>
+} @else if (error()) {
+  <div class="pt-state" role="alert">
+    <p>This path could not be loaded. Check your connection and try again.</p>
+    <button type="button" class="btn btn--primary" (click)="load()">Try again</button>
+  </div>
+} @else if (folder()) {
+  @let f = folder()!;
+  @if (!level()) {
+    <!-- ── Folder overview: Easy → Medium → Advanced ──────────────────────── -->
+    <header class="pt-head">
+      <div class="container">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a routerLink="/hands-on">Hands-on</a><span aria-hidden="true">/</span>
+          <span>{{ f.title }}</span>
+        </nav>
+        <div class="pt-head__row">
+          <app-lang-icon [runtime]="f.runtime" size="xl" />
+          <div class="pt-head__text">
+            <h1>{{ f.title }}</h1>
+            @if (f.summary) { <p class="lead">{{ f.summary }}</p> }
+          </div>
+        </div>
+        <div class="pt-head__foot">
+          @if (current(); as c) {
+            <a class="btn btn--primary" [routerLink]="['/hands-on/path', f.slug, c.key]">{{ levelCta(c) }}</a>
+          }
+          <span class="pt-head__meta">{{ totals().total }} {{ totals().total === 1 ? 'question' : 'questions' }} · {{ labels[f.runtime] }} · Free</span>
+        </div>
+        @if (userAuth.isLoggedIn() && totals().total) {
+          <div class="pt-progress">
+            <span class="pt-bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" [attr.aria-valuemax]="totals().total" [attr.aria-valuenow]="totals().passed">
+              <span [style.width.%]="percent(totals().passed, totals().total)" [class.is-full]="totals().passed === totals().total"></span>
+            </span>
+            <span>{{ totals().passed }} of {{ totals().total }} passed</span>
+          </div>
+        }
+      </div>
+    </header>
+
+    <section class="pt-body">
+      <div class="container">
+        <ol class="pt-levels">
+          @for (s of states(); track s.level; let i = $index) {
+            @let lv = f.levels[i];
+            <li class="pt-level" [class.is-done]="s.state === 'done'" [class.is-current]="current()?.level === s.level" [class.is-soon]="s.state === 'empty' || s.state === 'locked'">
+              <span class="pt-level__num" aria-hidden="true">
+                @if (s.state === 'done') {
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                } @else if (s.state === 'locked') { <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> } @else { {{ i + 1 }} }
+              </span>
+              <div class="pt-level__body">
+                <div class="pt-level__top">
+                  <h2>{{ s.label }}</h2>
+                  @if (s.state === 'done') { <span class="badge badge--success">Completed</span> }
+                  @else if (s.state === 'empty') { <span class="badge badge--muted">Coming soon</span> }
+                  @else if (s.state === 'locked') { <span class="badge badge--muted">Locked</span> }
+                  @else if (current()?.level === s.level) { <span class="badge badge--primary">Up next</span> }
+                </div>
+                @if (lv.intro) { <p class="pt-level__intro">{{ lv.intro }}</p> }
+                @if (s.total) {
+                  <p class="pt-level__meta">
+                    {{ s.total }} {{ s.total === 1 ? 'question' : 'questions' }}@if (lv.notes.length) { · {{ lv.notes.length }} {{ lv.notes.length === 1 ? 'note' : 'notes' }} to read first }
+                  </p>
+                  @if (userAuth.isLoggedIn()) {
+                    <div class="pt-progress pt-progress--sm">
+                      <span class="pt-bar" aria-hidden="true"><span [style.width.%]="percent(s.passed, s.total)" [class.is-full]="s.state === 'done'"></span></span>
+                      <span>{{ s.passed }}/{{ s.total }}</span>
+                    </div>
+                  }
+                }
+              </div>
+              <div class="pt-level__cta">
+                @if (s.state === 'empty') {
+                  <span class="pt-soon">Questions are on the way.</span>
+                } @else if (s.state === 'locked') {
+                  <span class="pt-soon">Unlocks when you finish {{ i > 0 ? states()[i - 1].label : "the previous level" }}.</span>
+                } @else {
+                  <a [routerLink]="['/hands-on/path', f.slug, s.key]" class="btn btn--sm"
+                     [class.btn--primary]="current()?.level === s.level" [class.btn--secondary]="current()?.level !== s.level">{{ levelCta(s) }}</a>
+                }
+              </div>
+            </li>
+          }
+        </ol>
+      </div>
+    </section>
+  } @else {
+    <!-- ── One level: notes, questions, checklist ──────────────────────────── -->
+    @let lv = level()!;
+    @let info = levelInfo()!;
+    <header class="pt-head pt-head--level">
+      <div class="container">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a routerLink="/hands-on">Hands-on</a><span aria-hidden="true">/</span>
+          <a [routerLink]="['/hands-on/path', f.slug]">{{ f.title }}</a><span aria-hidden="true">/</span>
+          <span>{{ info.label }}</span>
+        </nav>
+
+        <nav class="pt-switch" aria-label="Levels">
+          @for (s of states(); track s.level; let i = $index) {
+            <a [routerLink]="['/hands-on/path', f.slug, s.key]" class="pt-switch__item" [class.is-active]="s.level === info.level"
+               [class.is-done]="s.state === 'done'" [class.is-locked]="s.state === 'locked'" [attr.aria-current]="s.level === info.level ? 'page' : null">
+              @if (s.state === 'done') {
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              } @else if (s.state === 'locked') { <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> }
+              {{ s.label }}
+              @if (s.state === 'done') { <span class="sr-only">(completed)</span> } @else if (s.state === 'locked') { <span class="sr-only">(locked)</span> }
+            </a>
+            @if (i < states().length - 1) { <span class="pt-switch__sep" aria-hidden="true">→</span> }
+          }
+        </nav>
+
+        <p class="pt-head__folder">{{ f.title }}</p>
+        <h1>{{ info.label }} level</h1>
+        @if (lv.intro) { <p class="lead">{{ lv.intro }}</p> }
+
+        @if (info.total) {
+          <div class="pt-head__foot">
+            @if (levelNext(); as n) {
+              @if (info.state !== 'done' && info.state !== 'locked') {
+                <a class="btn btn--primary" [routerLink]="['/hands-on', n.slug]">{{ info.state === 'new' ? 'Start the questions' : 'Continue: ' + n.title }}</a>
+              }
+            }
+            <span class="pt-head__meta">{{ info.total }} {{ info.total === 1 ? 'question' : 'questions' }}@if (lv.notes.length) { · {{ lv.notes.length }} {{ lv.notes.length === 1 ? 'note' : 'notes' }}}</span>
+          </div>
+          @if (userAuth.isLoggedIn()) {
+            <div class="pt-progress">
+              <span class="pt-bar" role="progressbar" [attr.aria-label]="info.label + ' progress'" aria-valuemin="0" [attr.aria-valuemax]="info.total" [attr.aria-valuenow]="info.passed">
+                <span [style.width.%]="percent(info.passed, info.total)" [class.is-full]="info.state === 'done'"></span>
+              </span>
+              <span>{{ info.passed }} of {{ info.total }} passed</span>
+            </div>
+          }
+        }
+      </div>
+    </header>
+
+    <section class="pt-body">
+      <div class="container">
+        @if (info.state === 'done') {
+          <div class="pt-done" role="status">
+            <div class="pt-done__icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="m8.5 12.5-1.5 8.5 5-3 5 3-1.5-8.5"/></svg>
+            </div>
+            <div class="pt-done__text">
+              <h2>{{ info.label }} level complete</h2>
+              <p>{{ lv.doneMessage || 'You passed every question in this level. Well done.' }}</p>
+            </div>
+            <div class="pt-done__cta">
+              @if (following(); as nx) {
+                @if (nx.state !== 'empty') {
+                  <a class="btn btn--primary" [routerLink]="['/hands-on/path', f.slug, nx.key]">Start the {{ nx.label }} level</a>
+                } @else {
+                  <span class="pt-soon">The {{ nx.label }} level is coming soon.</span>
+                }
+              } @else {
+                <a class="btn btn--secondary" routerLink="/hands-on">Explore more practice</a>
+              }
+            </div>
+          </div>
+        }
+
+        @if (info.state === 'locked') {
+          <div class="pt-empty pt-locked">
+            <span class="pt-locked__icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+            <h2>The {{ info.label }} level is locked</h2>
+            @if (userAuth.isLoggedIn()) {
+              <p>Pass every {{ previousLabel() }} question to unlock it. Each level builds on the one before.</p>
+              @if (current(); as c) { <a class="btn btn--primary" [routerLink]="['/hands-on/path', f.slug, c.key]">Continue {{ c.label }}</a> }
+            } @else {
+              <p>Questions open one at a time as you pass them. Sign in so your progress is saved and the next levels unlock.</p>
+              <div class="pt-locked__actions">
+                <a class="btn btn--primary" routerLink="/login" [queryParams]="{ returnUrl: '/hands-on/path/' + f.slug + '/' + info.key }">Sign in</a>
+                @if (current(); as c) { <a class="btn btn--secondary" [routerLink]="['/hands-on/path', f.slug, c.key]">Start with {{ c.label }}</a> }
+              </div>
+            }
+          </div>
+        } @else if (!info.total) {
+          <div class="pt-empty">
+            <h2>The {{ info.label }} level is coming soon</h2>
+            <p>Its notes and questions are being written. In the meantime, keep practising the earlier levels.</p>
+            @if (current(); as c) { <a class="btn btn--primary" [routerLink]="['/hands-on/path', f.slug, c.key]">Go to {{ c.label }}</a> }
+          </div>
+        } @else {
+          <div class="pt-tabs" role="tablist" aria-label="Level sections">
+            @if (lv.notes.length) {
+              <button type="button" role="tab" id="pt-t-notes" aria-controls="pt-p-notes" [attr.aria-selected]="tab() === 'notes'" [class.is-active]="tab() === 'notes'" (click)="tab.set('notes')">
+                1. Read the notes
+              </button>
+            }
+            <button type="button" role="tab" id="pt-t-questions" aria-controls="pt-p-questions" [attr.aria-selected]="tab() === 'questions'" [class.is-active]="tab() === 'questions'" (click)="tab.set('questions')">
+              {{ lv.notes.length ? '2. ' : '' }}Questions <span class="pt-count">{{ info.passed }}/{{ info.total }}</span>
+            </button>
+            @if (lv.checklist) {
+              <button type="button" role="tab" id="pt-t-check" aria-controls="pt-p-check" [attr.aria-selected]="tab() === 'checklist'" [class.is-active]="tab() === 'checklist'" (click)="tab.set('checklist')">
+                {{ lv.notes.length ? '3. ' : '' }}Before you move on
+              </button>
+            }
+          </div>
+
+          @if (tab() === 'notes') {
+            <div role="tabpanel" id="pt-p-notes" aria-labelledby="pt-t-notes" class="pt-panel">
+              @for (n of notesHtml(); track $index) {
+                <article class="pt-note">
+                  <h2 class="pt-note__title">{{ n.title }}</h2>
+                  <div class="pt-note__body" [innerHTML]="n.html"></div>
+                </article>
+              }
+              <div class="pt-panel__next">
+                <p>Read the notes? Put them into practice.</p>
+                <button type="button" class="btn btn--primary" (click)="tab.set('questions')">Go to the questions</button>
+              </div>
+            </div>
+          } @else if (tab() === 'questions') {
+            <div role="tabpanel" id="pt-p-questions" aria-labelledby="pt-t-questions" class="pt-panel">
+              @if (!userAuth.isLoggedIn()) {
+                <p class="pt-signin"><a routerLink="/login" [queryParams]="{ returnUrl: '/hands-on/path/' + f.slug + '/' + info.key }">Sign in</a> to save your progress. Questions unlock one at a time as you pass them.</p>
+              }
+              @if (pages() > 1) {
+                <p class="pt-range" id="pt-range" aria-live="polite">Questions {{ pageStart() + 1 }}–{{ pageStart() + pageQuestions().length }} of {{ lv.exercises.length }}</p>
+              }
+              <ol class="pt-steps" #qlist [attr.start]="pageStart() + 1" [attr.aria-describedby]="pages() > 1 ? 'pt-range' : null">
+                @for (e of pageQuestions(); track e._id; let k = $index) {
+                  @let i = pageStart() + k;
+                  <li>
+                    @if (e.locked) {
+                      <div class="pt-step is-locked">
+                        <span class="pt-step__num" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+                        <span class="pt-step__main">
+                          <strong>Question {{ i + 1 }}</strong>
+                          <span class="pt-step__sum">{{ i === 0 ? 'Finish the ' + (previousLabel() || 'previous') + ' level to unlock it.' : 'Pass question ' + i + ' to unlock it.' }}</span>
+                        </span>
+                        <span class="pt-step__end"><span class="sr-only">Locked</span></span>
+                      </div>
+                    } @else {
+                    <a class="pt-step" [routerLink]="['/hands-on', e.slug]" [class.is-next]="e.slug === levelNext()?.slug && info.state !== 'done'">
+                      <span class="pt-step__num" [class.is-done]="e.status === 'PASSED'" [class.is-wip]="e.status === 'IN_PROGRESS'" aria-hidden="true">
+                        @if (e.status === 'PASSED') {
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                        } @else { {{ i + 1 }} }
+                      </span>
+                      <span class="pt-step__main">
+                        <strong>{{ e.title }}</strong>
+                        @if (e.summary) { <span class="pt-step__sum">{{ e.summary }}</span> }
+                      </span>
+                      <span class="pt-step__end">
+                        @if (e.status === 'PASSED') { <span class="badge badge--success">Passed</span> }
+                        @else if (e.status === 'IN_PROGRESS') { <span class="badge badge--primary">In progress</span> }
+                        <svg class="pt-step__go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                      </span>
+                    </a>
+                    }
+                  </li>
+                }
+              </ol>
+              @if (pages() > 1) {
+                <nav class="pt-pager" aria-label="Question pages">
+                  <button type="button" class="pt-pager__step" (click)="goToPage(page() - 1, qlist)" [disabled]="page() === 1" aria-label="Previous page">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+                    <span class="pt-pager__word">Previous</span>
+                  </button>
+                  <ul class="pt-pager__pages">
+                    @for (p of pageButtons(); track $index) {
+                      <li>
+                        @if (p === 'gap') { <span class="pt-pager__gap" aria-hidden="true">…</span> }
+                        @else {
+                          <button type="button" class="pt-pager__page" [class.is-current]="p === page()" [class.is-done]="pageDone(p)" [class.is-next]="p === nextPage() && info.state !== 'done'"
+                                  [attr.aria-current]="p === page() ? 'page' : null" (click)="goToPage(p, qlist)"
+                                  [attr.aria-label]="'Page ' + p + (pageDone(p) ? ', all passed' : p === nextPage() && info.state !== 'done' ? ', your next question' : '')">{{ p }}</button>
+                        }
+                      </li>
+                    }
+                  </ul>
+                  <button type="button" class="pt-pager__step" (click)="goToPage(page() + 1, qlist)" [disabled]="page() === pages()" aria-label="Next page">
+                    <span class="pt-pager__word">Next</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                  </button>
+                </nav>
+              }
+              <div class="pt-how">
+                <h3>How the questions work</h3>
+                <ul>
+                  <li>Write your answer in the editor. <strong>Run</strong> shows the result; <strong>Run tests</strong> checks it.</li>
+                  <li>The practice data is rebuilt on every run, so you can't break anything.</li>
+                  <li>Stuck? Open <strong>Hints</strong> one at a time. The solution unlocks after you pass, or after three test runs.</li>
+                  <li>Questions open one at a time: pass one to unlock the next. Pass them all to unlock the next level.</li>
+                </ul>
+              </div>
+            </div>
+          } @else {
+            <div role="tabpanel" id="pt-p-check" aria-labelledby="pt-t-check" class="pt-panel">
+              <article class="pt-note">
+                <h2 class="pt-note__title">Before you move on</h2>
+                <div class="pt-note__body" [innerHTML]="checklistHtml()"></div>
+              </article>
+              @if (following(); as nx) {
+                <div class="pt-panel__next">
+                  @if (info.state === 'done' && nx.state !== 'empty') {
+                    <p>You're ready. On to the next level.</p>
+                    <a class="btn btn--primary" [routerLink]="['/hands-on/path', f.slug, nx.key]">Start the {{ nx.label }} level</a>
+                  } @else if (info.state !== 'done') {
+                    <p>{{ info.total - info.passed }} {{ info.total - info.passed === 1 ? 'question' : 'questions' }} left in this level.</p>
+                    <button type="button" class="btn btn--secondary" (click)="tab.set('questions')">Back to the questions</button>
+                  }
+                </div>
+              }
+            </div>
+          }
+        }
+      </div>
+    </section>
+  }
+}

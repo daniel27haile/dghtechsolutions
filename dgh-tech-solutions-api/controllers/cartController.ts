@@ -138,12 +138,12 @@ export const applyCoupon = async (req: Request, res: Response, next: NextFunctio
 
     // Scoped coupons only discount the items they apply to (see services/couponPricing).
     const owners = new Map(
-      (await Resource.find({ _id: { $in: cart.items.map((i: any) => i.resourceId) } }).select('ownerId').lean())
-        .map((r: any) => [String(r._id), r.ownerId]),
+      (await Resource.find({ _id: { $in: cart.items.map((i: any) => i.resourceId) } }).select('ownerId affiliatePromotion').lean())
+        .map((r: any) => [String(r._id), r]),
     );
     const { total: discount } = allocateCouponDiscount(
       coupon,
-      cart.items.map((i: any) => ({ resourceId: i.resourceId, price: i.price, ownerId: owners.get(String(i.resourceId)) })),
+      cart.items.map((i: any) => ({ resourceId: i.resourceId, price: i.price, ownerId: owners.get(String(i.resourceId))?.ownerId, promotion: owners.get(String(i.resourceId))?.affiliatePromotion })),
     );
     if (discount <= 0) {
       res.status(400).json({ success: false, message: 'This coupon is not valid for the items in your cart.' }); return;

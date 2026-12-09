@@ -128,7 +128,7 @@
               </div>
             }
 
-            @if (l.content) { <div class="lx-content">{{ l.content }}</div> }
+            @if (l.content) { <div class="lx-content" [innerHTML]="notesHtml()"></div> }
             @if (!video() && !l.content && !l.resource) {
               <p class="lx-muted">Content for this lesson hasn't been published yet.@if (isLive()) { It will be added after the live session.}</p>
             }

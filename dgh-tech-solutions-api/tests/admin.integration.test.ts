@@ -122,14 +122,13 @@ test('learner tokens and missing tokens cannot reach admin endpoints', { skip },
     assert.equal((await api('GET', url, t.learner)).status, 401, `${url} with learner token`);
     assert.equal((await api('GET', url)).status, 401, `${url} without token`);
   }
-  assert.equal((await api('PUT', '/settings', t.learner, { businessName: 'x' })).status, 401);
+  assert.equal((await api('PUT', '/settings', t.learner, { logoText: 'x' })).status, 401);
 });
 
 test('publishers cannot use admin-only management endpoints', { skip }, async () => {
   const cases: [string, string, unknown?][] = [
-    ['POST', '/courses/admin', { title: 'x' }], ['PUT', '/settings', { businessName: 'x' }],
+    ['POST', '/courses/admin', { title: 'x' }], ['PUT', '/settings', { logoText: 'x' }],
     ['GET', '/publishers'], ['PUT', '/payouts/000000000000000000000000/approve'], ['GET', '/upload/presign?key=pdfs/a.pdf'],
-    ['POST', '/projects/admin', { title: 'x', shortDescription: 'y', category: 'z' }],
   ];
   for (const [m, url, body] of cases) assert.equal((await api(m, url, t.pubA, body)).status, 403, `${m} ${url}`);
 });
@@ -383,15 +382,8 @@ test('messages: pagination, filters and inbox-wide counts', { skip }, async () =
   assert.equal(read.body.data.status, 'read');
 });
 
-test('projects & services: titles are stored as typed; updates are validated', { skip }, async () => {
-  const p = await api('POST', '/projects/admin', t.admin, { title: 'AT&T <Portal>', shortDescription: 'x', category: 'Other' });
-  assert.equal(p.status, 201);
-  assert.equal(p.body.data.title, 'AT&T <Portal>');
-  assert.equal((await api('PUT', `/projects/admin/${p.body.data._id}`, t.admin, { title: '' })).status, 400);
-  const pub = await api('GET', '/projects');
-  assert.ok(!pub.body.data.some((x: any) => x._id === p.body.data._id), 'unpublished projects are hidden');
-  assert.equal((await api('PATCH', `/projects/admin/${p.body.data._id}/toggle-publish`, t.admin)).status, 200);
-  assert.ok((await api('GET', '/projects')).body.data.some((x: any) => x._id === p.body.data._id));
+test('services: titles are stored as typed; updates are validated; the projects API is gone', { skip }, async () => {
+  assert.equal((await api('GET', '/projects')).status, 404);
 
   const s = await api('POST', '/services/admin', t.admin, { title: 'Q&A Support', shortDescription: 'x' });
   assert.equal(s.body.data.title, 'Q&A Support');
@@ -400,9 +392,10 @@ test('projects & services: titles are stored as typed; updates are validated', {
 
 test('settings: only known fields are written and ranges are enforced', { skip }, async () => {
   assert.equal((await api('PUT', '/settings', t.admin, { platformFeePercent: 150 })).status, 400);
-  const ok = await api('PUT', '/settings', t.admin, { businessName: 'DGH', isAdmin: true, platformFeePercent: 25 });
+  const ok = await api('PUT', '/settings', t.admin, { businessName: 'DGH', domain: 'gone', isAdmin: true, platformFeePercent: 25 });
   assert.equal(ok.status, 200);
   assert.equal(ok.body.data.isAdmin, undefined);
+  assert.equal(ok.body.data.domain, undefined); // removed field is not stored
   assert.equal((await api('GET', '/settings')).body.data.businessName, 'DGH');
 });
 

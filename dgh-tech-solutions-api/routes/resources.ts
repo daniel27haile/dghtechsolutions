@@ -1,5 +1,5 @@
 import express from 'express';
-import { protect } from '../middleware/auth';
+import { protect, requireAdminOrPublisher } from '../middleware/auth';
 import { optionalUserAuth } from '../middleware/userAuth';
 import {
   getPublished, getFeatured, getNewReleases, getTopRated, getById,
@@ -24,23 +24,23 @@ router.get('/:id/cards',     optionalUserAuth, getCards);
 router.get('/:id',           optionalUserAuth, getById);
 
 // Admin routes — literal-segment before /:id
-router.get('/admin/all', protect, getAll);
+router.get('/admin/all', protect, requireAdminOrPublisher, getAll);
 
-router.put('/admin/questions/:qid',    protect, updateQuestion);
-router.delete('/admin/questions/:qid', protect, deleteQuestion);
-router.put('/admin/cards/:cid',        protect, updateCard);
-router.delete('/admin/cards/:cid',     protect, deleteCard);
+router.put('/admin/questions/:qid',    protect, requireAdminOrPublisher, updateQuestion);
+router.delete('/admin/questions/:qid', protect, requireAdminOrPublisher, deleteQuestion);
+router.put('/admin/cards/:cid',        protect, requireAdminOrPublisher, updateCard);
+router.delete('/admin/cards/:cid',     protect, requireAdminOrPublisher, deleteCard);
 
-router.post('/admin', protect, create);
+router.post('/admin', protect, requireAdminOrPublisher, create);
 
-router.get('/admin/:id',          protect, getAdminById);
-router.put('/admin/:id',          protect, update);
-router.delete('/admin/:id',       protect, remove);
-router.patch('/admin/:id/publish', protect, togglePublish);
+router.get('/admin/:id',          protect, requireAdminOrPublisher, getAdminById);
+router.put('/admin/:id',          protect, requireAdminOrPublisher, update);
+router.delete('/admin/:id',       protect, requireAdminOrPublisher, remove);
+router.patch('/admin/:id/publish', protect, requireAdminOrPublisher, togglePublish);
 
-router.get('/admin/:id/questions',  protect, getAllQuestions);
-router.post('/admin/:id/questions', protect, addQuestion);
-router.get('/admin/:id/cards',      protect, getAllCards);
-router.post('/admin/:id/cards',     protect, addCard);
+router.get('/admin/:id/questions',  protect, requireAdminOrPublisher, getAllQuestions);
+router.post('/admin/:id/questions', protect, requireAdminOrPublisher, addQuestion);
+router.get('/admin/:id/cards',      protect, requireAdminOrPublisher, getAllCards);
+router.post('/admin/:id/cards',     protect, requireAdminOrPublisher, addCard);
 
 export default router;

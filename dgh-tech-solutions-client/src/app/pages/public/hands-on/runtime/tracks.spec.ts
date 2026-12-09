@@ -23,7 +23,7 @@ describe('hands-on: language tracks', () => {
     expect(js.passed).toBe(1);
     expect(js.state).toBe('started');
     expect(js.next.slug).toBe('js-2');
-    expect(js.levels).toBe('Beginner to Intermediate');
+    expect(js.levels).toBe('Easy to Medium');
     expect(js.minutes).toBe(30);
     expect(buildTracks(list)[1].state).toBe('new');
   });
@@ -43,6 +43,13 @@ describe('hands-on: language tracks', () => {
     expect(py.next).toBeNull();      // never jumps to another language
     expect(py.prev).toBeNull();
     expect(trackPosition(list, 'missing')).toBeNull();
+  });
+
+  it('leaves out exercises that belong to a folder (they are reached through the folder)', () => {
+    const inFolder = { ...ex('sql-f', 'sql'), folder: { _id: 'f', title: 'SQL path', slug: 'sql-path' } };
+    expect(buildTracks([inFolder, ex('sql-1', 'sql')])[0].items.map(e => e.slug)).toEqual(['sql-1']);
+    expect(buildTracks([inFolder]).length).toBe(0);
+    expect(trackPosition([inFolder, ex('sql-1', 'sql')], 'sql-f')).toBeNull();
   });
 
   it('formats total time', () => {

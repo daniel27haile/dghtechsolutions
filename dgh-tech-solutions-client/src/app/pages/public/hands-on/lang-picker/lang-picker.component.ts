@@ -26,7 +26,7 @@ import { LangIconComponent } from '../../../../shared/components/lang-icon/lang-
 
     @if (open()) {
       <div class="lp__backdrop" (click)="close(true)" aria-hidden="true"></div>
-      <div class="lp__panel" role="dialog" aria-label="Choose a language">
+      <div class="lp__panel" [class.lp__panel--end]="alignEnd()" role="dialog" aria-label="Choose a language">
         <div class="lp__head">
           <span class="lp__title">Choose a language</span>
           <button type="button" class="lp__close" aria-label="Close" (click)="close(true)">
@@ -66,11 +66,12 @@ import { LangIconComponent } from '../../../../shared/components/lang-icon/lang-
     /* Desktop: dropdown menu under the button */
     .lp__backdrop { position: fixed; inset: 0; z-index: 40; }
     .lp__panel {
-      /* Right-aligned: the picker sits at the right end of the header. */
-      position: absolute; top: calc(100% + 6px); right: 0; z-index: 41; min-width: 232px;
+      /* Opens under the button, on whichever side has room (see alignEnd). */
+      position: absolute; top: calc(100% + 6px); left: 0; z-index: 41; min-width: 232px; max-width: calc(100vw - 16px);
       background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md);
       box-shadow: var(--shadow-lg); padding: .35rem; animation: lp-in .14s ease-out;
     }
+    .lp__panel--end { left: auto; right: 0; }
     .lp__head { display: none; }
     .lp__list { list-style: none; margin: 0; padding: 0; outline: none; }
     .lp__opt {
@@ -84,11 +85,13 @@ import { LangIconComponent } from '../../../../shared/components/lang-icon/lang-
     .lp__list:focus-visible .lp__opt.is-active { box-shadow: inset 0 0 0 2px var(--brand); }
     @keyframes lp-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
-    /* Phones: bottom sheet with a title and close button */
-    @media (max-width: 640px) {
+    /* Phones (portrait, and landscape where the screen is short): bottom sheet with a title and close button */
+    @media (max-width: 640px), (pointer: coarse) and (max-height: 520px) {
+      .lp__btn { height: 44px; font-size: var(--fs-base); }
       .lp__backdrop { background: rgba(7, 19, 40, .45); animation: lp-fade .16s ease-out; }
       .lp__panel {
-        position: fixed; top: auto; left: 0; right: 0; bottom: 0; min-width: 0;
+        position: fixed; top: auto; left: 0; right: 0; bottom: 0; min-width: 0; max-width: none;
+        max-height: 85vh; display: flex; flex-direction: column;
         border-radius: var(--radius-lg) var(--radius-lg) 0 0; border: none;
         padding: .5rem .75rem calc(.75rem + env(safe-area-inset-bottom));
         animation: lp-up .2s ease-out;
@@ -100,6 +103,7 @@ import { LangIconComponent } from '../../../../shared/components/lang-icon/lang-
         border: none; border-radius: 50%; background: var(--surface-2); color: var(--ink-2); cursor: pointer;
         &:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
       }
+      .lp__list { overflow-y: auto; overscroll-behavior: contain; }
       .lp__opt { min-height: 52px; padding: .55rem .6rem; font-size: var(--fs-base); }
     }
     @keyframes lp-up { from { transform: translateY(100%); } to { transform: none; } }
@@ -121,12 +125,16 @@ export class LangPickerComponent {
   readonly labels = RUNTIME_LABELS;
   readonly open = signal(false);
   readonly active = signal(0);
+  /** Right-align the menu when there isn't room for it to the right of the button. */
+  readonly alignEnd = signal(false);
   private host = inject(ElementRef<HTMLElement>);
 
   toggle(): void { this.open() ? this.close(false) : this.show(); }
 
   private show(): void {
     this.active.set(Math.max(0, this.options().indexOf(this.value())));
+    const r = this.trigger?.nativeElement.getBoundingClientRect();
+    this.alignEnd.set(!!r && r.left + 240 > window.innerWidth - 8 && r.right - 240 >= 8);
     this.open.set(true);
   }
 

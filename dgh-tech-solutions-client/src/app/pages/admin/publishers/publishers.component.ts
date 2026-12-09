@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { PublisherService } from '../../../core/services/publisher.service';
 import { Observable } from 'rxjs';
-import { ApiResponse, PublisherAccount } from '../../../core/models';
+import { ApiResponse, CommissionPayer, PublisherAccount } from '../../../core/models';
 
 type FormMode = 'create' | 'edit' | null;
 
@@ -51,6 +51,15 @@ type FormMode = 'create' | 'edit' | null;
             <label>{{ formMode() === 'create' ? 'Password *' : 'New Password (leave blank to keep)' }}</label>
             <input class="form-control" [(ngModel)]="f.password" type="password" />
           </div>
+          <div class="form-group" style="max-width:520px">
+            <label for="pub-payer">Who pays affiliate commission on this publisher's items</label>
+            <select id="pub-payer" class="form-control" [(ngModel)]="f.affiliateCommissionPayer">
+              <option value="publisher">Publisher pays it from their earnings</option>
+              <option value="dgh">DGH pays it from the platform fee</option>
+              <option value="split">Split in proportion to each side's share of the sale</option>
+            </select>
+            <span class="hint">As agreed with the publisher. Changes apply to sales from now on. The publisher decides which affiliates may promote each item.</span>
+          </div>
           <div class="form-group">
             <label>Bio</label>
             <textarea class="form-control" [(ngModel)]="f.bio" rows="3" placeholder="Short bio..."></textarea>
@@ -78,9 +87,9 @@ type FormMode = 'create' | 'edit' | null;
             <thead>
               <tr>
                 <th>Name</th>
-                <th>Username</th>
                 <th>Email</th>
                 <th>Publisher Name</th>
+                <th>Affiliate commission</th>
                 <th>Status</th>
                 <th>Joined</th>
                 <th>Actions</th>
@@ -89,24 +98,24 @@ type FormMode = 'create' | 'edit' | null;
             <tbody>
               @for (p of publishers(); track p._id) {
                 <tr [class.row-inactive]="!p.isActive">
-                  <td class="td-name">{{ p.fullName }}</td>
-                  <td class="td-muted">{{ p.username }}</td>
+                  <td><div class="td-name">{{ p.fullName }}</div><div class="td-muted td-sub">{{ p.username }}</div></td>
                   <td class="td-muted">{{ p.email }}</td>
                   <td>{{ p.publisherName || '—' }}</td>
+                  <td class="td-muted">{{ payerShort[p.affiliateCommissionPayer || 'publisher'] }}</td>
                   <td>
                     <span class="status-badge" [class.status-active]="p.isActive" [class.status-inactive]="!p.isActive">
                       {{ p.isActive ? 'Active' : 'Inactive' }}
                     </span>
                   </td>
-                  <td class="td-muted">{{ p.createdAt | date:'MMM d, y' }}</td>
-                  <td class="td-actions">
+                  <td class="td-muted nowrap">{{ p.createdAt | date:'MMM d, y' }}</td>
+                  <td class="nowrap"><div class="td-actions">
                     <button class="action-btn" (click)="openEdit(p)">Edit</button>
                     @if (p.isActive) {
                       <button class="action-btn action-btn--danger" [disabled]="busyId() === p._id" (click)="deactivate(p)">Deactivate</button>
                     } @else {
                       <button class="action-btn" [disabled]="busyId() === p._id" (click)="reactivate(p)">Reactivate</button>
                     }
-                  </td>
+                  </div></td>
                 </tr>
               }
             </tbody>
@@ -125,10 +134,11 @@ type FormMode = 'create' | 'edit' | null;
     .row-2 { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
     @media(max-width:600px) { .row-2 { grid-template-columns:1fr; } }
     .form-group { display:flex; flex-direction:column; gap:.35rem; margin-bottom:1rem; }
+    .hint { font-size:var(--fs-sm); color:var(--muted); }
     label { font-size:var(--fs-sm); font-weight:600; color:var(--clr-dark); }
     .form-actions { display:flex; gap:.75rem; margin-top:1rem; }
     .alert-error { background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:.65rem 1rem; border-radius:8px; font-size:var(--fs-sm); margin-bottom:.75rem; }
-    .table-wrap { background:#fff; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden; }
+    .table-wrap { background:#fff; border:1px solid #e5e7eb; border-radius:12px; overflow-x:auto; }
     .data-table { width:100%; border-collapse:collapse; font-size:var(--fs-md); }
     .data-table thead tr { background:#f9fafb; border-bottom:1px solid #e5e7eb; }
     .data-table th { padding:.75rem 1rem; text-align:left; font-size:var(--fs-sm); font-weight:700; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; }
@@ -137,6 +147,8 @@ type FormMode = 'create' | 'edit' | null;
     .row-inactive td { opacity:.55; }
     .td-name { font-weight:600; color:var(--clr-dark); }
     .td-muted { color:var(--clr-text-muted); }
+    .td-sub { font-size:var(--fs-sm); margin-top:.1rem; }
+    .nowrap { white-space:nowrap; }
     .td-actions { display:flex; gap:.5rem; }
     .status-badge { display:inline-block; padding:.2rem .65rem; border-radius:999px; font-size:var(--fs-xs); font-weight:700; }
     .status-active { background:#dcfce7; color:#16a34a; }
@@ -167,8 +179,10 @@ export class AdminPublishersComponent implements OnInit {
 
   f: {
     fullName: string; publisherName: string; username: string;
-    email: string; password: string; bio: string;
-  } = { fullName: '', publisherName: '', username: '', email: '', password: '', bio: '' };
+    email: string; password: string; bio: string; affiliateCommissionPayer: CommissionPayer;
+  } = { fullName: '', publisherName: '', username: '', email: '', password: '', bio: '', affiliateCommissionPayer: 'publisher' };
+
+  readonly payerShort: Record<CommissionPayer, string> = { publisher: 'Publisher pays', dgh: 'DGH pays', split: 'Split' };
 
   private editId = signal<string | null>(null);
 
@@ -187,14 +201,14 @@ export class AdminPublishersComponent implements OnInit {
   }
 
   openCreate(): void {
-    this.f = { fullName: '', publisherName: '', username: '', email: '', password: '', bio: '' };
+    this.f = { fullName: '', publisherName: '', username: '', email: '', password: '', bio: '', affiliateCommissionPayer: 'publisher' };
     this.editId.set(null);
     this.formError.set('');
     this.formMode.set('create');
   }
 
   openEdit(p: PublisherAccount): void {
-    this.f = { fullName: p.fullName, publisherName: p.publisherName ?? '', username: p.username, email: p.email, password: '', bio: p.bio ?? '' };
+    this.f = { fullName: p.fullName, publisherName: p.publisherName ?? '', username: p.username, email: p.email, password: '', bio: p.bio ?? '', affiliateCommissionPayer: p.affiliateCommissionPayer ?? 'publisher' };
     this.editId.set(p._id);
     this.formError.set('');
     this.formMode.set('edit');
@@ -228,6 +242,7 @@ export class AdminPublishersComponent implements OnInit {
       const id = this.editId()!;
       const payload: Partial<PublisherAccount & { password?: string }> = {
         fullName: this.f.fullName, publisherName: this.f.publisherName, bio: this.f.bio,
+        affiliateCommissionPayer: this.f.affiliateCommissionPayer,
       };
       if (this.f.password) payload['password'] = this.f.password;
       this.formSaving.set(true);

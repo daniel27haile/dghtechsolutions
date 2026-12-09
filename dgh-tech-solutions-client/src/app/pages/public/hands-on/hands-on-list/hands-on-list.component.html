@@ -1,3 +1,69 @@
+<!-- Path card (overview and language page) -->
+<ng-template #pathCard let-f>
+  @let cta = folderCta(f);
+  <a class="pc" [routerLink]="['/hands-on/path', f.slug]">
+    <span class="pc__head">
+      <span class="pc__logo"><app-lang-icon [runtime]="f.runtime" size="xl" /></span>
+      @if (userAuth.isLoggedIn() && f.total && f.passed === f.total) { <span class="badge badge--success">Complete</span> }
+      @else if (userAuth.isLoggedIn() && f.passed) { <span class="badge badge--primary">In progress</span> }
+    </span>
+    <span class="pc__body">
+      <strong class="pc__title">{{ f.title }}</strong>
+      <span class="pc__facts">
+        <span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M13.5 6l-3 12"/></svg>
+          {{ f.total }} {{ f.total === 1 ? 'question' : 'questions' }}
+        </span>
+        <span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>
+          {{ activeLevels(f) }} {{ activeLevels(f) === 1 ? 'level' : 'levels' }}
+        </span>
+        <span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h12"/></svg>
+          Notes included
+        </span>
+      </span>
+      @if (f.summary) { <span class="pc__sum">{{ f.summary }}</span> }
+      <span class="pc__levels">
+        @for (l of f.levels; track l.level) {
+          @let soon = !l.total;
+          @let locked = !soon && l.locked && !l.passed;
+          @let done = !soon && l.passed === l.total;
+          <span class="pc__lv" [class.is-done]="done" [class.is-locked]="locked" [class.is-soon]="soon" [class.is-current]="!done && !locked && !soon && cta.level === l.level">
+            <span class="pc__lv-top">
+              <span class="pc__lv-name">{{ levelName(l.level) }}</span>
+              @if (done) {
+                <svg class="pc__lv-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              } @else if (locked) {
+                <svg class="pc__lv-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              }
+            </span>
+            <span class="pc__lv-bar" aria-hidden="true"><span [style.width.%]="soon ? 0 : (l.passed / l.total) * 100"></span></span>
+            <span class="pc__lv-meta">
+              @if (soon) { Coming soon }
+              @else if (userAuth.isLoggedIn() && l.passed) { {{ l.passed }}/{{ l.total }} passed }
+              @else { {{ l.total }} {{ l.total === 1 ? 'question' : 'questions' }} }
+              @if (locked) { <span class="sr-only">(locked)</span> }
+            </span>
+          </span>
+        }
+      </span>
+    </span>
+    <span class="pc__foot">
+      <span class="pc__status">
+        @if (!userAuth.isLoggedIn()) { Free · runs in your browser }
+        @else if (f.passed === 0) { Not started yet }
+        @else if (f.passed === f.total) { All {{ f.total }} passed }
+        @else { {{ f.passed }} of {{ f.total }} passed<span class="pc__pct"> · {{ folderPercent(f) }}%</span> }
+      </span>
+      <span class="pc__btn">
+        {{ cta.label }}
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </span>
+    </span>
+  </a>
+</ng-template>
+
 <header class="ho-head">
   <div class="container">
     <nav class="crumbs" aria-label="Breadcrumb"><a routerLink="/">Home</a><span aria-hidden="true">/</span><span>Hands-on</span></nav>
@@ -16,8 +82,8 @@
 <section class="ho-body">
   <div class="container">
     @if (loading()) {
-      <div class="ho-tracks" aria-hidden="true">
-        @for (i of [1, 2, 3]; track i) { <div class="ho-track ho-track--skeleton"></div> }
+      <div class="ho-paths" aria-hidden="true">
+        @for (i of [1, 2, 3, 4]; track i) { <div class="pc-skeleton"></div> }
       </div>
       <span class="sr-only" role="status">Loading exercises…</span>
     } @else if (error()) {
@@ -54,6 +120,15 @@
         </div>
       }
 
+      @if (trackFolders().length) {
+        <ul class="ho-paths ho-paths--track">
+          @for (f of trackFolders(); track f._id) {
+            <li><ng-container *ngTemplateOutlet="pathCard; context: { $implicit: f }" /></li>
+          }
+        </ul>
+        <h3 class="ho-section-title">More {{ labels[t.runtime] }} exercises</h3>
+      }
+
       <ol class="ho-steps">
         @for (e of t.items; track e._id; let i = $index) {
           <li>
@@ -66,7 +141,7 @@
               <span class="ho-step__main">
                 <strong>{{ e.title }}</strong>
                 @if (e.summary) { <span class="ho-step__sum">{{ e.summary }}</span> }
-                <span class="ho-step__meta">{{ e.level }} · About {{ e.estimatedMinutes }} min@if (e.course) { · {{ e.course.title }}}</span>
+                <span class="ho-step__meta">{{ levelLabels[e.level] }} · About {{ e.estimatedMinutes }} min@if (e.course) { · {{ e.course.title }}}</span>
               </span>
               <span class="ho-step__end">
                 @if (e.status === 'PASSED') { <span class="badge badge--success">Passed</span> }
@@ -119,35 +194,65 @@
         </section>
       }
 
-      <div class="ho-intro">
-        <h2 class="ho-section-title">Choose a language</h2>
-        <p>Each language is a short track. Work through it in order, or jump to any exercise.</p>
-      </div>
+      @if (folders().length) {
+        <section class="ho-paths-wrap" aria-labelledby="ho-paths-title">
+          <div class="ho-intro">
+            <h2 class="ho-section-title" id="ho-paths-title">Step-by-step paths</h2>
+            <p>Read the notes for each level, then solve its questions: Easy, then Medium, then Advanced.</p>
+          </div>
+          <ul class="ho-paths">
+            @for (f of folders(); track f._id) {
+              <li><ng-container *ngTemplateOutlet="pathCard; context: { $implicit: f }" /></li>
+            }
+          </ul>
+        </section>
+      }
 
-      @if (!tracks().length) {
+      @if (languageTracks().length) {
+        <div class="ho-intro">
+          <h2 class="ho-section-title">{{ folders().length ? 'More languages' : 'Choose a language' }}</h2>
+          <p>Each language is a short track. Work through it in order, or jump to any exercise.</p>
+        </div>
+      }
+
+      @if (!tracks().length && !folders().length) {
         <div class="ho-empty"><p>No exercises yet. New ones are added regularly.</p></div>
-      } @else {
+      } @else if (languageTracks().length) {
         <ul class="ho-tracks">
-          @for (t of tracks(); track t.runtime) {
+          @for (t of languageTracks(); track t.runtime) {
             <li>
-              <a class="ho-track" [routerLink]="['/hands-on']" [queryParams]="{ runtime: t.runtime }">
-                <span class="ho-track__top">
-                  <app-lang-icon [runtime]="t.runtime" size="xl" />
+              <a class="pc pc--compact" [routerLink]="['/hands-on']" [queryParams]="{ runtime: t.runtime }">
+                <span class="pc__head">
+                  <span class="pc__logo"><app-lang-icon [runtime]="t.runtime" size="lg" /></span>
                   @if (t.state === 'done') { <span class="badge badge--success">Complete</span> }
                   @else if (t.state === 'started') { <span class="badge badge--primary">In progress</span> }
                 </span>
-                <strong class="ho-track__name">{{ labels[t.runtime] }}</strong>
-                <span class="ho-track__meta">{{ t.total }} {{ t.total === 1 ? 'exercise' : 'exercises' }} · {{ minutes(t.minutes) }}</span>
-                @if (t.levels) { <span class="ho-track__levels">{{ t.levels }}</span> }
-                @if (userAuth.isLoggedIn()) {
-                  <span class="ho-track__progress">
-                    <span class="ho-bar" aria-hidden="true"><span [style.width.%]="percent(t)" [class.is-full]="t.state === 'done'"></span></span>
-                    <span>{{ t.passed }}/{{ t.total }}</span>
+                <span class="pc__body">
+                  <strong class="pc__title">{{ labels[t.runtime] }}</strong>
+                  <span class="pc__facts">
+                    <span>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M13.5 6l-3 12"/></svg>
+                      {{ t.total }} {{ t.total === 1 ? 'exercise' : 'exercises' }}
+                    </span>
+                    <span>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                      {{ minutes(t.minutes) }}
+                    </span>
                   </span>
-                }
-                <span class="ho-track__cta">
-                  {{ ctaLabel(t) }}
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  @if (t.levels) { <span class="pc__tags"><span>{{ t.levels }}</span></span> }
+                  @if (userAuth.isLoggedIn()) {
+                    <span class="pc__progress">
+                      <span class="ho-bar" aria-hidden="true"><span [style.width.%]="percent(t)" [class.is-full]="t.state === 'done'"></span></span>
+                      <span>{{ t.passed }}/{{ t.total }}</span>
+                    </span>
+                  }
+                </span>
+                <span class="pc__foot">
+                  <span class="pc__status">Short track</span>
+                  <span class="pc__btn">
+                    {{ ctaLabel(t) }}
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </span>
                 </span>
               </a>
             </li>

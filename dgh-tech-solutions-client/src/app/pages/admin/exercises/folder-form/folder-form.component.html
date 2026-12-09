@@ -1,0 +1,164 @@
+<div class="xf">
+  <header class="xf__head">
+    <div>
+      <a routerLink="/admin/exercises" class="xf__back">← All folders</a>
+      <h1>{{ id ? (m.title || 'Folder') : 'New folder' }}</h1>
+    </div>
+    <div class="xf__head-actions">
+      @if (saved()) { <span class="xf__saved" role="status">Saved</span> }
+      @if (id && m.isPublished && m.slug) { <a class="btn btn--secondary btn--sm" [href]="'/hands-on/path/' + m.slug" target="_blank" rel="noopener">View on site</a> }
+      <button type="button" class="btn btn--primary btn--sm" (click)="save()" [disabled]="saving() || loading()">{{ saving() ? 'Saving…' : 'Save folder' }}</button>
+    </div>
+  </header>
+
+  @if (error()) { <div class="alert alert--error" role="alert">{{ error() }}</div> }
+
+  @if (loading()) {
+    <div class="xf__loading"><span class="spinner"></span></div>
+  } @else {
+    <div class="xf__main">
+      <!-- Details -->
+      <section class="panel" aria-labelledby="ff-details">
+        <h2 id="ff-details">Folder details</h2>
+        <div class="form-group">
+          <label class="form-label" for="f-title">Title *</label>
+          <input id="f-title" class="form-control" [(ngModel)]="m.title" maxlength="140" placeholder="e.g. SQL: Beginner to Advanced" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-summary">Summary</label>
+          <textarea id="f-summary" class="form-control" rows="2" [(ngModel)]="m.summary" maxlength="300" placeholder="One or two sentences learners see on the folder card."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="f-runtime">Language</label>
+            <select id="f-runtime" class="form-control" [(ngModel)]="m.runtime" [disabled]="questions().length > 0">
+              @for (r of runtimes; track r) { <option [value]="r">{{ labels[r] }}</option> }
+            </select>
+            @if (questions().length) { <span class="form-hint">The language can't change while the folder has questions.</span> }
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="f-slug">URL slug</label>
+            <input id="f-slug" class="form-control" [(ngModel)]="m.slug" placeholder="Made from the title if empty" />
+            <span class="form-hint">/hands-on/path/{{ m.slug || '…' }}</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="f-order">Sort order</label>
+            <input id="f-order" class="form-control" type="number" [(ngModel)]="m.sortOrder" />
+            <span class="form-hint">Lower numbers appear first on /hands-on.</span>
+          </div>
+        </div>
+        <label class="form-check">
+          <input type="checkbox" [(ngModel)]="m.isPublished" />
+          Published (shown on /hands-on; a draft folder hides all its questions)
+        </label>
+      </section>
+
+      <!-- Levels -->
+      <section class="panel ff-levels" aria-label="Levels">
+        <div class="ff-tabs" role="tablist" aria-label="Levels">
+          @for (l of levels; track l.value) {
+            <button type="button" role="tab" [attr.aria-selected]="activeLevel() === l.value" [class.is-active]="activeLevel() === l.value" (click)="setLevel(l.value)">
+              {{ l.label }} <span>{{ countFor(l.value) }}</span>
+            </button>
+          }
+        </div>
+
+        <!-- Questions in this level -->
+        <div class="ff-block">
+          <div class="panel__head">
+            <h2>{{ levelLabel }} questions</h2>
+            @if (id) {
+              <a class="btn btn--secondary btn--sm" routerLink="/admin/exercises/new" [queryParams]="addQuestionParams">+ Add question</a>
+            }
+          </div>
+          @if (!id) {
+            <p class="panel__hint">Save the folder first, then add questions to each level.</p>
+          } @else if (!levelQuestions().length) {
+            <p class="ff-empty">No {{ levelLabel }} questions yet. Learners will see this level as "Coming soon".</p>
+          } @else {
+            <p class="panel__hint">Learners see the questions in this order. Use the arrows to move one; the order saves straight away.</p>
+            <ol class="ff-qs">
+              @for (q of levelQuestions(); track q._id; let i = $index; let last = $last) {
+                <li class="ff-q">
+                  <span class="ff-q__num">{{ i + 1 }}</span>
+                  <div class="ff-q__main">
+                    <a [routerLink]="['/admin/exercises/edit', q._id]" class="ff-q__title">{{ q.title }}</a>
+                    <span class="ff-q__sub">{{ q.stats.learners }} {{ q.stats.learners === 1 ? 'learner' : 'learners' }} · {{ q.stats.passed }} passed · updated {{ q.updatedAt | date:'MMM d' }}</span>
+                  </div>
+                  <button type="button" class="badge" [class.badge--success]="q.isPublished" [class.badge--muted]="!q.isPublished"
+                          (click)="togglePublished(q)" [title]="q.isPublished ? 'Click to unpublish' : 'Click to publish'">
+                    {{ q.isPublished ? 'Published' : 'Draft' }}
+                  </button>
+                  <div class="ff-q__move">
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="moveQuestion(i, -1)" [disabled]="i === 0 || reordering()" [attr.aria-label]="'Move ' + q.title + ' up'">↑</button>
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="moveQuestion(i, 1)" [disabled]="last || reordering()" [attr.aria-label]="'Move ' + q.title + ' down'">↓</button>
+                  </div>
+                </li>
+              }
+            </ol>
+          }
+        </div>
+
+        <!-- Learner-facing level content -->
+        <div class="ff-block">
+          <h2>{{ levelLabel }} level page</h2>
+          <p class="panel__hint">Learners read this before the questions. Notes support "## " and "### " headings, "- " lists, `code`, **bold** and ``` code blocks.</p>
+
+          <div class="form-group">
+            <label class="form-label" [for]="'f-intro-' + level.level">Intro</label>
+            <input [id]="'f-intro-' + level.level" class="form-control" [(ngModel)]="level.intro" maxlength="600" placeholder="One sentence: what this level covers." />
+          </div>
+
+          <h3 class="ff-sub">Notes</h3>
+          @for (n of level.notes; track $index; let i = $index; let last = $last) {
+            <div class="ff-note">
+              <div class="ff-note__head">
+                <span class="ff-note__num">Note {{ i + 1 }}</span>
+                <div class="ff-note__actions">
+                  <button type="button" class="btn btn--ghost btn--sm" (click)="togglePreview(i)">{{ previewNote() === i ? 'Edit' : 'Preview' }}</button>
+                  <button type="button" class="btn btn--ghost btn--sm" (click)="moveNote(i, -1)" [disabled]="i === 0" aria-label="Move note up">↑</button>
+                  <button type="button" class="btn btn--ghost btn--sm" (click)="moveNote(i, 1)" [disabled]="last" aria-label="Move note down">↓</button>
+                  <button type="button" class="btn btn--ghost btn--sm" (click)="removeNote(i)">Remove</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" [for]="'f-nt-' + i">Title *</label>
+                <input [id]="'f-nt-' + i" class="form-control" [(ngModel)]="n.title" maxlength="200" />
+              </div>
+              @if (previewNote() === i) {
+                <div class="xf__prose ff-preview" [innerHTML]="previewHtml(n.content)"></div>
+              } @else {
+                <div class="form-group">
+                  <label class="form-label" [for]="'f-nc-' + i">Content</label>
+                  <textarea [id]="'f-nc-' + i" class="form-control xf__code xf__code--prose" rows="14" [(ngModel)]="n.content"></textarea>
+                  <span class="form-hint" [class.ff-over]="n.content.length > 20000">{{ n.content.length | number }} / 20,000 characters</span>
+                </div>
+              }
+            </div>
+          }
+          <button type="button" class="btn btn--secondary btn--sm" (click)="addNote()">+ Add note</button>
+
+          <div class="form-group ff-gap">
+            <label class="form-label" [for]="'f-check-' + level.level">Before you move on (checklist)</label>
+            <textarea [id]="'f-check-' + level.level" class="form-control xf__code xf__code--prose" rows="7" [(ngModel)]="level.checklist" maxlength="5000"
+                      placeholder="- Every question shows as passed&#10;- You can explain …"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" [for]="'f-done-' + level.level">Level complete message</label>
+            <textarea [id]="'f-done-' + level.level" class="form-control" rows="3" [(ngModel)]="level.doneMessage" maxlength="600"
+                      placeholder="Encouragement shown when a learner passes every {{ levelLabel }} question."></textarea>
+            <span class="form-hint">Shown with a "Start the next level" button.</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="xf__foot ff-foot">
+        @if (id) { <button type="button" class="btn btn--ghost ff-delete" (click)="remove()">Delete folder</button> }
+        <a routerLink="/admin/exercises" class="btn btn--ghost">Cancel</a>
+        <button type="button" class="btn btn--primary" (click)="save()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save folder' }}</button>
+      </div>
+    </div>
+  }
+</div>

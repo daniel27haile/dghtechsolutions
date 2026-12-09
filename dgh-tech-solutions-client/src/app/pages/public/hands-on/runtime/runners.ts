@@ -26,7 +26,7 @@ export interface SqlOutput { statements: SqlStatement[]; maxRows: number; }
 
 type Msg = { t: 'log'; level: LogLine['level']; text: string } | { t: 'test'; i: number; ok: boolean; message: string }
   | { t: 'done' } | { t: 'error'; text: string } | { t: 'ready' } | { t: 'fatal'; text: string }
-  | { t: 'result'; tests: { ok: boolean; message: string }[] | null; error: string | null; statements?: SqlStatement[]; setupError?: string | null };
+  | { t: 'result'; tests: { ok: boolean; message: string }[] | null; error: string | null; fatal?: boolean; statements?: SqlStatement[]; setupError?: string | null };
 
 /** Turn per-index results into an ordered list; tests that never reported are failures. */
 export function collectResults(tests: ExerciseTest[], got: Map<number, { ok: boolean; message: string }>, why: string): TestResult[] {
@@ -103,22 +103,55 @@ export function runJavaScript(
 }
 
 // ── Python (Pyodide) ─────────────────────────────────────────────────────────
-const PY_HARNESS = String.raw`
-import sys, os, traceback, json
+export const PY_HARNESS = String.raw`
+import sys, os, traceback, json, ast, asyncio, builtins
 _p = __dgh_payload  # already a Python dict (pyodide.toPy)
 _dir = '/home/pyodide/exercise'
 os.makedirs(_dir, exist_ok=True)
 for _name in os.listdir(_dir):
     os.remove(os.path.join(_dir, _name))
+_typed = None
 for _f in _p['files']:
     with open(os.path.join(_dir, _f['name']), 'w') as _fh:
         _fh.write(_f['content'])
+    if _f['name'] == 'input.txt':
+        _typed = _f['content'].splitlines()
 if _dir not in sys.path:
     sys.path.insert(0, _dir)
 os.chdir(_dir)
 # Forget modules imported from earlier runs so edits to helper files take effect.
 for _m in [k for k, v in list(sys.modules.items()) if getattr(v, '__file__', '') and str(v.__file__).startswith(_dir)]:
     del sys.modules[_m]
+
+# input(): there is no keyboard in the browser. With an input.txt file, each call reads its next line
+# and shows it after the prompt, as a terminal would.
+_no_input_msg = "input() has nothing to read here. Put the lines the user would type in input.txt (one per input() call), or set the value in your code."
+def _typed_input(prompt=''):
+    if not _typed:
+        raise EOFError("input.txt has no more lines: add one line for each input() your program asks for." if _typed is not None else _no_input_msg)
+    _line = _typed.pop(0)
+    sys.stdout.write(str(prompt) + _line + '\n')
+    return _line
+_real_input = getattr(builtins, '_dgh_real_input', builtins.input)
+builtins._dgh_real_input = _real_input
+builtins.input = _typed_input
+
+# asyncio.run() needs to block, which a browser can't do: explain, and point to top-level await.
+_real_asyncio_run = getattr(asyncio, '_dgh_real_run', asyncio.run)
+asyncio._dgh_real_run = _real_asyncio_run
+def _asyncio_run(main, *args, **kwargs):
+    if asyncio.iscoroutine(main):
+        main.close()
+    raise RuntimeError("asyncio.run() can't run in the browser. Write 'await main()' at the top level of your file instead: it does the same thing here.")
+asyncio.run = _asyncio_run
+
+_AWAIT = ast.PyCF_ALLOW_TOP_LEVEL_AWAIT
+
+async def _run_code(source, filename, ns):
+    # Like exec(), but top-level 'await' works too.
+    _r = eval(compile(source, filename, 'exec', flags=_AWAIT), ns)
+    if asyncio.iscoroutine(_r):
+        await _r
 
 def _is_user_frame(tb):
     name = tb.tb_frame.f_code.co_filename
@@ -135,14 +168,14 @@ _ns = {'__name__': '__main__', '__file__': os.path.join(_dir, _p['entry'])}
 _error = None
 try:
     with open(_ns['__file__']) as _fh:
-        exec(compile(_fh.read(), _p['entry'], 'exec'), _ns)
+        await _run_code(_fh.read(), _p['entry'], _ns)
 except SystemExit:
     pass
 except BaseException as _e:
     _error = _user_traceback(_e).replace(_dir + '/', '')
-    if isinstance(_e, EOFError):
-        _error += "\ninput() isn't available in exercises — set the value in your code instead."
 
+# Tests run with the real input() restored, so they can replace it with their own typed answers.
+builtins.input = _real_input
 _results = []
 if _p['check']:
     for _i, _t in enumerate(_p['tests']):
@@ -150,12 +183,15 @@ if _p['check']:
             _results.append({'ok': False, 'message': 'Not run: your code stopped with an error.'})
             continue
         try:
-            exec(compile(_t['code'], '<test %d>' % (_i + 1), 'exec'), _ns)
+            await _run_code(_t['code'], '<test %d>' % (_i + 1), _ns)
             _results.append({'ok': True, 'message': ''})
         except AssertionError as _e:
             _results.append({'ok': False, 'message': str(_e) or 'Assertion failed'})
         except BaseException as _e:
             _results.append({'ok': False, 'message': '%s: %s' % (type(_e).__name__, _e)})
+        finally:
+            builtins.input = _real_input
+asyncio.run = _real_asyncio_run
 sys.stdout.flush()
 sys.stderr.flush()
 json.dumps({'tests': _results if _p['check'] else None, 'error': _error})
@@ -182,10 +218,16 @@ self.onmessage = async (e) => {
     const out = await py.runPythonAsync(harness);
     postMessage({ t: 'result', ...JSON.parse(out) });
   } catch (err) {
+    if (err && err.pyodide_fatal_error) {
+      // Python itself crashed (usually endless recursion inside a comparison or repr). It can't run again,
+      // so report it and let the page start a fresh worker for the next run.
+      postMessage({ t: 'result', tests: null, fatal: true, error: 'Python crashed while running your code, most often because of recursion that never ends (for example comparing or printing a list that contains itself). Python restarts on your next run.' });
+      self.close();
+      return;
+    }
     postMessage({ t: 'result', tests: null, error: String(err && err.message || err) });
   } finally {
-    pyPayload.destroy();
-    py.globals.delete('__dgh_payload');
+    try { pyPayload.destroy(); py.globals.delete('__dgh_payload'); } catch { /* Python already crashed */ }
   }
 };
 `;
@@ -242,6 +284,7 @@ export class PythonRunner {
         else if (m.t === 'result') {
           clearTimeout(hard);
           this.listener = null;
+          if (m.fatal) this.dispose(); // the worker closed itself; the next run starts a fresh one
           resolve({
             tests: tests && m.tests ? tests.map((t, i) => ({ name: t.name, ok: !!m.tests![i]?.ok, message: m.tests![i]?.message ?? 'Not run.' })) : null,
             error: m.error, timedOut: false, durationMs: Math.round(performance.now() - started),
@@ -419,6 +462,7 @@ export class SqlRunner {
         else if (m.t === 'result') {
           clearTimeout(hard);
           this.listener = null;
+          if (m.fatal) this.dispose(); // the worker closed itself; the next run starts a fresh one
           resolve({
             tests: tests ? tests.map((t, i) => ({ name: t.name, ok: !!m.tests?.[i]?.ok, message: m.tests?.[i]?.message ?? 'Not run.' })) : null,
             error: m.error,

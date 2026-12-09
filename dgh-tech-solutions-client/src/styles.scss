@@ -514,3 +514,22 @@ select.form-control { cursor: pointer; }
 ::-webkit-scrollbar-thumb { background: #cfd6e0; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: #b4bdca; }
 ::selection { background: rgba(var(--brand-rgb), .16); }
+
+// ─── Syntax-highlighted code blocks (notes and instructions: ```sql, ```jsx …) ──
+// Rendered through [innerHTML] by renderInstructions, so these are global. The block keeps
+// its own dark theme wherever it appears (some containers style <pre> light); !important
+// only overrides those container backgrounds. All token colours are ≥ 4.5:1 on the background.
+pre.hl-code {
+  background: var(--navy-950) !important;
+  color: #e2e8f0 !important;
+  border-color: transparent !important;
+  code { background: none !important; color: inherit !important; padding: 0 !important; }
+}
+.hl-kw   { color: #c792ea; }
+.hl-str  { color: #b5e48c; }
+.hl-num  { color: #f9a66c; }
+.hl-com  { color: #93a4bd; font-style: italic; }
+.hl-fn   { color: #82aaff; }
+.hl-type { color: #ffcb6b; }
+.hl-tag  { color: #ff8f8f; }
+.hl-attr { color: #7fdbca; }

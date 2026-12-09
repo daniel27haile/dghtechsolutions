@@ -1,7 +1,6 @@
 import 'dotenv/config';
 import connectDB from '../config/db';
 import AdminUser from '../models/AdminUser';
-import Project from '../models/Project';
 import Service from '../models/Service';
 import SiteContent from '../models/SiteContent';
 
@@ -23,7 +22,7 @@ function assertSafeToSeed(): string {
   const local = ['localhost', '127.0.0.1', '::1', 'mongo', 'mongodb'].includes(host);
   if (process.env.NODE_ENV === 'production') fail('NODE_ENV is production.');
   if (!local && process.env.SEED_ALLOW_REMOTE !== 'yes') fail(`target database host "${host}" is not local (set SEED_ALLOW_REMOTE=yes only if you are certain).`);
-  if (process.env.SEED_CONFIRM_WIPE !== 'yes') fail('this deletes all admin users, projects, services and site content. Set SEED_CONFIRM_WIPE=yes to proceed.');
+  if (process.env.SEED_CONFIRM_WIPE !== 'yes') fail('this deletes all admin users, services and site content. Set SEED_CONFIRM_WIPE=yes to proceed.');
   const password = process.env.ADMIN_SEED_PASSWORD || '';
   if (password.length < 12) fail('set ADMIN_SEED_PASSWORD (at least 12 characters) for the seeded admin account.');
   return password;
@@ -37,7 +36,6 @@ const seed = async () => {
   // Clear existing data
   await Promise.all([
     AdminUser.deleteMany({}),
-    Project.deleteMany({}),
     Service.deleteMany({}),
     SiteContent.deleteMany({}),
   ]);
@@ -54,13 +52,10 @@ const seed = async () => {
   console.log('Admin user created: daniel (password from ADMIN_SEED_PASSWORD)');
 
   // --- Services ---
-  await Service.insertMany([
+  await Service.create([   // create (not insertMany) runs the save hook that sets the slug
     {
       title: 'Web Development',
       shortDescription: 'Full-stack web applications built with modern frameworks and best practices.',
-      fullDescription:
-        'We design and develop responsive, performant web applications using React, Angular, Next.js, Node.js, and more. From MVPs to enterprise-scale products.',
-      icon: 'globe',
       features: ['React / Angular / Next.js', 'Node.js & Express APIs', 'Database design', 'Cloud deployment'],
       isActive: true,
       sortOrder: 1,
@@ -68,9 +63,6 @@ const seed = async () => {
     {
       title: 'Mobile App Development',
       shortDescription: 'Cross-platform and native mobile apps for iOS and Android.',
-      fullDescription:
-        'We build high-performance mobile applications using React Native and Flutter, delivering seamless user experiences across both platforms.',
-      icon: 'smartphone',
       features: ['React Native', 'Flutter', 'iOS & Android', 'App Store deployment'],
       isActive: true,
       sortOrder: 2,
@@ -78,9 +70,6 @@ const seed = async () => {
     {
       title: 'UI/UX Design',
       shortDescription: 'User-centered design that converts visitors into loyal customers.',
-      fullDescription:
-        'From wireframes to polished interfaces, we craft digital experiences that are intuitive, accessible, and aligned with your brand identity.',
-      icon: 'layout',
       features: ['Figma prototyping', 'Wireframing', 'Brand identity', 'Accessibility audit'],
       isActive: true,
       sortOrder: 3,
@@ -88,9 +77,6 @@ const seed = async () => {
     {
       title: 'Cloud Solutions',
       shortDescription: 'Scalable cloud infrastructure on AWS, GCP, and Azure.',
-      fullDescription:
-        'We architect, deploy, and manage cloud infrastructure that scales with your business — from CI/CD pipelines to Kubernetes clusters.',
-      icon: 'cloud',
       features: ['AWS / GCP / Azure', 'Docker & Kubernetes', 'CI/CD pipelines', 'Infrastructure as Code'],
       isActive: true,
       sortOrder: 4,
@@ -98,9 +84,6 @@ const seed = async () => {
     {
       title: 'E-Commerce Solutions',
       shortDescription: 'Online stores that drive sales with seamless shopping experiences.',
-      fullDescription:
-        'We build custom e-commerce platforms and integrate with Shopify, WooCommerce, and headless commerce solutions to power your online business.',
-      icon: 'shopping-cart',
       features: ['Custom storefronts', 'Payment gateway integration', 'Inventory management', 'Analytics'],
       isActive: true,
       sortOrder: 5,
@@ -108,80 +91,12 @@ const seed = async () => {
     {
       title: 'API Integration',
       shortDescription: 'Connect your systems with third-party services and internal APIs.',
-      fullDescription:
-        'We design robust REST and GraphQL APIs, and integrate with third-party services like Stripe, Twilio, Salesforce, and dozens of others.',
-      icon: 'zap',
       features: ['REST & GraphQL APIs', 'Third-party integrations', 'Webhooks', 'API documentation'],
       isActive: true,
       sortOrder: 6,
     },
   ]);
   console.log('Services seeded.');
-
-  // --- Projects ---
-  await Project.insertMany([
-    {
-      title: 'SerCommerce Platform',
-      shortDescription: 'A modern affiliate commerce platform with real-time deal scoring and multi-provider product sync.',
-      fullDescription:
-        'Full-stack Next.js 16 platform with Amazon, eBay, and Walmart affiliate integrations, deal scoring algorithms, and a powerful admin panel.',
-      category: 'E-Commerce',
-      techStack: ['Next.js', 'TypeScript', 'Tailwind CSS', 'MongoDB', 'REST API'],
-      imageUrl: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=800&q=80',
-      liveUrl: 'https://sercommerce.com',
-      githubUrl: '',
-      isPublished: true,
-      isFeatured: true,
-      sortOrder: 1,
-      client: 'Serk Technologies',
-    },
-    {
-      title: 'DGH Tech Solutions Website',
-      shortDescription: 'Corporate website for DGH Tech Solutions with admin dashboard and visitor analytics.',
-      fullDescription:
-        'Production-ready Angular 18 + Node.js + MongoDB website with project showcase, contact form, and full admin panel.',
-      category: 'Web Development',
-      techStack: ['Angular 18', 'Node.js', 'Express', 'MongoDB', 'SCSS'],
-      imageUrl: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&q=80',
-      liveUrl: 'https://dghtechsolutions.com',
-      githubUrl: '',
-      isPublished: true,
-      isFeatured: true,
-      sortOrder: 2,
-      client: 'DGH Tech Solutions',
-    },
-    {
-      title: 'HR Management System',
-      shortDescription: 'Full-featured HR platform with employee management, payroll, and attendance tracking.',
-      fullDescription:
-        'Enterprise HR solution built with Angular and Spring Boot, supporting multi-department workflows, leave management, and reporting.',
-      category: 'SaaS',
-      techStack: ['Angular', 'Spring Boot', 'PostgreSQL', 'Docker'],
-      imageUrl: 'https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=800&q=80',
-      liveUrl: '',
-      githubUrl: '',
-      isPublished: true,
-      isFeatured: false,
-      sortOrder: 3,
-      client: 'Enterprise Client',
-    },
-    {
-      title: 'Real Estate Listing App',
-      shortDescription: 'Property discovery platform with map integration, saved searches, and mortgage calculator.',
-      fullDescription:
-        'A React Native mobile app and React web portal for browsing, filtering, and contacting agents about property listings.',
-      category: 'Mobile App',
-      techStack: ['React Native', 'React', 'Node.js', 'MongoDB', 'Google Maps API'],
-      imageUrl: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&q=80',
-      liveUrl: '',
-      githubUrl: '',
-      isPublished: true,
-      isFeatured: false,
-      sortOrder: 4,
-      client: 'Real Estate Agency',
-    },
-  ]);
-  console.log('Projects seeded.');
 
   // --- Site Content ---
   await SiteContent.insertMany([

@@ -34,7 +34,14 @@
 .mod__num { font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .mod__tools { display: flex; gap: .25rem; }
 .lessons { margin-top: .75rem; padding-left: .75rem; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: .5rem; }
-.lesson { display: grid; grid-template-columns: minmax(0, 1fr) 100px auto auto; gap: .5rem; align-items: center; @media (max-width: 640px) { grid-template-columns: 1fr 90px; } }
+.lesson { display: grid; grid-template-columns: minmax(0, 1fr) 100px auto auto; gap: .5rem; align-items: center; 
+  // Phones: title on its own line; duration, Content and remove underneath.
+  @media (max-width: 640px) {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    > :first-child { grid-column: 1 / -1; }
+    .lesson__more { justify-self: start; }
+  }
+}
 .lesson-wrap { display: flex; flex-direction: column; gap: .5rem; }
 .lesson__more { position: relative; white-space: nowrap; align-self: center; }
 .lesson__dot { position: absolute; top: -2px; right: -8px; width: 6px; height: 6px; border-radius: 50%; background: var(--self); }

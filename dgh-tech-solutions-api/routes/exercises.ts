@@ -5,10 +5,20 @@ import {
   getExercises, getExercise, getSolution, saveProgress, getMySummary,
   adminGetExercises, adminGetExercise, adminCreateExercise, adminUpdateExercise, adminDeleteExercise,
 } from '../controllers/exerciseController';
+import {
+  getFolders, getFolder,
+  adminGetFolders, adminGetFolder, adminCreateFolder, adminUpdateFolder, adminDeleteFolder, adminReorderFolder,
+} from '../controllers/exerciseFolderController';
 
 const router = express.Router();
 
 // ── Admin (before /:slug) ────────────────────────────────────────────────────
+router.get('/admin/folders',             protect, requireAdmin, adminGetFolders);
+router.post('/admin/folders',            protect, requireAdmin, adminCreateFolder);
+router.get('/admin/folders/:id',         protect, requireAdmin, adminGetFolder);
+router.put('/admin/folders/:id',         protect, requireAdmin, adminUpdateFolder);
+router.put('/admin/folders/:id/order',   protect, requireAdmin, adminReorderFolder);
+router.delete('/admin/folders/:id',      protect, requireAdmin, adminDeleteFolder);
 router.get('/admin',              protect, requireAdmin, adminGetExercises);
 router.post('/admin',             protect, requireAdmin, adminCreateExercise);
 router.get('/admin/:id',          protect, requireAdmin, adminGetExercise);
@@ -21,6 +31,8 @@ router.get('/:slug/solution',     protectUser, getSolution);
 router.put('/:slug/progress',     protectUser, saveProgress);
 
 // ── Public ───────────────────────────────────────────────────────────────────
+router.get('/folders',            optionalUserAuth, getFolders);
+router.get('/folders/:slug',      optionalUserAuth, getFolder);
 router.get('/',                   optionalUserAuth, getExercises);
 router.get('/:slug',              optionalUserAuth, getExercise);
 

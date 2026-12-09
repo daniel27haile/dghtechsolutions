@@ -22,7 +22,8 @@ export type ExerciseAccess = 'free' | 'enrolled';
 export const RUNTIME_FILE_PATTERN: Record<ExerciseRuntime, RegExp> = {
   javascript: /^[\w-]+\.js$/,
   typescript: /^[\w-]+\.ts$/,
-  python:     /^[\w-]+\.py$/,
+  // input.txt: the lines a program's input() calls read, as if the learner typed them.
+  python:     /^(?:[\w-]+\.py|input\.txt)$/,
   web:        /^[\w-]+\.(html|css|js)$/,
   react:      /^[\w-]+\.(jsx|tsx|css)$/,
   sql:        /^[\w-]+\.sql$/,
@@ -51,6 +52,8 @@ export interface IExerciseDocument extends Document {
   setupSql: string;
   access: ExerciseAccess;
   courseId: Types.ObjectId | null;
+  /** Folder (ExerciseFolder) this exercise belongs to; `level` picks the folder level. */
+  folderId: Types.ObjectId | null;
   isPublished: boolean;
   sortOrder: number;
   createdAt: Date;
@@ -96,6 +99,7 @@ const exerciseSchema = new Schema<IExerciseDocument>(
     setupSql:         { type: String, default: '', maxlength: MAX_FILE_CHARS },
     access:           { type: String, enum: ['free', 'enrolled'], default: 'free' },
     courseId:         { type: Schema.Types.ObjectId, ref: 'Course', default: null, index: true },
+    folderId:         { type: Schema.Types.ObjectId, ref: 'ExerciseFolder', default: null, index: true },
     isPublished:      { type: Boolean, default: false },
     sortOrder:        { type: Number, default: 0 },
   },

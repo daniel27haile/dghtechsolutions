@@ -4,7 +4,6 @@ import { AuthService } from '../../core/services/auth.service';
 
 const ADMIN_NAV = [
   { path: '/admin/dashboard',    label: 'Dashboard',    icon: '⊞' },
-  { path: '/admin/projects',     label: 'Projects',     icon: '◧' },
   { path: '/admin/services',     label: 'Services',     icon: '◉' },
   { path: '/admin/courses',      label: 'Courses',      icon: '▤' },
   { path: '/admin/enrollments',  label: 'Enrollments',  icon: '◩' },
@@ -13,6 +12,7 @@ const ADMIN_NAV = [
   { path: '/admin/progress',     label: 'Progress',     icon: '⊙' },
   { path: '/admin/coupons',      label: 'Coupons',      icon: '◇' },
   { path: '/admin/publishers',   label: 'Publishers',   icon: '◐' },
+  { path: '/admin/affiliates',   label: 'Affiliates',   icon: '◑' },
   { path: '/admin/payouts',      label: 'Payouts',      icon: '◒' },
   { path: '/admin/messages',     label: 'Messages',     icon: '◎' },
   { path: '/admin/qr-codes',     label: 'QR Codes',     icon: '▦' },
@@ -25,6 +25,10 @@ const PUBLISHER_NAV = [
   { path: '/admin/resources',           label: 'My Resources', icon: '◈' },
   { path: '/admin/coupons',             label: 'Coupons',      icon: '◇' },
   { path: '/admin/payouts',             label: 'Payouts',      icon: '◒' },
+];
+
+const AFFILIATE_NAV = [
+  { path: '/admin/affiliate-dashboard', label: 'My dashboard', icon: '⊞' },
 ];
 
 @Component({
@@ -55,8 +59,9 @@ export class AdminLayoutComponent {
   pwSuccess = signal(false);
 
   isPublisher = computed(() => this.auth.currentAdmin()?.role === 'publisher');
-  brandLabel  = computed(() => this.isPublisher() ? 'Publisher' : 'Admin');
-  navLinks    = computed(() => this.isPublisher() ? PUBLISHER_NAV : ADMIN_NAV);
+  isAffiliate = computed(() => this.auth.currentAdmin()?.role === 'affiliate');
+  brandLabel  = computed(() => this.isPublisher() ? 'Publisher' : this.isAffiliate() ? 'Affiliate' : 'Admin');
+  navLinks    = computed(() => this.isPublisher() ? PUBLISHER_NAV : this.isAffiliate() ? AFFILIATE_NAV : ADMIN_NAV);
   displayName = computed(() =>
     this.auth.currentAdmin()?.fullName || this.auth.currentAdmin()?.email || this.brandLabel()
   );

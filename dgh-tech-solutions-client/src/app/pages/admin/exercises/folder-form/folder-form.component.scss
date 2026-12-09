@@ -1,0 +1,53 @@
+.ff-levels { padding-top: .5rem; }
+.ff-tabs {
+  display: flex; gap: .25rem; margin: 0 0 1.25rem; border-bottom: 1px solid var(--line); overflow-x: auto;
+  button {
+    flex-shrink: 0; display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: 0 1rem; margin-bottom: -1px;
+    background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer;
+    font: inherit; font-size: var(--fs-base); font-weight: 600; color: var(--muted);
+    &:hover { color: var(--ink); }
+    &:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+    &.is-active { color: var(--ink); border-bottom-color: var(--brand); }
+    span { font-size: var(--fs-xs); background: var(--surface-2); border-radius: 999px; padding: .05rem .45rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  }
+}
+.ff-block + .ff-block { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.ff-block > h2 { font-size: var(--fs-lg); margin: 0 0 1rem; }
+.ff-sub { font-size: var(--fs-base); margin: 1.25rem 0 .75rem; }
+.ff-empty { margin: 0; padding: 1.25rem; text-align: center; color: var(--muted); border: 1px dashed var(--line-2); border-radius: var(--radius); }
+.ff-gap { margin-top: 1.5rem; }
+.ff-over { color: var(--danger); font-weight: 600; }
+
+.ff-qs { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.ff-q {
+  display: flex; align-items: center; gap: .75rem; padding: .6rem .75rem;
+  & + & { border-top: 1px solid var(--line); }
+  // Phones: title gets the whole first line; status + arrows sit underneath it.
+  @media (max-width: 640px) {
+    flex-wrap: wrap; row-gap: .35rem;
+    .ff-q__main  { flex: 1 1 calc(100% - 28px - .75rem); }
+    .ff-q__title { white-space: normal; }
+    .badge       { margin-left: calc(28px + .75rem); }
+    .ff-q__move  { margin-left: auto; }
+  }
+}
+.ff-q__num {
+  flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface-2); color: var(--muted); font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.ff-q__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ff-q__title { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; &:hover { color: var(--brand); text-decoration: underline; } }
+.ff-q__sub { font-size: var(--fs-sm); color: var(--muted); }
+.ff-q__move { display: flex; gap: .15rem; .btn { min-width: 36px; } }
+
+.ff-note {
+  padding: 1rem; margin-bottom: .85rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+  .form-group:last-child { margin-bottom: 0; }
+}
+.ff-note__head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin-bottom: .6rem; }
+.ff-note__num { font-weight: 600; color: var(--ink); }
+.ff-note__actions { display: flex; gap: .15rem; flex-wrap: wrap; }
+.ff-preview { max-height: 560px; overflow: auto; background: #fff; }
+
+.ff-foot { display: flex; align-items: center; gap: .5rem; justify-content: flex-end; flex-wrap: wrap; }
+.ff-delete { margin-right: auto; color: var(--danger); }

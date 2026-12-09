@@ -20,16 +20,20 @@ export interface Track {
   state: 'new' | 'started' | 'done';
 }
 
-const LEVEL_ORDER = ['Beginner', 'Intermediate', 'Advanced'];
+const LEVEL_ORDER = ['Beginner', 'Intermediate', 'Advanced'] as const;
+const LEVEL_NAMES: Record<string, string> = { Beginner: 'Easy', Intermediate: 'Medium', Advanced: 'Advanced' };
+
+/** Exercises that belong to a folder are reached through the folder, not the language track. */
+const standalone = (list: ExerciseSummary[]) => list.filter(e => !e.folder);
 
 export function buildTracks(list: ExerciseSummary[]): Track[] {
   return TRACK_ORDER
     .map(runtime => {
-      const items = list.filter(e => e.runtime === runtime);
+      const items = standalone(list).filter(e => e.runtime === runtime);
       if (!items.length) return null;
       const passed = items.filter(e => e.status === 'PASSED').length;
       const inProgress = items.filter(e => e.status === 'IN_PROGRESS').length;
-      const levels = LEVEL_ORDER.filter(l => items.some(e => e.level === l));
+      const levels = LEVEL_ORDER.filter(l => items.some(e => e.level === l)).map(l => LEVEL_NAMES[l]);
       return {
         runtime,
         items,
@@ -47,9 +51,9 @@ export function buildTracks(list: ExerciseSummary[]): Track[] {
 
 /** Where an exercise sits in its language track (for "Exercise 2 of 5" and prev/next). */
 export function trackPosition(list: ExerciseSummary[], slug: string): { index: number; total: number; prev: ExerciseSummary | null; next: ExerciseSummary | null } | null {
-  const current = list.find(e => e.slug === slug);
+  const current = standalone(list).find(e => e.slug === slug);
   if (!current) return null;
-  const items = list.filter(e => e.runtime === current.runtime);
+  const items = standalone(list).filter(e => e.runtime === current.runtime);
   const index = items.findIndex(e => e.slug === slug);
   return { index, total: items.length, prev: items[index - 1] ?? null, next: items[index + 1] ?? null };
 }

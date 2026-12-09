@@ -14,7 +14,6 @@ import { redirect } from './controllers/qrCodeController';
 
 // Import routes
 import authRoutes        from './routes/auth';
-import projectRoutes     from './routes/projects';
 import serviceRoutes     from './routes/services';
 import siteContentRoutes from './routes/siteContent';
 import contactRoutes     from './routes/contact';
@@ -30,6 +29,7 @@ import cartRoutes        from './routes/cart';
 import couponRoutes      from './routes/coupons';
 import payoutRoutes      from './routes/payouts';
 import publisherRoutes   from './routes/publishers';
+import affiliateRoutes   from './routes/affiliates';
 import qrCodeRoutes      from './routes/qrCodes';
 import userTaskRoutes         from './routes/userTasks';
 import jobApplicationRoutes   from './routes/jobApplications';
@@ -113,7 +113,6 @@ app.get('/api/health', (_req: Request, res: Response) => {
 
 // Mount routes
 app.use('/api/auth',       authRoutes);
-app.use('/api/projects',   projectRoutes);
 app.use('/api/services',   serviceRoutes);
 app.use('/api/content',    siteContentRoutes);
 app.use('/api/contact',    contactRoutes);
@@ -129,6 +128,7 @@ app.use('/api/cart',       cartRoutes);
 app.use('/api/coupons',    couponRoutes);
 app.use('/api/payouts',    payoutRoutes);
 app.use('/api/publishers', publisherRoutes);
+app.use('/api/affiliates', affiliateRoutes);
 app.use('/api/qr-codes',          qrCodeRoutes);
 app.use('/api/tasks',             userTaskRoutes);
 app.use('/api/job-applications',  jobApplicationRoutes);

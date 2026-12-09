@@ -12,7 +12,7 @@
   } @else {
     <div class="qf-layout">
       <!-- ── Left: form ──────────────────────────────────────────────────── -->
-      <form class="qf-form" (ngSubmit)="submit()" novalidate>
+      <form class="qf-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         @if (errorMsg()) {
           <div class="form-error-banner">{{ errorMsg() }}</div>
         }
@@ -24,7 +24,6 @@
             id="qf-name"
             type="text"
             formControlName="name"
-            [formControl]="$any(ctrl('name'))"
             placeholder="e.g. Business Card QR"
             (blur)="autoSlug()"
           />
@@ -46,7 +45,6 @@
             id="qf-slug"
             type="text"
             formControlName="slug"
-            [formControl]="$any(ctrl('slug'))"
             placeholder="e.g. business-card"
           />
           @if (ctrl('slug').hasError('required') && ctrl('slug').touched) {
@@ -67,7 +65,6 @@
             id="qf-dest"
             type="url"
             formControlName="destinationUrl"
-            [formControl]="$any(ctrl('destinationUrl'))"
             placeholder="https://dghtechsolutions.com/resources"
           />
           @if (ctrl('destinationUrl').hasError('required') && ctrl('destinationUrl').touched) {
@@ -85,7 +82,6 @@
               id="qf-active"
               type="checkbox"
               formControlName="isActive"
-              [formControl]="$any(ctrl('isActive'))"
               class="toggle-input"
             />
             <span class="toggle-track"></span>
@@ -101,7 +97,6 @@
             id="qf-notes"
             rows="3"
             formControlName="notes"
-            [formControl]="$any(ctrl('notes'))"
             placeholder="Internal notes about this QR code…"
           ></textarea>
           @if (ctrl('notes').hasError('maxlength') && ctrl('notes').touched) {

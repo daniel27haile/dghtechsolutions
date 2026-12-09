@@ -20,6 +20,17 @@ describe('hands-on: instructions renderer', () => {
   it('returns an empty string for no text', () => {
     expect(renderInstructions(undefined)).toBe('');
   });
+  it('joins wrapped lines and leaves "## " as text by default (exercise instructions)', () => {
+    expect(renderInstructions('one\ntwo\n\n## Title')).toBe('<p>one two</p><p>## Title</p>');
+  });
+  it('keeps single line breaks with lineBreaks (course lesson notes)', () => {
+    expect(renderInstructions('one\ntwo <b>\n\nthree', { lineBreaks: true })).toBe('<p>one<br>two &lt;b&gt;</p><p>three</p>');
+  });
+  it('renders "## " and "### " headings with headings', () => {
+    const html = renderInstructions('## What you will learn\n- `SELECT`\n### Sub <i>\ntext', { headings: true });
+    expect(html).toBe('<h3>What you will learn</h3><ul><li><code>SELECT</code></li></ul><h4>Sub &lt;i&gt;</h4><p>text</p>');
+    expect(renderInstructions('# Not a heading\n#### Nor this', { headings: true })).toBe('<p># Not a heading #### Nor this</p>');
+  });
 });
 
 describe('hands-on: program builders', () => {
@@ -56,6 +67,7 @@ describe('hands-on: program builders', () => {
     const doc = buildReactDocument([{ name: 'App.jsx', code: 'exports.default = 1;' }], '', null, 'n3', { react: 'r.js', reactDom: 'rd.js' });
     expect(doc).toContain('"./App": function (module, exports, require)');
     expect(doc).toContain('<script src="r.js"></script>');
+    expect(doc).toContain('window.__load = req;');
   });
 
   it('merges saved files over the starter files', () => {

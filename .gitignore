@@ -35,10 +35,13 @@ coverage/
 .cache/
 
 #
-.claude
+.claude/settings.local.json
 .gitignore
 .vscode/
 footer_logo.PNG/
 header_logo.PNG/
 README.md/
 
+
+# Course drafts from source material (may be private or copyrighted)
+course-drafts/

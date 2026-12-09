@@ -31,6 +31,7 @@ export const createPublisher = async (req: Request, res: Response, next: NextFun
       publisherName: publisherName ?? fullName,
       bio:           bio ?? '',
       role:          'publisher',
+      ...(['publisher', 'dgh', 'split'].includes(req.body.affiliateCommissionPayer) ? { affiliateCommissionPayer: req.body.affiliateCommissionPayer } : {}),
     });
 
     const safe = publisher.toObject();
@@ -57,6 +58,12 @@ export const updatePublisher = async (req: Request, res: Response, next: NextFun
     const allowed = ['fullName', 'publisherName', 'bio'];
     allowed.forEach(f => { if (typeof req.body[f] === 'string') publisher[f] = req.body[f]; });
     if (typeof req.body.isActive === 'boolean') publisher.isActive = req.body.isActive;
+    if (req.body.affiliateCommissionPayer !== undefined) {
+      if (!['publisher', 'dgh', 'split'].includes(req.body.affiliateCommissionPayer)) {
+        res.status(400).json({ success: false, message: 'Commission payer must be publisher, dgh or split.' }); return;
+      }
+      publisher.affiliateCommissionPayer = req.body.affiliateCommissionPayer; // applies to sales from now on
+    }
     if (req.body.password) publisher.password = req.body.password; // triggers bcrypt pre-save
     await publisher.save();
     audit(req, 'publisher.update', String(publisher._id), { isActive: publisher.isActive, passwordChanged: !!req.body.password });

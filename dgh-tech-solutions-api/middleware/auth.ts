@@ -60,5 +60,14 @@ export const requireAdminOrPublisher = (req: Request, res: Response, next: NextF
   next();
 };
 
+/** Affiliates only see their own dashboard data. */
+export const requireAffiliate = (req: Request, res: Response, next: NextFunction): void => {
+  if (req.admin!.role !== 'affiliate') {
+    res.status(403).json({ success: false, message: 'Affiliate access required' });
+    return;
+  }
+  next();
+};
+
 export const isAdmin = (admin: any): boolean =>
   ['admin', 'superadmin'].includes(admin?.role);

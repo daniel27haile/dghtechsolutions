@@ -163,6 +163,7 @@ export function buildWebDocument(files: { name: string; content: string }[], tes
 /**
  * React exercise: compiled CommonJS modules, a tiny require() that maps
  * 'react' / 'react-dom' to the UMD globals, and App (default export) mounted into #root.
+ * Tests get that require() as window.__load.
  */
 export function buildReactDocument(
   modules: { name: string; code: string }[],
@@ -193,6 +194,8 @@ export function buildReactDocument(
     defs[key](module, module.exports, req);
     return module.exports;
   }
+  // Tests can load the learner's modules (e.g. __load('./App').Button) and render components with their own props.
+  window.__load = req;
   try {
     var mod = req('./App');
     var App = mod.default || mod.App;

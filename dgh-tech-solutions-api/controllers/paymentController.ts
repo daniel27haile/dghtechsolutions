@@ -13,6 +13,8 @@ import { activateEnrollment } from './courseController';
 import { hasCourseLinkedAccess } from '../services/courseAccess';
 import { allocateCouponDiscount, couponUnavailableReason, resourcePrice } from '../services/couponPricing';
 import { absoluteImageUrl } from '../services/storage';
+import AdminUser from '../models/AdminUser';
+import { commissionPlan, isSelfPurchase, recordAffiliateCommission } from '../services/affiliateLedger';
 
 // Lazy-init so the module loads without STRIPE_SECRET_KEY set in development
 let _stripe: StripeLib;
@@ -160,7 +162,7 @@ export const createCartCheckoutSession = async (req: Request, res: Response, nex
       const c: any = await Coupon.findById(cart.couponId);
       if (c && !couponUnavailableReason(c, userId) && grossAmount >= (c.minimumCartAmount ?? 0)) {
         // Scoped coupons discount only their eligible items, allocated per item.
-        const alloc = allocateCouponDiscount(c, resources.map((r: any) => ({ resourceId: r._id, price: priceOf(r), ownerId: r.ownerId })));
+        const alloc = allocateCouponDiscount(c, resources.map((r: any) => ({ resourceId: r._id, price: priceOf(r), ownerId: r.ownerId, promotion: r.affiliatePromotion })));
         if (alloc.total > 0) {
           coupon = c;
           discountAmount = alloc.total;
@@ -171,25 +173,45 @@ export const createCartCheckoutSession = async (req: Request, res: Response, nex
 
     const finalAmount = Math.max(0, +(grossAmount - discountAmount).toFixed(2));
 
+    const user: any = await User.findById(userId).select('email');
+
     // 6. Build order items (fee calculations from DB prices)
+    const priced = resources.map((resource: any, k: number) => {
+      const netPrice = Math.max(0, priceOf(resource) - itemDiscounts[k]);
+      return { netPrice, feeAmt: +(netPrice * platformFeeRate / 100).toFixed(2) };
+    });
+
+    // Affiliate commission is worked out now and saved on each item, so a publisher's
+    // earnings already reflect their part of it (per their agreement with DGH).
+    let plan = resources.map(() => ({ commission: 0, publisherShare: 0 }));
+    if (coupon?.scope === 'affiliate' && !(await isSelfPurchase(coupon, user?.email))) {
+      const ownerIds = [...new Set(resources.filter((r: any) => r.ownerId).map((r: any) => String(r.ownerId)))];
+      const payers = new Map(
+        (await AdminUser.find({ _id: { $in: ownerIds } }).select('affiliateCommissionPayer').lean())
+          .map((o: any) => [String(o._id), o.affiliateCommissionPayer]),
+      );
+      plan = commissionPlan(coupon, resources.map((r: any, k: number) => ({
+        resourceId: r._id, ownerId: r.ownerId, promotion: r.affiliatePromotion,
+        netPrice: priced[k].netPrice, platformFeeAmount: priced[k].feeAmt, platformFeeRate,
+        payer: r.ownerId ? payers.get(String(r.ownerId)) : undefined,
+      })));
+    }
+
     const orderItems = resources.map((resource: any, k: number) => {
-      const price    = priceOf(resource);
-      const perItemDiscount = itemDiscounts[k];
-      const netPrice = Math.max(0, price - perItemDiscount);
-      const feeAmt   = +(netPrice * platformFeeRate / 100).toFixed(2);
+      const { netPrice, feeAmt } = priced[k];
       return {
         resourceId:          resource._id,
         ownerId:             resource.ownerId ?? null,
         title:               resource.title,
-        priceAtPurchase:     price,
-        discountAtPurchase:  perItemDiscount,
+        priceAtPurchase:     priceOf(resource),
+        discountAtPurchase:  itemDiscounts[k],
         platformFeeRate,
         platformFeeAmount:   feeAmt,
-        publisherNetAmount:  +(netPrice - feeAmt).toFixed(2),
+        publisherNetAmount:  Math.max(0, +(netPrice - feeAmt - plan[k].publisherShare).toFixed(2)),
+        affiliateCommission:               plan[k].commission,
+        affiliateCommissionPublisherShare: plan[k].publisherShare,
       };
     });
-
-    const user: any = await User.findById(userId).select('email');
 
     // 7. Handle fully-discounted cart (coupon covers 100%)
     if (finalAmount === 0) {
@@ -210,6 +232,7 @@ export const createCartCheckoutSession = async (req: Request, res: Response, nex
       for (const resource of resources) {
         await grantResourceAccess(userId, resource, `free-coupon-${order._id}`, null, 0, user?.email);
       }
+      await recordAffiliateCommission(order as any);
 
       if (coupon) {
         await Coupon.findByIdAndUpdate(coupon._id, {
@@ -355,6 +378,7 @@ export const stripeWebhook = async (req: Request, res: Response): Promise<void> 
         order.stripePaymentIntentId = session.payment_intent ?? '';
         order.paidAt                = new Date();
         await order.save();
+        await recordAffiliateCommission(order);
 
         if (couponId) {
           await Coupon.findByIdAndUpdate(couponId, {

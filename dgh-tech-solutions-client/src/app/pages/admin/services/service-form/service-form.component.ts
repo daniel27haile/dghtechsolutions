@@ -1,7 +1,6 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Subscription } from 'rxjs';
 import { ServiceService } from '../../../../core/services/service.service';
 import { Service } from '../../../../core/models';
 
@@ -12,15 +11,12 @@ import { Service } from '../../../../core/models';
   templateUrl: './service-form.component.html',
   styleUrls: ['./service-form.component.scss'],
 })
-export class ServiceFormComponent implements OnInit, OnDestroy {
+export class ServiceFormComponent implements OnInit {
   form!: FormGroup;
   serviceId    = signal<string | null>(null);
   loading      = signal(false);
   saving       = signal(false);
   errorMsg     = signal('');
-  imagePreview = signal('');
-
-  private imgSub?: Subscription;
 
   constructor(
     private route: ActivatedRoute,
@@ -33,9 +29,6 @@ export class ServiceFormComponent implements OnInit, OnDestroy {
     const id = this.route.snapshot.paramMap.get('id');
     this.serviceId.set(id);
     this.buildForm();
-    this.imgSub = this.form.get('imageUrl')!.valueChanges.subscribe((url: string) => {
-      this.imagePreview.set((url ?? '').trim());
-    });
 
     if (id) {
       const stateService = (history.state as { service?: Service }).service;
@@ -59,11 +52,8 @@ export class ServiceFormComponent implements OnInit, OnDestroy {
     this.form = this.fb.group({
       title:            ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
       shortDescription: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(200)]],
-      fullDescription:  [''],
-      icon:             [''],
-      imageUrl:         [''],
+      features:         [''],
       published:        [false],
-      featured:         [false],
       displayOrder:     [0, [Validators.min(0), Validators.max(999)]],
     });
   }
@@ -72,11 +62,8 @@ export class ServiceFormComponent implements OnInit, OnDestroy {
     this.form.patchValue({
       title:            s.title            ?? '',
       shortDescription: s.shortDescription ?? '',
-      fullDescription:  s.fullDescription  ?? '',
-      icon:             s.icon             ?? '',
-      imageUrl:         s.imageUrl         ?? '',
+      features:         (s.features ?? []).join('\n'),
       published:        s.isPublished,
-      featured:         s.isFeatured,
       displayOrder:     s.sortOrder        ?? 0,
     });
   }
@@ -92,11 +79,8 @@ export class ServiceFormComponent implements OnInit, OnDestroy {
     const payload: Partial<Service> = {
       title:            raw.title,
       shortDescription: raw.shortDescription,
-      fullDescription:  raw.fullDescription,
-      icon:             raw.icon,
-      imageUrl:         raw.imageUrl,
+      features:         String(raw.features ?? '').split('\n').map((f: string) => f.trim()).filter(Boolean),
       isPublished:      raw.published,
-      isFeatured:       raw.featured,
       sortOrder:        raw.displayOrder,
     };
     const id = this.serviceId();
@@ -112,8 +96,6 @@ export class ServiceFormComponent implements OnInit, OnDestroy {
       },
     });
   }
-
-  ngOnDestroy(): void { this.imgSub?.unsubscribe(); }
 
   back(): void { this.router.navigate(['/admin/services']); }
 

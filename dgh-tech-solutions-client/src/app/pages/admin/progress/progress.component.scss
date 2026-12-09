@@ -57,6 +57,7 @@ h1 { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.01em; color: 
 }
 
 .filter-select {
+  max-width: 100%; // a long resource title must not push the select off-screen
   padding: .5rem .85rem;
   border: 1px solid var(--clr-border, #e5e7eb);
   border-radius: 8px;
@@ -65,6 +66,10 @@ h1 { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.01em; color: 
   background: #fff;
   cursor: pointer;
   &:focus { outline: none; border-color: var(--clr-primary, #1b5bd9); }
+}
+
+@media (max-width: 640px) {
+  .search-input, .filter-select { flex: 1 1 100%; min-width: 0; font-size: 16px; }
 }
 
 // ─── Loading / Empty ──────────────────────────────────────────────────────────

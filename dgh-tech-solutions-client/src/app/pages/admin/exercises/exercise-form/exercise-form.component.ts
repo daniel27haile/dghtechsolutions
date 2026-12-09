@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ExerciseService } from '../../../../core/services/exercise.service';
 import { CourseService } from '../../../../core/services/course.service';
 import { HasUnsavedChanges } from '../../../../core/guards/unsaved-changes.guard';
-import { AdminExercise, ExerciseFile, ExerciseRuntime, ExerciseTest, RUNTIME_LABELS } from '../../../../core/models/exercise';
+import { AdminExercise, AdminFolderRow, ExerciseFile, ExerciseRuntime, ExerciseTest, LEVEL_LABELS, RUNTIME_LABELS, folderAcceptsRuntime } from '../../../../core/models/exercise';
 import { PLAYGROUND_TEMPLATES } from '../../../public/hands-on/runtime/templates';
 import { renderInstructions } from '../../../public/hands-on/runtime/instructions';
 import { LogLine, TestResult, mergeFiles } from '../../../public/hands-on/runtime/program';
@@ -17,7 +17,7 @@ import { configureLanguages, languageFor, loadMonaco } from '../../../public/han
 const FILE_PATTERNS: Record<ExerciseRuntime, { re: RegExp; hint: string }> = {
   javascript: { re: /^[\w-]+\.js$/, hint: '.js files, e.g. main.js' },
   typescript: { re: /^[\w-]+\.ts$/, hint: '.ts files, e.g. main.ts' },
-  python:     { re: /^[\w-]+\.py$/, hint: '.py files; main.py runs first' },
+  python:     { re: /^(?:[\w-]+\.py|input\.txt)$/, hint: '.py files; main.py runs first; input.txt holds the lines input() reads' },
   web:        { re: /^[\w-]+\.(html|css|js)$/, hint: 'one .html file plus .css and .js files' },
   react:      { re: /^[\w-]+\.(jsx|tsx|css)$/, hint: 'App.jsx (default export App) plus .jsx/.tsx/.css files' },
   sql:        { re: /^[\w-]+\.sql$/, hint: '.sql files, e.g. query.sql' },
@@ -36,7 +36,7 @@ function blank(runtime: ExerciseRuntime = 'javascript'): AdminExercise {
   return {
     title: '', slug: '', summary: '', instructions: '', runtime, level: 'Beginner', estimatedMinutes: 10, tags: [],
     starterFiles: PLAYGROUND_TEMPLATES[runtime].map(f => ({ name: f.name, content: '' })),
-    solutionFiles: [], tests: [{ name: '', code: '' }], hints: [], setupSql: '', access: 'free', courseId: null, isPublished: false, sortOrder: 0,
+    solutionFiles: [], tests: [{ name: '', code: '' }], hints: [], setupSql: '', access: 'free', courseId: null, folderId: null, isPublished: false, sortOrder: 0,
   };
 }
 
@@ -58,6 +58,10 @@ export class AdminExerciseFormComponent implements OnInit, OnDestroy, HasUnsaved
   readonly labels = RUNTIME_LABELS;
   readonly runtimes = Object.keys(RUNTIME_LABELS) as ExerciseRuntime[];
   readonly levels: AdminExercise['level'][] = ['Beginner', 'Intermediate', 'Advanced'];
+  readonly levelLabels = LEVEL_LABELS;
+  folders = signal<AdminFolderRow[]>([]);
+  /** Folders that accept this exercise's language (its own; a JavaScript folder also takes web exercises). */
+  get folderOptions(): AdminFolderRow[] { return this.folders().filter(f => folderAcceptsRuntime(f.runtime, this.m.runtime)); }
 
   id: string | null = null;
   m: AdminExercise = blank();
@@ -86,8 +90,17 @@ export class AdminExerciseFormComponent implements OnInit, OnDestroy, HasUnsaved
 
   ngOnInit(): void {
     this.courseSvc.adminList().subscribe({ next: r => this.courses.set((r.data ?? []).map(c => ({ _id: c._id, title: c.title }))), error: () => {} });
+    this.svc.adminFolders().subscribe({ next: r => this.folders.set(r.data ?? []), error: () => {} });
     this.id = this.route.snapshot.paramMap.get('id');
     if (!this.id) {
+      // "Add question" from a folder: /admin/exercises/new?folder=…&runtime=…&level=…&order=…
+      const q = this.route.snapshot.queryParamMap;
+      const runtime = q.get('runtime') as ExerciseRuntime | null;
+      if (runtime && this.runtimes.includes(runtime)) this.m = blank(runtime);
+      if (q.get('folder')) this.m.folderId = q.get('folder');
+      const level = q.get('level') as AdminExercise['level'] | null;
+      if (level && this.levels.includes(level)) this.m.level = level;
+      if (q.get('order')) this.m.sortOrder = Number(q.get('order')) || 0;
       this.applyStarterTemplate();
       this.savedSnapshot = JSON.stringify(this.payload());
       return;
@@ -99,6 +112,7 @@ export class AdminExerciseFormComponent implements OnInit, OnDestroy, HasUnsaved
         this.m = {
           ...blank(e.runtime), ...e,
           courseId: e.courseId ? String(e.courseId) : null,
+          folderId: e.folderId ? String(e.folderId) : null,
           tests: e.tests?.length ? e.tests.map(t => ({ ...t })) : [{ name: '', code: '' }],
           hints: [...(e.hints ?? [])],
           setupSql: e.setupSql ?? '',
@@ -143,6 +157,7 @@ export class AdminExerciseFormComponent implements OnInit, OnDestroy, HasUnsaved
       return;
     }
     this.m.runtime = r;
+    if (this.m.folderId && !this.folderOptions.some(f => f._id === this.m.folderId)) this.m.folderId = null;
     this.applyStarterTemplate();
     this.check.set(null);
   }
@@ -223,6 +238,7 @@ export class AdminExerciseFormComponent implements OnInit, OnDestroy, HasUnsaved
       setupSql: this.m.runtime === 'sql' ? this.m.setupSql : '',
       access: this.m.access,
       courseId: this.m.access === 'enrolled' ? this.m.courseId : null,
+      folderId: this.m.folderId || null,
       isPublished: this.m.isPublished,
       sortOrder: Number(this.m.sortOrder) || 0,
     };

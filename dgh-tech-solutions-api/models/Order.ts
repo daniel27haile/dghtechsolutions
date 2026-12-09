@@ -9,6 +9,9 @@ export interface IOrderItem {
   platformFeeRate: number;
   platformFeeAmount: number;
   publisherNetAmount: number;
+  /** Affiliate commission on this item, and the part of it taken from the publisher's earnings. */
+  affiliateCommission: number;
+  affiliateCommissionPublisherShare: number;
 }
 
 export interface IOrderDocument extends Document {
@@ -39,6 +42,8 @@ const orderItemSchema = new Schema<IOrderItem>({
   platformFeeRate:     { type: Number, default: 0, min: 0, max: 100 },
   platformFeeAmount:   { type: Number, default: 0, min: 0 },
   publisherNetAmount:  { type: Number, default: 0, min: 0 },
+  affiliateCommission:               { type: Number, default: 0, min: 0 },
+  affiliateCommissionPublisherShare: { type: Number, default: 0, min: 0 },
 }, { _id: false });
 
 const orderSchema = new Schema<IOrderDocument>(

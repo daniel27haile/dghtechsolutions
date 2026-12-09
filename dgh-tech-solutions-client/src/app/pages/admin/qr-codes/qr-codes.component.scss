@@ -1,7 +1,6 @@
 :host { display: block; }
 
 .qr-page {
-  padding: 2rem;
   max-width: 1200px;
 }
 
@@ -116,26 +115,23 @@
 
 // ── Cell content ──────────────────────────────────────────────────────────────
 
-.cell-name {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
+// Table cells must stay display: table-cell — flex on a <td> breaks column alignment.
 .qr-name {
+  display: block;
   font-weight: 600;
   color: #1e293b;
 }
 
 .qr-notes {
+  display: block;
+  margin-top: 2px;
   font-size: var(--fs-sm);
   color: #94a3b8;
 }
 
 .cell-slug {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
+  white-space: nowrap;
+  .btn-copy { margin-left: .35rem; vertical-align: middle; }
 }
 
 .qr-slug {
@@ -207,11 +203,12 @@
 }
 
 .cell-actions {
-  display: flex;
-  gap: .5rem;
+  white-space: nowrap;
+  .btn-action + .btn-action { margin-left: .5rem; }
 }
 
 .btn-action {
+  display: inline-block;
   padding: 5px 12px;
   border-radius: 6px;
   font-size: var(--fs-sm);
@@ -235,27 +232,5 @@
     border-color: #fecaca;
     &:hover:not(:disabled) { background: #fef2f2; }
     &:disabled { opacity: .5; cursor: not-allowed; }
-  }
-}
-
-// ── Shared button ─────────────────────────────────────────────────────────────
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: .4rem;
-  padding: .55rem 1.25rem;
-  border-radius: 8px;
-  font-size: var(--fs-md);
-  font-weight: 600;
-  cursor: pointer;
-  border: none;
-  text-decoration: none;
-  transition: background .15s;
-
-  &--primary {
-    background: #1b5bd9;
-    color: #fff;
-    &:hover { background: #154ab5; }
   }
 }
