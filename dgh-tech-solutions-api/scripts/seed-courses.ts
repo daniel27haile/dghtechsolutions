@@ -245,7 +245,7 @@ const courses = [
           content: l.content ?? `Placeholder notes for "${l.title}". Replace this text, and add a video URL, in Admin → Courses → Curriculum.`,
         })),
       }));
-      await Course.create({ ...c, curriculum, instructor, isPublished: true });
+      await Course.create({ ...c, curriculum, instructor, isPublished: true } as any); // loose seed data
     }
     console.log(`Created ${courses.length} sample courses. Review them in Admin → Courses before going live.`);
   }

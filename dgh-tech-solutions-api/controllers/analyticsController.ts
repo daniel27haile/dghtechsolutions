@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import PageVisit from '../models/PageVisit';
 
-const detectDevice = (ua = ''): string => {
+const detectDevice = (ua = ''): 'mobile' | 'tablet' | 'desktop' | 'unknown' => {
   const u = ua.toLowerCase();
   if (/mobile|android|iphone|ipod|blackberry|windows phone/.test(u)) return 'mobile';
   if (/ipad|tablet/.test(u)) return 'tablet';

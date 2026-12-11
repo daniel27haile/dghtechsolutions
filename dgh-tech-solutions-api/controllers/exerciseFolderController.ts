@@ -240,7 +240,7 @@ export const adminReorderFolder = async (req: Request, res: Response, next: Next
     if (!(EXERCISE_LEVELS as readonly string[]).includes(String(level)) || !Array.isArray(ids) || ids.some(i => !mongoose.isValidObjectId(String(i)))) {
       res.status(400).json({ success: false, message: 'Send a level and the ordered question ids.' }); return;
     }
-    const current: any[] = await Exercise.find({ folderId: req.params.id, level }).select('_id').lean();
+    const current: any[] = await Exercise.find({ folderId: req.params.id, level: level as typeof EXERCISE_LEVELS[number] }).select('_id').lean();
     const want = new Set(current.map(e => String(e._id)));
     if (ids.length !== want.size || new Set(ids.map(String)).size !== ids.length || ids.some(i => !want.has(String(i)))) {
       res.status(400).json({ success: false, message: "The list doesn't match this level's questions. Reload and try again." }); return;

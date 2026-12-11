@@ -70,7 +70,7 @@ async function resolveCouponFields(req: Request, body: any, existing: any): Prom
 export const getCoupons = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     // Affiliate coupons are managed under Affiliates (they carry commission history).
-    const filter = isAdmin(req.admin) ? { scope: { $ne: 'affiliate' } } : { publisherId: req.admin!._id };
+    const filter = isAdmin(req.admin) ? { scope: { $ne: 'affiliate' as const } } : { publisherId: req.admin!._id };
     const coupons = await Coupon.find(filter).sort({ createdAt: -1 });
     res.json({ success: true, count: coupons.length, data: coupons });
   } catch (err) { next(err); }

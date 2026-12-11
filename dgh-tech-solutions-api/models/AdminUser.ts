@@ -71,11 +71,10 @@ const adminUserSchema = new Schema<IAdminUserDocument>(
   { timestamps: true }
 );
 
-adminUserSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
+adminUserSchema.pre('save', async function () {
+  if (!this.isModified('password')) return;
   const salt = await bcrypt.genSalt(12);
   this.password = await bcrypt.hash(this.password as string, salt);
-  next();
 });
 
 adminUserSchema.methods.comparePassword = async function (candidatePassword: string): Promise<boolean> {

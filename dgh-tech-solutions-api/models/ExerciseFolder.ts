@@ -86,7 +86,7 @@ const folderSchema = new Schema<IExerciseFolderDocument>(
 
 folderSchema.index({ isPublished: 1, sortOrder: 1 });
 
-folderSchema.pre('validate', function (next) {
+folderSchema.pre('validate', function () {
   if (this.isModified('slug') && this.slug) this.slug = slugify(this.slug);
   if (!this.slug) this.slug = slugify(this.title) || `folder-${String(this._id).slice(-8)}`;
 
@@ -97,7 +97,6 @@ folderSchema.pre('validate', function (next) {
   this.levels = EXERCISE_LEVELS.map(level => given.get(level) ?? ({ level, intro: '', notes: [], checklist: '', doneMessage: '' } as IFolderLevel));
   if (duplicated) this.invalidate('levels', 'Each level can appear only once.');
   if (this.levels.some(l => (l.notes ?? []).length > MAX_FOLDER_NOTES)) this.invalidate('levels', `A level can have at most ${MAX_FOLDER_NOTES} notes.`);
-  next();
 });
 
 export default mongoose.model<IExerciseFolderDocument>('ExerciseFolder', folderSchema);

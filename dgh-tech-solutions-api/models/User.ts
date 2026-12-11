@@ -19,10 +19,9 @@ const userSchema = new Schema<IUserDocument>(
   { timestamps: true }
 );
 
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
+userSchema.pre('save', async function () {
+  if (!this.isModified('password')) return;
   this.password = await bcrypt.hash(this.password as string, 12);
-  next();
 });
 
 userSchema.methods.matchPassword = async function (entered: string): Promise<boolean> {

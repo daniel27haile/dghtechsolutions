@@ -32,14 +32,13 @@ const serviceSchema = new Schema<IServiceDocument>(
   { timestamps: true }
 );
 
-serviceSchema.pre('save', function (next) {
+serviceSchema.pre('save', function () {
   if (this.isModified('title') || !this.slug) {
     this.slug = this.title
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
   }
-  next();
 });
 
 export default mongoose.model<IServiceDocument>('Service', serviceSchema);

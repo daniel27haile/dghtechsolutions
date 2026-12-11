@@ -21,7 +21,7 @@ async function main(): Promise<void> {
       console.log(`skip  ${sample.slug} (already exists)`);
       continue;
     }
-    await Exercise.create({ ...sample, access: 'free', isPublished: true, sortOrder: (i + 1) * 10 });
+    await Exercise.create({ ...sample, access: 'free', isPublished: true, sortOrder: (i + 1) * 10 } as any); // loose seed data
     console.log(`added ${sample.slug}`);
     added++;
   }

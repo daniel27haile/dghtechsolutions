@@ -195,10 +195,9 @@ export function slugify(value: string): string {
  * so it is only generated when missing; renaming a course keeps its URL. An
  * admin-entered slug is normalized to the same URL-safe format.
  */
-courseSchema.pre('save', function (next) {
+courseSchema.pre('save', function () {
   if (this.isModified('slug') && this.slug) this.slug = slugify(this.slug);
   if (!this.slug) this.slug = slugify(this.title) || `course-${String(this._id).slice(-8)}`;
-  next();
 });
 
 /** Effective price for a format (sale price wins when set and lower). */

@@ -95,7 +95,7 @@ const seed = async () => {
       isActive: true,
       sortOrder: 6,
     },
-  ]);
+  ] as any[]); // loose seed data (Mongoose 9 types are stricter); behaviour unchanged
   console.log('Services seeded.');
 
   // --- Site Content ---

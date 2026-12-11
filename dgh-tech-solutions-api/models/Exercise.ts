@@ -150,7 +150,7 @@ const exerciseSchema = new Schema<IExerciseDocument>(
 
 exerciseSchema.index({ isPublished: 1, sortOrder: 1 });
 
-exerciseSchema.pre('validate', function (next) {
+exerciseSchema.pre('validate', function () {
   if (this.isModified('slug') && this.slug) this.slug = slugify(this.slug);
   if (!this.slug) this.slug = slugify(this.title) || `exercise-${String(this._id).slice(-8)}`;
 
@@ -169,7 +169,6 @@ exerciseSchema.pre('validate', function (next) {
       if (problem) { this.invalidate('starterFiles', problem); break; }
     }
   }
-  next();
 });
 
 export default mongoose.model<IExerciseDocument>('Exercise', exerciseSchema);
