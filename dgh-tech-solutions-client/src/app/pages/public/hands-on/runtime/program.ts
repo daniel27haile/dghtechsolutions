@@ -83,12 +83,50 @@ async function __test(i, fn) {
  * followed by each test inline, so tests can call the learner's functions and
  * read their top-level variables.
  */
-export function buildScriptProgram(sources: string[], tests: ExerciseTest[] | null): string {
+export function buildScriptProgram(sources: string[], tests: ExerciseTest[] | null, typeErrors?: string[]): string {
   const body = sources.join('\n;\n');
   if (!tests?.length) return body;
-  const inline = tests.map((t, i) => `await __test(${i}, async () => {\n${t.code}\n});`).join('\n');
-  return `${body}\n;\n/* ── tests ── */\n${inline}`;
+  return `${body}\n;\n${inlineTests(tests, typeErrors)}`;
 }
+
+/**
+ * Tests, run one after another. TypeScript runs also pass the editor's type errors as
+ * `__typeErrors` (file:line:col message), so a test can require type-correct code.
+ */
+function inlineTests(tests: ExerciseTest[], typeErrors?: string[]): string {
+  const inline = tests.map((t, i) => `await __test(${i}, async () => {\n${t.code}\n});`).join('\n');
+  const errors = typeErrors ? `var __typeErrors = ${JSON.stringify(typeErrors)};\n` : '';
+  return `/* ── tests ── */\n${errors}${inline}`;
+}
+
+/**
+ * TypeScript files that import from each other: compiled CommonJS modules and a tiny require()
+ * for './name' imports. main.ts (or the first file) runs first; tests load the learner's modules
+ * with __load('./math') and read their exports.
+ */
+export function buildModuleProgram(modules: { name: string; code: string }[], tests: ExerciseTest[] | null, typeErrors?: string[]): string {
+  const key = (name: string) => './' + name.replace(/\.(ts|js)$/, '');
+  const registry = modules.map(m => `${JSON.stringify(key(m.name))}: function (module, exports, require) {\n${m.code}\n}`).join(',\n');
+  const entry = key(modules.find(m => m.name === 'main.ts')?.name ?? modules[0]?.name ?? 'main.ts');
+  const loader = `var __defs = {${registry}};
+var __cache = {};
+function __load(id) {
+  var k = String(id).replace(/\\.(ts|js)$/, '');
+  if (k.indexOf('./') !== 0) k = './' + k;
+  if (__cache[k]) return __cache[k].exports;
+  if (!__defs[k]) throw new Error('Cannot find module "' + id + '". Import your own files as "./name" (without .ts).');
+  var mod = { exports: {} };
+  __cache[k] = mod;
+  __defs[k](mod, mod.exports, __load);
+  return mod.exports;
+}
+__load(${JSON.stringify(entry)});`;
+  if (!tests?.length) return loader;
+  return `${loader}\n;\n${inlineTests(tests, typeErrors)}`;
+}
+
+/** True when compiled code imports one of the learner's own files (a relative require). */
+export const importsLocalFile = (compiled: string) => /\brequire\(\s*["']\.\.?\//.test(compiled);
 
 /** Make text safe inside an inline <script> (a literal "</script" would end the element). */
 export function scriptSafe(code: string): string {

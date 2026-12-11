@@ -97,7 +97,7 @@ import { SiteContentSection } from '../../../core/models';
           <article>
             <p class="ab-offer__kicker">For learners</p>
             <h3>Courses, hands-on coding &amp; study materials</h3>
-            <p>Self-paced courses you can start today, instructor-led live classes with a cohort, coding exercises with instant tests in JavaScript, TypeScript, Python, HTML &amp; CSS, React and PostgreSQL, a playground for your own practice, and study materials — PDF guides, quizzes and flashcards — for interview preparation.</p>
+            <p>Self-paced courses you can start today, instructor-led live classes with a cohort, coding exercises with instant tests in JavaScript, TypeScript, Python, HTML &amp; CSS, React and PostgreSQL, system design practice on a diagram canvas, a playground for your own practice, and study materials — PDF guides, quizzes and flashcards — for interview preparation.</p>
             <div class="ab-offer__links">
               <a routerLink="/resources" class="btn btn--primary">Browse courses</a>
               <a routerLink="/hands-on" class="btn btn--secondary">Hands-on coding</a>

@@ -25,6 +25,9 @@ const run = async (q: string) => {
 
 Cancelling also saves bandwidth and is what you want when the user leaves the page. An aborted `fetch` rejects with an `AbortError`: catch it and don't show it as an error.
 
+```figure react-race
+```
+
 ### Stale-while-revalidate
 
 Show cached data **immediately**, fetch fresh data in the background, then replace it. Keep the cache outside the component (a module-level `Map`) so it survives unmounts and is shared:

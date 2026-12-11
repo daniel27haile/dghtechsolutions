@@ -43,6 +43,9 @@ Arithmetic: `+ - * /`, `%` (remainder) and `**` (power). `7 % 2` is `1`, so a nu
 
 Always compare with `===` and `!==`. They don't convert types, so `'5' === 5` is `false`.
 
+```figure references
+```
+
 ## Functions
 
 ```js

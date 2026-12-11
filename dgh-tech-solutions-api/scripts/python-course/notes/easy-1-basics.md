@@ -49,6 +49,9 @@ print(f"{name} is {age} years old")   # Ana is 31 years old
 
 Arithmetic: `+ - * /`, plus `//` (whole-number division), `%` (remainder) and `**` (power). `7 // 2` is `3`, `7 % 2` is `1`. A number is even when `n % 2 == 0`.
 
+```figure references
+```
+
 ## Functions
 
 A function is a named piece of code. Parameters are its inputs; `return` gives back its answer:

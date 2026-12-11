@@ -75,6 +75,9 @@ export function useTheme() {
 - Every component that reads the context re-renders when the value changes. `useMemo` keeps the value object the same while `theme` hasn't changed.
 - Context is for values many components need (theme, current user, cart). For data only one or two components use, props are simpler.
 
+```figure react-context
+```
+
 ## Detailed lesson notes: custom hooks
 
 A custom hook is a function whose name starts with `use` and that calls other hooks. It lets several components share **logic** (each gets its own state):

@@ -12,6 +12,9 @@ import { SqlOutput } from '../../../public/hands-on/runtime/runners';
 import { SqlResultsComponent } from '../../../public/hands-on/sql-results/sql-results.component';
 import { CodeRunner, isPreviewRuntime } from '../../../public/hands-on/runtime/code-runner';
 import { configureLanguages, languageFor, loadMonaco } from '../../../public/hands-on/runtime/monaco';
+import { DesignAnalysis, DesignDoc, Requirements, analyseDesign, parseDesign } from '../../../public/hands-on/runtime/design/model';
+import { serializeDesign } from '../../../public/hands-on/runtime/design/editor';
+import { DesignCanvasComponent } from '../../../public/hands-on/design-canvas/design-canvas.component';
 
 /** File names each runtime accepts (mirrors RUNTIME_FILE_PATTERN on the API). */
 const FILE_PATTERNS: Record<ExerciseRuntime, { re: RegExp; hint: string }> = {
@@ -21,6 +24,7 @@ const FILE_PATTERNS: Record<ExerciseRuntime, { re: RegExp; hint: string }> = {
   web:        { re: /^[\w-]+\.(html|css|js)$/, hint: 'one .html file plus .css and .js files' },
   react:      { re: /^[\w-]+\.(jsx|tsx|css)$/, hint: 'App.jsx (default export App) plus .jsx/.tsx/.css files' },
   sql:        { re: /^[\w-]+\.sql$/, hint: '.sql files, e.g. query.sql' },
+  design:     { re: /^(?:design\.json|answer\.md)$/, hint: 'design.json (the diagram) and answer.md (the write-up)' },
 };
 
 const TEST_HELP: Record<'js' | 'dom' | 'python' | 'sql', string> = {
@@ -43,7 +47,7 @@ function blank(runtime: ExerciseRuntime = 'javascript'): AdminExercise {
 @Component({
   selector: 'app-admin-exercise-form',
   standalone: true,
-  imports: [FormsModule, RouterLink, SqlResultsComponent],
+  imports: [FormsModule, RouterLink, SqlResultsComponent, DesignCanvasComponent],
   templateUrl: './exercise-form.component.html',
   styleUrl: './exercise-form.component.scss',
 })
@@ -183,6 +187,46 @@ export class AdminExerciseFormComponent implements OnInit, OnDestroy, HasUnsaved
   }
   trackIndex = (i: number) => i;
 
+  // ── System design: draw design.json on the canvas ──────────────────────────
+  /** The design.json whose canvas is open (starter or solution), if any. */
+  drawing: ExerciseFile | null = null;
+  /** Parsed diagrams by file, reused while the text is unchanged so the canvas keeps its undo history. */
+  private parsed = new WeakMap<ExerciseFile, { text: string; doc: DesignDoc | null; error: string; analysis?: DesignAnalysis | null; reqKey?: string }>();
+
+  isDesignFile(f: ExerciseFile): boolean { return this.m.runtime === 'design' && f.name === 'design.json'; }
+  private parse(f: ExerciseFile) {
+    let p = this.parsed.get(f);
+    if (!p || p.text !== f.content) {
+      try { p = { text: f.content, doc: parseDesign(f.content), error: '' }; }
+      catch (e: any) { p = { text: f.content, doc: null, error: e?.message || 'design.json is not valid.' }; }
+      this.parsed.set(f, p);
+    }
+    return p;
+  }
+  designDocFor(f: ExerciseFile): DesignDoc | null { return this.parse(f).doc; }
+  designErrorFor(f: ExerciseFile): string { return f.content.trim() ? this.parse(f).error : ''; }
+  designAnalysisFor(f: ExerciseFile): DesignAnalysis | null {
+    const p = this.parse(f), req = this.designRequirements(), key = JSON.stringify(req);
+    if (p.analysis === undefined || p.reqKey !== key) {
+      p.reqKey = key;
+      try { p.analysis = p.doc ? analyseDesign(p.doc, req) : null; } catch { p.analysis = null; }
+    }
+    return p.analysis;
+  }
+  /** The question's requirements always come from the STARTER design.json (as on the exercise page). */
+  designRequirements(): Requirements {
+    const starter = this.m.starterFiles.find(f => f.name === 'design.json');
+    return (starter && this.parse(starter).doc?.requirements) || {};
+  }
+  toggleDraw(f: ExerciseFile): void {
+    if (this.drawing !== f && !f.content.trim()) f.content = serializeDesign({ version: 1, requirements: {}, nodes: [], edges: [] });
+    this.drawing = this.drawing === f ? null : f;
+  }
+  onDraw(f: ExerciseFile, doc: DesignDoc): void {
+    f.content = serializeDesign(doc);
+    this.parsed.set(f, { text: f.content, doc, error: '' });
+  }
+
   // ── Checking ───────────────────────────────────────────────────────────────
   /** Run the tests in this browser against the solution (should pass) or the starter (should fail). */
   async runChecks(which: 'solution' | 'starter'): Promise<void> {
@@ -206,6 +250,7 @@ export class AdminExerciseFormComponent implements OnInit, OnDestroy, HasUnsaved
       }
       const out = await this.runner.run(runtime, {
         monaco, models, previewHost: this.checkPreview?.nativeElement, onLog: l => logs.push(l), sqlSetup: this.m.setupSql,
+        ...(runtime === 'design' ? { designRequirements: this.designRequirements() } : {}),
       }, tests);
       this.check.set({ label: which === 'solution' ? 'Solution' : 'Starter code', results: out.tests ?? [], error: out.error, logs, sql: out.sql ?? null });
     } catch (e: any) {

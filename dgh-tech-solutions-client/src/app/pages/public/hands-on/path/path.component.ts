@@ -9,6 +9,7 @@ import { ExerciseFolderDetail, ExerciseLevel, FolderLevelDetail, RUNTIME_LABELS 
 import { LevelState, currentLevel, levelFromKey, levelState, levelStates, nextQuestion } from '../runtime/folders';
 import { renderInstructions } from '../runtime/instructions';
 import { QUESTIONS_PER_PAGE, pageCount, pageItems, pageOf } from '../runtime/pagination';
+import { groupSections, splitNoteSections } from '../runtime/note-sections';
 
 type LevelTab = 'notes' | 'questions' | 'checklist';
 
@@ -59,7 +60,15 @@ export class PathComponent {
     const i = this.states().findIndex(s => s.level === this.levelValue());
     return i > 0 ? this.states()[i - 1].label : '';
   });
-  readonly notesHtml = computed(() => (this.level()?.notes ?? []).map(n => ({ title: n.title, html: renderInstructions(n.content, { headings: true }) })));
+  /** The level's notes split at their "## " headings: the notes tab shows one section at a time. */
+  readonly sections = computed(() => splitNoteSections(this.level()?.notes ?? [])
+    .map(sec => ({ ...sec, html: renderInstructions(sec.body, { headings: true }) })));
+  readonly sectionGroups = computed(() => groupSections(this.sections()));
+  /** The open section, and the sections already opened (both remembered per level in localStorage). */
+  readonly section = signal(0);
+  readonly seen = signal<ReadonlySet<number>>(new Set());
+  /** The contents list on phones and tablets (always shown on wide screens). */
+  readonly contentsOpen = signal(false);
   /** The open page of the level's question list (from 1). */
   readonly page = signal(1);
   readonly pages = computed(() => pageCount(this.level()?.exercises.length ?? 0));
@@ -102,6 +111,8 @@ export class PathComponent {
     if (!f) return;
     const info = this.levelInfo();
     this.page.set(this.nextPage());
+    this.restoreReading();
+    this.contentsOpen.set(false);
     this.tab.set(info && (info.state === 'new' || info.state === 'empty') && this.level()!.notes.length ? 'notes' : 'questions');
     this.title.setTitle(`${info ? info.label + ' · ' : ''}${f.title} | Hands-on | DGH Tech Solutions`);
   }
@@ -118,6 +129,43 @@ export class PathComponent {
   pageDone(p: number): boolean {
     const items = (this.level()?.exercises ?? []).slice((p - 1) * QUESTIONS_PER_PAGE, p * QUESTIONS_PER_PAGE);
     return items.length > 0 && items.every(e => e.status === 'PASSED');
+  }
+
+  /** Open note section `i`, remember it, and bring the top of the reader into view. */
+  goToSection(i: number, reader?: HTMLElement): void {
+    const last = this.sections().length - 1;
+    const next = Math.min(Math.max(0, i), Math.max(0, last));
+    this.contentsOpen.set(false);
+    if (next === this.section() && this.seen().has(next)) return;
+    this.section.set(next);
+    this.seen.set(new Set([...this.seen(), next]));
+    this.saveReading();
+    if (!reader || typeof window === 'undefined') return;
+    if (reader.getBoundingClientRect().top < 0) reader.scrollIntoView({ block: 'start' });
+    // Move focus to the new heading so screen readers announce the section.
+    setTimeout(() => reader.querySelector<HTMLElement>('.pt-reader__title')?.focus({ preventScroll: true }));
+  }
+
+  private readingKey(): string { return `dgh_notes_${this.slug}_${this.levelValue() ?? ''}`; }
+
+  private restoreReading(): void {
+    let at = 0;
+    let seen: number[] = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(this.readingKey()) ?? 'null');
+      if (saved && Number.isInteger(saved.at)) at = saved.at;
+      if (saved && Array.isArray(saved.seen)) seen = saved.seen.filter((n: unknown) => Number.isInteger(n));
+    } catch { /* no storage, or a bad value: start at the beginning */ }
+    const count = this.sections().length;
+    at = at >= 0 && at < count ? at : 0;
+    this.section.set(at);
+    this.seen.set(new Set(count ? [...seen.filter(n => n < count), at] : []));
+  }
+
+  private saveReading(): void {
+    try {
+      localStorage.setItem(this.readingKey(), JSON.stringify({ at: this.section(), seen: [...this.seen()] }));
+    } catch { /* storage full or blocked: reading position just isn't remembered */ }
   }
 
   percent(passed: number, total: number): number { return total ? Math.round((passed / total) * 100) : 0; }

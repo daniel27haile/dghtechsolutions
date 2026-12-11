@@ -69,6 +69,9 @@ To build these tools yourself you'll use:
 - **Memoize:** remember results by their arguments. A `key` function decides what counts as "the same call".
 - **LRU cache:** keep only the `n` most recently used entries. `collections.OrderedDict` with `move_to_end` and `popitem(last=False)` makes every operation fast.
 
+```figure debounce-throttle
+```
+
 ## Data that contains itself
 
 A list can contain itself: `a = []; a.append(a)`. Naive recursion on such data never ends. Keep a **memo** dictionary keyed by `id(obj)`:

@@ -72,6 +72,9 @@ Research appears once, with `first_name` NULL. The order matters: `departments L
 
 There is also `RIGHT JOIN`, the mirror image, and `FULL JOIN`, which keeps unmatched rows from both sides. Most people just write the joins as LEFT JOINs and put the table they want to keep first.
 
+```figure sql-joins
+```
+
 ### Joining three tables
 
 The link between employees and projects goes through `employee_projects`. Join one step at a time:

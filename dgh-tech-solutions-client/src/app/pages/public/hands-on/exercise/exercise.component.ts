@@ -22,6 +22,11 @@ import { SqlResultsComponent } from '../sql-results/sql-results.component';
 import { LangIconComponent } from '../../../../shared/components/lang-icon/lang-icon.component';
 import { CodeRunner, PythonState, isPreviewRuntime } from '../runtime/code-runner';
 import { Monaco, configureLanguages, editorFontOptions, languageFor, loadMonaco } from '../runtime/monaco';
+import { DesignDoc, Requirements, analyseDesign, parseDesign } from '../runtime/design/model';
+import { serializeDesign } from '../runtime/design/editor';
+import { DesignCanvasComponent } from '../design-canvas/design-canvas.component';
+import { SplitHandleDirective } from '../split-pane/split-handle.directive';
+import { summaryLines } from '../runtime/design/summary';
 
 type OutputTab = 'preview' | 'console' | 'tests';
 type SaveState = 'idle' | 'saving' | 'saved' | 'local' | 'error';
@@ -44,10 +49,15 @@ function clearDraft(slug: string): void {
 
 export { mergeFiles };
 
+/** Whether the design side panel (write-up) is open; remembered in this browser. */
+function readPaneOpen(): boolean {
+  try { return localStorage.getItem('dgh_design_pane_open') !== '0'; } catch { return true; }
+}
+
 @Component({
   selector: 'app-exercise',
   standalone: true,
-  imports: [RouterLink, SqlResultsComponent, LangIconComponent],
+  imports: [RouterLink, SqlResultsComponent, LangIconComponent, DesignCanvasComponent, SplitHandleDirective],
   templateUrl: './exercise.component.html',
   styleUrl: './exercise.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -126,6 +136,45 @@ export class ExerciseComponent implements OnDestroy {
     return Math.max(0, need - (this.progress()?.attempts ?? 0));
   });
   readonly solutionUnlocked = computed(() => this.progress()?.status === 'PASSED' || this.attemptsLeft() === 0);
+  // ── System design ──
+  readonly isDesign = computed(() => this.exercise()?.runtime === 'design');
+  /** The learner's diagram (parsed from design.json); null until the editor has loaded. */
+  readonly designDoc = signal<DesignDoc | null>(null);
+  readonly solutionDesign = signal<DesignDoc | null>(null);
+  /** design.json edited as text that doesn't parse: the canvas keeps the last good diagram. */
+  readonly designError = signal('');
+  /** The question's requirements come from the STARTER design.json, so editing your copy can't make it easier. */
+  readonly designRequirements = computed<Requirements | undefined>(() => {
+    const ex = this.exercise();
+    if (ex?.runtime !== 'design') return undefined;
+    try { return parseDesign(ex.starterFiles?.find(f => f.name === 'design.json')?.content ?? '').requirements ?? {}; } catch { return {}; }
+  });
+  readonly shownDesign = computed(() => this.viewingSolution() ? this.solutionDesign() ?? this.designDoc() : this.designDoc());
+  /** Live analysis: recalculated on every edit, so blocks show their load as you build. */
+  readonly designAnalysis = computed(() => {
+    const d = this.shownDesign();
+    if (!d) return null;
+    try { return analyseDesign(d, this.designRequirements()); } catch { return null; }
+  });
+  readonly designSummary = computed(() => summaryLines(this.designAnalysis()));
+  readonly showCanvas = computed(() => this.isDesign());
+  private applyingCanvas = false;
+
+  // ── Design side panel (write-up or JSON) beside the canvas ──
+  readonly paneOpen = signal(readPaneOpen());
+  readonly paneWidth = signal(360);
+  readonly workNoun = computed(() => this.isDesign() ? 'design' : 'code');
+  setPaneOpen(open: boolean): void {
+    this.paneOpen.set(open);
+    try { localStorage.setItem('dgh_design_pane_open', open ? '1' : '0'); } catch { /* storage unavailable */ }
+  }
+  /** Show answer.md or design.json in the side panel (opening it if hidden). */
+  showPane(name: string): void {
+    this.setPaneOpen(true);
+    this.openFile(name);
+    queueMicrotask(() => this.editor?.focus());
+  }
+
   readonly shortcut = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl';
 
   private monaco: Monaco | null = null;
@@ -232,7 +281,11 @@ export class ExerciseComponent implements OnDestroy {
         monaco.editor.getModel(uri)?.dispose();
         const model = monaco.editor.createModel(f.content, languageFor(f.name), uri);
         model.updateOptions({ tabSize: ex.runtime === 'python' ? 4 : 2 });
-        model.onDidChangeContent(() => this.zone.run(() => this.scheduleSave()));
+        model.onDidChangeContent(() => this.zone.run(() => {
+          if (f.name === 'design.json' && ex.runtime === 'design' && !this.applyingCanvas) this.readDesign(model.getValue());
+          this.scheduleSave();
+        }));
+        if (f.name === 'design.json' && ex.runtime === 'design') this.readDesign(f.content);
         this.models.set(f.name, model);
       }
       this.fileNames.set(starter.map(f => f.name));
@@ -257,7 +310,7 @@ export class ExerciseComponent implements OnDestroy {
           this.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => this.zone.run(() => this.flushSave()));
         }
       });
-      this.openFile(starter[0]?.name ?? '');
+      this.openFile(ex.runtime === 'design' && starter.some(f => f.name === 'answer.md') ? 'answer.md' : starter[0]?.name ?? '');
       this.editorState.set('ready');
     } catch {
       if (seq === this.loadSeq) { this.editorState.set('error'); this.initSeq = -1; }
@@ -272,11 +325,36 @@ export class ExerciseComponent implements OnDestroy {
     const current = this.activeFile();
     if (current && !this.viewingSolution()) this.viewStates.set(current, this.editor.saveViewState());
     this.editor.setModel(model);
+    // Prose (the design write-up) wraps; code keeps its lines.
+    this.editor.updateOptions({ wordWrap: name.endsWith('.md') ? 'on' : 'off' });
     const vs = this.viewingSolution() ? null : this.viewStates.get(name);
     if (vs) this.editor.restoreViewState(vs);
     this.activeFile.set(name);
-    this.editor.focus();
+    if (!this.showCanvas()) this.editor.focus();
   }
+
+  /** Tab names: design exercises show "Diagram" and "Write-up" instead of file names. */
+  fileLabel(name: string): string {
+    if (!this.isDesign()) return name;
+    return name === 'design.json' ? 'Diagram' : name === 'answer.md' ? 'Write-up' : name;
+  }
+
+  private readDesign(text: string): void {
+    try { this.designDoc.set(parseDesign(text)); this.designError.set(''); }
+    catch (e: any) { this.designError.set(e?.message || 'design.json is not valid.'); }
+  }
+
+  /** The canvas changed the diagram: write it back to design.json so saving, reset and tests keep working. */
+  onDesignChange(doc: DesignDoc): void {
+    if (this.viewingSolution()) return;
+    this.designDoc.set(doc);
+    this.designError.set('');
+    const model = this.models.get('design.json');
+    if (!model) return;
+    this.applyingCanvas = true;
+    try { model.setValue(serializeDesign(doc)); } finally { this.applyingCanvas = false; }
+  }
+
 
   onTabKey(e: KeyboardEvent, i: number): void {
     const names = this.fileNames();
@@ -294,7 +372,7 @@ export class ExerciseComponent implements OnDestroy {
 
   resetCode(): void {
     const ex = this.exercise();
-    if (!ex?.starterFiles || !confirm('Reset to the starter code? Your changes to this exercise will be lost.')) return;
+    if (!ex?.starterFiles || !confirm(`Reset to the starter ${this.workNoun()}? Your changes to this exercise will be lost.`)) return;
     this.closeSolution();
     for (const f of ex.starterFiles) this.models.get(f.name)?.setValue(f.content);
     this.flushSave();
@@ -411,6 +489,7 @@ export class ExerciseComponent implements OnDestroy {
       onPythonState: st => this.pythonState.set(st),
       onSqlState: st => this.pythonState.set(st),
       sqlSetup: ex.setupSql ?? '',
+      designRequirements: this.designRequirements(),
     }, tests);
   }
 
@@ -430,6 +509,7 @@ export class ExerciseComponent implements OnDestroy {
           const uri = this.monaco.Uri.parse(`file:///solution/${f.name}`);
           this.monaco.editor.getModel(uri)?.dispose();
           this.solutionModels.set(f.name, this.monaco.editor.createModel(f.content, languageFor(f.name), uri));
+          if (f.name === 'design.json') { try { this.solutionDesign.set(parseDesign(f.content)); } catch { /* shown as JSON */ } }
         }
         this.showSolutionModels();
       },
@@ -470,6 +550,9 @@ export class ExerciseComponent implements OnDestroy {
     this.fileNames.set([]);
     this.activeFile.set('');
     this.viewingSolution.set(false);
+    this.designDoc.set(null);
+    this.solutionDesign.set(null);
+    this.designError.set('');
     this.saveState.set('idle');
     this.editorState.set('loading');
     // Python stays warm across exercises; it is only stopped when the page closes.

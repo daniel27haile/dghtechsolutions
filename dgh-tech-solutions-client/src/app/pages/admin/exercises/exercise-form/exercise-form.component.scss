@@ -80,3 +80,7 @@
 .xf__sol-toggle { margin: 1.25rem 0 .75rem; }
 .xf__foot { display: flex; justify-content: flex-end; gap: .5rem; padding: .5rem 0 2rem; }
 .xf__sql { margin-top: .75rem; }
+
+// System design: the canvas for design.json (the JSON stays editable below it).
+.file__tools { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin: 0 0 .5rem; }
+.xf__canvas { height: 560px; margin-bottom: .5rem; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; @media (max-width: 640px) { height: auto; } }

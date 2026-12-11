@@ -41,6 +41,9 @@ class Car(Vehicle):
         return super().describe() + " (car)"
 ```
 
+```figure py-inheritance
+```
+
 ## Closures
 
 A function defined inside another function remembers the outer function's variables, even after the outer one has returned. That's a **closure**. Use `nonlocal` to change such a variable:
@@ -57,6 +60,9 @@ def make_counter():
 counter = make_counter()
 counter()   # 1
 counter()   # 2
+```
+
+```figure py-closure
 ```
 
 ## Decorators
@@ -80,6 +86,9 @@ def greet(name):
 
 `once` (run only the first time) and `memoize` (remember answers by their arguments) are both decorators built from a closure.
 
+```figure py-decorator
+```
+
 ## Asynchronous code
 
 Some work is slow because it **waits**: for a server, a file, or a timer. `async` / `await` lets the program do other things while it waits.
@@ -102,6 +111,9 @@ result = await wait(0.5, "done")     # this editor lets you use await at the top
 **In this editor:** write `await main()` at the top level of `main.py`. `asyncio.run(main())` is what you'd write in a script on your computer, but it can't run inside a browser page, so here it shows an error explaining that.
 
 Questions about fetching data pass in a `fetch` function instead of using the network, so the tests can control exactly what "the server" answers.
+
+```figure async-timeline
+```
 
 ## Programs made of parts
 

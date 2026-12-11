@@ -40,6 +40,9 @@ FROM employees;
 
 Every employee is still there; each one carries their department's average.
 
+```figure sql-window
+```
+
 ### OVER, PARTITION BY and ORDER BY
 
 `OVER (…)` is what turns a function into a window function. Inside it:

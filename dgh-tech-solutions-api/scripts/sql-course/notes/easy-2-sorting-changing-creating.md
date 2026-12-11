@@ -94,6 +94,9 @@ ROLLBACK;  -- undo everything since BEGIN (or COMMIT; to keep it)
 
 Between `BEGIN` and `COMMIT` your changes aren't final, and `ROLLBACK` throws them away. On a real database, this is the safe way to try out a change and review it before keeping it. The Advanced level covers transactions in depth.
 
+```figure sql-transaction
+```
+
 ### Creating a table: CREATE TABLE
 
 `CREATE TABLE` defines a new table: its name, its columns, each column's data type, and any rules (constraints):

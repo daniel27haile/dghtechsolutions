@@ -20,6 +20,9 @@ def dispatch(i):
 
 A **router** splits paths into parts and compares them with each pattern; parts like `:id` capture values into a dictionary.
 
+```figure middleware
+```
+
 ## UI ideas, without a UI
 
 Several questions model what a user interface does, as plain Python logic: no window needed. That logic is the hard part of any interface, and it's what you'd connect to buttons and keys in a real GUI.

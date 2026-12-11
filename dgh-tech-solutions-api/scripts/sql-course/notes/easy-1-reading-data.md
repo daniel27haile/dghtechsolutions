@@ -31,6 +31,9 @@ A relational database stores data in **tables**. A table looks like a spreadshee
 - A **primary key** is a column (or set of columns) whose value is unique for every row, so it identifies exactly one row. In `employees` the primary key is `employee_id`.
 - A **foreign key** is a column that points at the primary key of another table. `employees.department_id` points at `departments.department_id`, which links each employee to a department. The database refuses values that don't match a real department.
 
+```figure sql-table
+```
+
 ### The practice database
 
 Every question in this folder runs against the same small company database. It is rebuilt from scratch every time you click **Run** or **Run tests**, so you can't break anything permanently: any change you make disappears on the next run.
@@ -166,3 +169,6 @@ WHERE department_id IS NOT NULL  -- the value is present
 NULLs also affect `<>`: `WHERE department_id <> 1` does **not** return employees whose department is NULL, because "is NULL different from 1?" is unknown, not true.
 
 The next note continues with sorting, limiting, removing duplicates, changing data, and creating tables.
+
+```figure sql-null
+```

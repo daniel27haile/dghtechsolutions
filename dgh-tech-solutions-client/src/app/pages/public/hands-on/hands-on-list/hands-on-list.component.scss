@@ -167,11 +167,30 @@
   @media (max-width: 560px) { -webkit-line-clamp: 3; }
 }
 
+// Path cards hold buttons (the level tiles), so the card itself isn't a link: the title
+// link stretches over the whole card, and the tiles sit above it.
+.pc--path {
+  position: relative; overflow: visible;
+  .pc__head { border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }
+  .pc__foot { border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px); }
+  &:has(.pc__link:focus-visible) { outline: 2px solid var(--brand); outline-offset: 3px; }
+  &.is-previewing { z-index: 5; }
+}
+.pc__link {
+  color: inherit; text-decoration: none;
+  &::after { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: 1; }
+  &:focus-visible { outline: none; }
+}
+
 // Levels: three steps, each with its own progress line.
-.pc__levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: .3rem; }
+.pc__levels { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: .3rem; }
 .pc__lv {
   display: flex; flex-direction: column; gap: .4rem; min-width: 0; padding: .65rem .7rem .6rem;
   border: 1px solid var(--line); border-radius: var(--radius); background: #fff;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+  transition: border-color var(--transition), box-shadow var(--transition);
+  &:hover, &.is-open { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+  &:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   &.is-current { border-color: var(--brand); background: var(--brand-50); .pc__lv-name { color: var(--brand); } }
   &.is-done { .pc__lv-icon { color: var(--success); } .pc__lv-bar > span { background: var(--success); } }
   &.is-locked, &.is-soon { background: var(--surface); .pc__lv-name { color: var(--muted); } }
@@ -186,6 +205,48 @@
   > span { display: block; height: 100%; border-radius: 2px; background: var(--brand); }
 }
 .pc__lv-meta { font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+// "What's inside" preview: opens above the level tiles, with an arrow at the tile.
+.lvp {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); z-index: 3;
+  display: flex; flex-direction: column; gap: .6rem; padding: .95rem 1rem 1rem;
+  background: #fff; border: 1px solid var(--line-2); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md); cursor: auto; text-align: left;
+  animation: lvp-in .14s ease-out;
+  // Arrow
+  &::after {
+    content: ''; position: absolute; top: 100%; left: var(--lvp-arrow, 50%); width: 12px; height: 12px;
+    background: #fff; border-right: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2);
+    transform: translate(-50%, -6px) rotate(45deg);
+  }
+  // Keeps the hover alive while the mouse crosses the gap down to the tiles.
+  &::before { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 12px; }
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+  // Not enough room above (card near the top of the screen): open below the tiles instead.
+  &--below {
+    bottom: auto; top: calc(100% + 10px);
+    &::after { top: auto; bottom: 100%; transform: translate(-50%, 6px) rotate(225deg); }
+    &::before { top: auto; bottom: 100%; }
+  }
+}
+@keyframes lvp-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.lvp__head {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .15rem .75rem;
+  strong { font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--ink); }
+}
+.lvp__meta { font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lvp__list { display: flex; flex-direction: column; gap: .4rem; }
+.lvp__item {
+  position: relative; padding-left: 1.1rem; font-size: var(--fs-sm); color: var(--body); line-height: 1.45;
+  &::before { content: ''; position: absolute; left: .2rem; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
+}
+.lvp__text { font-size: var(--fs-sm); color: var(--body); line-height: var(--lh-body); }
+.lvp__more { font-size: var(--fs-xs); color: var(--muted); }
+.lvp__foot {
+  display: flex; align-items: center; gap: .4rem; padding-top: .6rem; border-top: 1px solid var(--line);
+  font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--muted);
+  &--done { color: var(--success); }
+}
 
 .pc__tags { display: flex; flex-wrap: wrap; gap: .35rem;
   span { padding: .15rem .55rem; border-radius: 999px; background: var(--surface-2); font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--body); } }

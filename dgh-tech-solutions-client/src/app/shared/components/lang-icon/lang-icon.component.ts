@@ -3,6 +3,8 @@ import { ExerciseRuntime } from '../../../core/models/exercise';
 
 /** Official language logos (Devicon 2.18.0, MIT; see assets/vendor/devicon-2.18.0/README.txt). */
 const LOGO_BASE = 'assets/vendor/devicon-2.18.0/';
+/** Runtimes that aren't a language get our own icon. */
+const OWN_ICONS: Partial<Record<ExerciseRuntime, string>> = { design: 'assets/icons/system-design.svg' };
 
 /**
  * Language logo. Decorative — always pair it with the language name, or give the
@@ -29,5 +31,5 @@ const LOGO_BASE = 'assets/vendor/devicon-2.18.0/';
 export class LangIconComponent {
   readonly runtime = input.required<ExerciseRuntime>();
   readonly size = input<'sm' | 'md' | 'lg' | 'xl'>('md');
-  readonly src = computed(() => `${LOGO_BASE}${this.runtime()}.svg`);
+  readonly src = computed(() => OWN_ICONS[this.runtime()] ?? `${LOGO_BASE}${this.runtime()}.svg`);
 }

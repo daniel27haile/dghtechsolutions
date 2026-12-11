@@ -34,6 +34,9 @@ The rule: every column in `SELECT` must either be in `GROUP BY` or be inside an 
 
 Grouping by the ID as well as the name is a good habit, because two departments could share a name.
 
+```figure sql-group-by
+```
+
 ### COUNT(*) versus COUNT(column) with LEFT JOIN
 
 This is the most important detail of the level. To count employees in **every** department:
@@ -65,6 +68,9 @@ HAVING SUM(e.salary) > 150000;           -- groups
 You can't use an aggregate in `WHERE` (`WHERE SUM(salary) > …` is an error). Repeat the aggregate in `HAVING`; most databases, PostgreSQL included, don't let you refer to the `SELECT` alias there.
 
 The full order in which a query is evaluated is: `FROM`/`JOIN` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY` → `LIMIT`.
+
+```figure sql-query-order
+```
 
 ### ROUND
 

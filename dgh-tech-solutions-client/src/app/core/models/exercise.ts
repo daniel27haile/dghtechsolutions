@@ -1,4 +1,4 @@
-export type ExerciseRuntime = 'javascript' | 'typescript' | 'python' | 'web' | 'react' | 'sql';
+export type ExerciseRuntime = 'javascript' | 'typescript' | 'python' | 'web' | 'react' | 'sql' | 'design';
 
 /**
  * Which exercises a folder can hold: its own language, and for a JavaScript folder also
@@ -165,7 +165,15 @@ export interface ExerciseFolderSummary {
   slug: string;
   runtime: ExerciseRuntime;
   summary: string;
-  levels: { level: ExerciseLevel; intro: string; total: number; passed: number; started: number; locked?: boolean }[];
+  levels: {
+    level: ExerciseLevel; intro: string; total: number; passed: number; started: number; locked?: boolean;
+    /** Main topics from the level's notes, for the "What's inside" preview on the path card. */
+    highlights?: string[];
+    /** Topics beyond those in `highlights`. */
+    moreTopics?: number;
+    /** Number of notes in the level. */
+    notes?: number;
+  }[];
   total: number;
   passed: number;
 }
@@ -227,4 +235,5 @@ export const RUNTIME_LABELS: Record<ExerciseRuntime, string> = {
   web: 'HTML & CSS',
   react: 'React',
   sql: 'PostgreSQL',
+  design: 'System Design',
 };

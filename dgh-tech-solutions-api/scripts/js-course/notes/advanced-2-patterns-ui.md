@@ -12,11 +12,17 @@ Koa-style middleware is `async (ctx, next) => {}`. `await next()` runs everythin
 
 A router splits paths into segments and compares them with each pattern; `:name` segments capture parameters. In a real app, call `resolve(location.pathname)` on page load and on `popstate`, and use `history.pushState` for in-app links.
 
+```figure middleware
+```
+
 ## Virtual DOM and components
 
 A virtual DOM describes the UI as plain objects (`{ type, props, children }`), builds real DOM from them, and on updates **diffs** old and new trees so that only the changes touch the page. The diff walks both trees together; children are compared by index, which is why real frameworks ask for `key`s on lists.
 
 A component keeps `props` and `state` and re-renders when they change. A store (`getState`, `dispatch`, `subscribe`) keeps the whole app state in one place and changes it only through a pure **reducer**: `(state, action) => newState`. Undo/redo is three things: a past stack, the present and a future stack.
+
+```figure virtual-dom
+```
 
 ## Talking to APIs
 

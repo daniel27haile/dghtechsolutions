@@ -53,6 +53,9 @@ function ProductPage() {
 
 Store the **id** of the selected item, not a copy of the item: the copy would go stale if the list changed.
 
+```figure react-data-flow
+```
+
 ### Objects and arrays in state: always make new ones
 
 React compares state by reference. Changing an object in place (`task.done = true`) doesn't tell React anything changed. Make a new array or object instead:
@@ -75,6 +78,9 @@ const [status, setStatus] = useState<Status>('idle');
 ```
 
 With `isLoading` and `hasError` as two booleans, "loading and error at the same time" is possible. With one union it can't happen.
+
+```figure state-machine
+```
 
 ### Keeping history (undo)
 

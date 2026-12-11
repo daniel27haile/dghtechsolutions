@@ -1,0 +1,266 @@
+<div class="dc" [class.dc--readonly]="readonly()">
+  <!-- Toolbar -->
+  <div class="dc-bar" role="toolbar" aria-label="Diagram tools">
+    @if (!readonly()) {
+      <button type="button" class="dc-btn dc-btn--add" (click)="paletteOpen.set(!paletteOpen())"
+              [attr.aria-expanded]="paletteOpen()" aria-controls="dc-palette">
+        <span aria-hidden="true">+</span> Add block
+      </button>
+      <button type="button" class="dc-btn" (click)="undo()" [disabled]="!canUndo()" title="Undo (Ctrl/Cmd+Z)">Undo</button>
+      <button type="button" class="dc-btn" (click)="redo()" [disabled]="!canRedo()" title="Redo (Ctrl/Cmd+Shift+Z)">Redo</button>
+    } @else {
+      <span class="dc-bar__note">Read-only</span>
+    }
+    <span class="dc-bar__spacer"></span>
+    <button type="button" class="dc-btn dc-btn--icon" (click)="zoomOut()" aria-label="Zoom out" title="Zoom out">−</button>
+    <button type="button" class="dc-btn dc-btn--icon" (click)="zoomIn()" aria-label="Zoom in" title="Zoom in">+</button>
+    <button type="button" class="dc-btn" (click)="fit()" title="Show the whole diagram">Fit</button>
+  </div>
+
+  <div class="dc-body">
+    <!-- Block menu: opens under "Add block"; tap a block to add it in the middle, or drag it onto the canvas -->
+    @if (!readonly() && paletteOpen()) {
+      <div class="dc-palette__backdrop" (click)="paletteOpen.set(false)" aria-hidden="true"></div>
+      <div id="dc-palette" class="dc-palette" role="dialog" aria-label="Add a block">
+        <div class="dc-palette__head">
+          <p class="dc-palette__hint">Tap a block to add it, or drag it onto the canvas.</p>
+          <button type="button" class="dc-x" (click)="paletteOpen.set(false)" aria-label="Close the block menu">×</button>
+        </div>
+        @for (g of groups; track g.name) {
+          <div class="dc-palette__group" role="group" [attr.aria-label]="g.name">
+            <h3 class="dc-palette__title">{{ g.name }}</h3>
+            @for (b of g.blocks; track b.type) {
+              <button type="button" class="dc-chip" fExternalItem [fData]="b.type" [title]="b.summary"
+                      [disabled]="nodes().length >= maxBlocks" (click)="addAtCentre(b.type)">
+                <span class="dc-chip__dot dc-type--{{ b.type }}" aria-hidden="true"></span>{{ b.label }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Canvas -->
+    <div class="dc-stage">
+      <f-flow fDraggable [fDraggableDisabled]="readonly()"
+              (fMoveNodes)="onMoveNodes($event)" (fCreateConnection)="onCreateConnection($event)"
+              (fSelectionChange)="onSelectionChange($event)" (fDeleteSelected)="onDeleteSelected()"
+              (fCreateNode)="onCreateNode($event)" (fFullRendered)="onRendered()">
+        <f-canvas fZoom [fZoomMinimum]="0.5" [fZoomMaximum]="2" (fCanvasChange)="onCanvasChange($event)">
+          <f-connection-for-create fType="bezier"></f-connection-for-create>
+          @for (e of edges(); track e.id) {
+            <f-connection [fConnectionId]="e.id" [fSourceId]="e.from + '-out'" [fTargetId]="e.to + '-in'" fType="bezier"
+                          [class]="edgeClass(e)" [attr.aria-label]="edgeAria(e)" [fSelectionDisabled]="false">
+              <f-connection-marker-arrow></f-connection-marker-arrow>
+            </f-connection>
+          }
+          @for (n of nodes(); track n.id) {
+            <div fNode fDragHandle [fNodeId]="n.id" [fNodePosition]="{ x: n.x, y: n.y }"
+                 [fNodeDraggingDisabled]="readonly()"
+                 [attr.data-id]="n.id" class="dc-node dc-type--{{ n.type }} dc-node--{{ nodeInfo(n)?.status ?? 'idle' }}"
+                 [class.dc-node--spof]="isSpof(n)" [class.dc-node--lonely]="isLonely(n)"
+                 [attr.aria-label]="nodeAria(n)">
+              <div class="dc-node__head">
+                <span class="dc-node__type">{{ catalog[n.type].label }}</span>
+                @if (isSpof(n)) { <span class="dc-node__flag" title="Single point of failure">SPOF</span> }
+              </div>
+              <div class="dc-node__label">{{ label(n) }}</div>
+              @if (copiesText(n); as c) { <div class="dc-node__meta">{{ c }}</div> }
+              @if (statusText(n); as s) { <div class="dc-node__status">{{ s }}</div> }
+              <div fConnector fConnectorType="target" [fConnectorId]="n.id + '-in'" [fConnectorMultiple]="true"
+                   class="dc-port dc-port--in"></div>
+              <div fConnector fConnectorType="source" [fConnectorId]="n.id + '-out'" [fConnectorMultiple]="true"
+                   class="dc-port dc-port--out" [attr.title]="'Drag from here to connect ' + label(n)"></div>
+            </div>
+          }
+        </f-canvas>
+      </f-flow>
+      @if (!nodes().length) {
+        <p class="dc-empty">{{ readonly() ? 'This design is empty.' : 'Press "Add block" to start, then drag from a block\'s blue dot to another block to connect them.' }}</p>
+      } @else if (!readonly()) {
+        <p class="dc-hint" aria-hidden="true">Select a block to edit it · drag from a blue dot to connect · Delete removes</p>
+      }
+      <p class="dc-sr" role="status" aria-live="polite">{{ message() }}</p>
+      @if (message() && !readonly()) { <p class="dc-toast" aria-hidden="true">{{ message() }}</p> }
+    </div>
+
+    <!-- Details -->
+    <aside class="dc-details" [class.has-selection]="!!selected()" [class.is-collapsed]="!selected() && !targetsOpen()" aria-label="Details">
+      @if (selectedNode(); as n) {
+        <div class="dc-card">
+          <div class="dc-card__head">
+            <h3>{{ catalog[n.type].label }}</h3>
+            <button type="button" class="dc-link" (click)="select(null)">Close</button>
+          </div>
+          <p class="dc-help">{{ catalog[n.type].summary }}</p>
+
+          @if (nodeInfo(n); as info) {
+            <dl class="dc-stats">
+              @if (info.capacity) {
+                <div><dt>Load</dt><dd>{{ fmt(info.load.total) }} /s of {{ fmt(info.capacity) }}</dd></div>
+                <div><dt>Status</dt><dd class="dc-status dc-status--{{ info.status }}">{{ statusText(n) }}</dd></div>
+              } @else if (info.load.total) {
+                <div><dt>Traffic</dt><dd>{{ fmt(info.load.total) }} /s</dd></div>
+              }
+              @if (info.drainRate !== undefined) {
+                <div><dt>Workers finish</dt><dd>{{ fmt(info.drainRate) }} /s</dd></div>
+              }
+              @if (isSpof(n)) { <div><dt>Risk</dt><dd class="dc-status dc-status--overloaded">Single point of failure</dd></div> }
+            </dl>
+          }
+
+          <label class="dc-field">
+            <span>Name</span>
+            <input type="text" [value]="n.label ?? ''" [placeholder]="catalog[n.type].label" [maxLength]="maxLabel"
+                   [disabled]="readonly()" (change)="setLabel(n, $any($event.target).value)">
+          </label>
+          @for (p of propsOf(n); track p.key) {
+            @switch (p.kind) {
+              @case ('boolean') {
+                <label class="dc-field dc-field--check">
+                  <input type="checkbox" [checked]="!!valueOf(n, p)" [disabled]="readonly()" (change)="setProp(n, p, $any($event.target).checked)">
+                  <span>{{ p.label }}</span>
+                </label>
+              }
+              @case ('select') {
+                <label class="dc-field">
+                  <span>{{ p.label }}</span>
+                  <select [value]="valueOf(n, p)" [disabled]="readonly()" (change)="setProp(n, p, $any($event.target).value)">
+                    @for (o of p.options; track o.value) { <option [value]="o.value" [selected]="o.value === valueOf(n, p)">{{ o.label }}</option> }
+                  </select>
+                </label>
+              }
+              @default {
+                <label class="dc-field">
+                  <span>{{ p.label }}</span>
+                  <input [type]="p.kind === 'number' ? 'number' : 'text'" [value]="valueOf(n, p)" [attr.min]="p.min" [attr.max]="p.max" [attr.step]="p.step"
+                         [disabled]="readonly()" (change)="setProp(n, p, $any($event.target).value)">
+                </label>
+              }
+            }
+            @if (p.help) { <p class="dc-help dc-help--field">{{ p.help }}</p> }
+          }
+
+          <h4 class="dc-sub">Connections</h4>
+          @if (!outgoing(n.id).length && !incoming(n.id).length) { <p class="dc-help">Not connected yet.</p> }
+          <ul class="dc-links">
+            @for (e of outgoing(n.id); track e.id) {
+              <li><button type="button" class="dc-link" (click)="select({ kind: 'edge', id: e.id })">→ {{ labelOf(e.to) }}</button>
+                @if (!readonly()) { <button type="button" class="dc-x" (click)="deleteEdge(e.id)" [attr.aria-label]="'Remove connection to ' + labelOf(e.to)">×</button> }</li>
+            }
+            @for (e of incoming(n.id); track e.id) {
+              <li><button type="button" class="dc-link" (click)="select({ kind: 'edge', id: e.id })">← {{ labelOf(e.from) }}</button></li>
+            }
+          </ul>
+          @if (!readonly() && targets(n.id).length) {
+            <div class="dc-connect">
+              <label class="dc-field">
+                <span>Connect to…</span>
+                <select [value]="connectTarget()" (change)="connectTarget.set($any($event.target).value)">
+                  <option value="">Choose a block</option>
+                  @for (t of targets(n.id); track t.id) { <option [value]="t.id">{{ label(t) }}</option> }
+                </select>
+              </label>
+              <button type="button" class="dc-btn" [disabled]="!connectTarget()" (click)="connectSelected()">Connect</button>
+            </div>
+          }
+          @if (!readonly()) {
+            <div class="dc-actions">
+              <button type="button" class="dc-btn" (click)="duplicate()">Duplicate</button>
+              <button type="button" class="dc-btn dc-btn--danger" (click)="deleteSelected()">Delete block</button>
+            </div>
+          }
+        </div>
+      } @else if (selectedEdge()) {
+        @let e = selectedEdge()!;
+        <div class="dc-card">
+          <div class="dc-card__head">
+            <h3>{{ labelOf(e.from) }} → {{ labelOf(e.to) }}</h3>
+            <button type="button" class="dc-link" (click)="select(null)">Close</button>
+          </div>
+          <p class="dc-help">{{ kindText(e) }}</p>
+          @if (edgeInfo(e); as info) {
+            <dl class="dc-stats">
+              @if (info.flow.reads) { <div><dt>Reads</dt><dd>{{ fmt(info.flow.reads) }} /s</dd></div> }
+              @if (info.flow.writes) { <div><dt>Writes</dt><dd>{{ fmt(info.flow.writes) }} /s</dd></div> }
+              @if (info.flow.static) { <div><dt>Static files</dt><dd>{{ fmt(info.flow.static) }} /s</dd></div> }
+            </dl>
+          }
+          @for (p of edgeProps; track p.key) {
+            @switch (p.kind) {
+              @case ('boolean') {
+                <label class="dc-field dc-field--check">
+                  <input type="checkbox" [checked]="!!edgeValue(e, p)" [disabled]="readonly()" (change)="setEdgeProp(e, p, $any($event.target).checked)">
+                  <span>{{ p.label }}</span>
+                </label>
+              }
+              @case ('select') {
+                <label class="dc-field">
+                  <span>{{ p.label }}</span>
+                  <select [disabled]="readonly()" (change)="setEdgeProp(e, p, $any($event.target).value)">
+                    @for (o of p.options; track o.value) { <option [value]="o.value" [selected]="o.value === edgeValue(e, p)">{{ o.label }}</option> }
+                  </select>
+                </label>
+              }
+              @default {
+                <label class="dc-field">
+                  <span>{{ p.label }}</span>
+                  <input type="number" [value]="edgeValue(e, p)" [attr.min]="p.min" [attr.max]="p.max" [attr.step]="p.step"
+                         [disabled]="readonly()" (change)="setEdgeProp(e, p, $any($event.target).value)">
+                </label>
+              }
+            }
+            @if (p.help) { <p class="dc-help dc-help--field">{{ p.help }}</p> }
+          }
+          <div class="dc-actions">
+            <button type="button" class="dc-btn" (click)="select({ kind: 'node', id: e.from })">Go to {{ labelOf(e.from) }}</button>
+            @if (!readonly()) { <button type="button" class="dc-btn dc-btn--danger" (click)="deleteSelected()">Delete connection</button> }
+          </div>
+        </div>
+      } @else {
+        @if (!targetsOpen()) {
+          <button type="button" class="dc-btn dc-targets-toggle" (click)="targetsOpen.set(true)" aria-expanded="false">
+            {{ editRequirements() ? 'Targets & estimate' : 'Requirements & estimate' }}
+            @if (problemCount(); as p) { <span class="dc-badge">{{ p }}</span> }
+          </button>
+        } @else {
+          <div class="dc-card dc-card--targets">
+            <div class="dc-card__head">
+              <h3>{{ editRequirements() ? 'Your targets' : 'Requirements' }}</h3>
+              <button type="button" class="dc-link" (click)="targetsOpen.set(false)" aria-expanded="true">Hide</button>
+            </div>
+            @if (editRequirements() && !readonly()) {
+              <p class="dc-help">Set the load and targets you're designing for. The estimate checks your diagram against them.</p>
+              <div class="dc-req-grid">
+                @for (f of reqFields; track f.key) {
+                  <label class="dc-field">
+                    <span>{{ f.label }}</span>
+                    <input type="number" [value]="reqValue(f.key)" [attr.min]="0" [attr.max]="f.max" [attr.step]="f.step" [placeholder]="f.placeholder"
+                           (change)="setRequirement(f.key, $any($event.target).value)">
+                  </label>
+                }
+              </div>
+            } @else if (reqLines().length) {
+              <dl class="dc-stats">
+                @for (r of reqLines(); track r.label) { <div><dt>{{ r.label }}</dt><dd>{{ r.value }}</dd></div> }
+              </dl>
+            } @else {
+              <p class="dc-help">No requirements set.</p>
+            }
+            @if (summary().length) {
+              <h4 class="dc-sub">Estimate</h4>
+              <dl class="dc-stats">
+                @for (s of summary(); track s.label) {
+                  <div><dt>{{ s.label }}</dt>
+                    <dd [class.dc-ok]="s.ok === true" [class.dc-bad]="s.ok === false">
+                      {{ s.value }}@if (s.ok === true) { <span class="dc-sr"> (meets the target)</span> }@if (s.ok === false) { <span class="dc-sr"> (problem)</span> }
+                    </dd></div>
+                }
+              </dl>
+            }
+          </div>
+        }
+      }
+    </aside>
+  </div>
+</div>

@@ -114,6 +114,9 @@ CREATE INDEX idx_employees_hire_date ON employees (hire_date);
 - Primary keys and `UNIQUE` columns get an index automatically.
 - `DROP INDEX idx_employees_hire_date;` removes one.
 
+```figure sql-index
+```
+
 ### Reading query plans: EXPLAIN
 
 `EXPLAIN` shows the plan PostgreSQL has chosen for a query, without running it:

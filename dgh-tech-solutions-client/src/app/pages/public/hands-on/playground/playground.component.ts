@@ -18,13 +18,18 @@ import { LangIconComponent } from '../../../../shared/components/lang-icon/lang-
 import { CodeRunner, PythonState, isPreviewRuntime } from '../runtime/code-runner';
 import { Monaco, configureLanguages, editorFontOptions, languageFor, loadMonaco } from '../runtime/monaco';
 import { PLAYGROUND_TEMPLATES } from '../runtime/templates';
+import { DesignDoc, analyseDesign, parseDesign } from '../runtime/design/model';
+import { serializeDesign } from '../runtime/design/editor';
+import { summaryLines } from '../runtime/design/summary';
+import { DesignCanvasComponent } from '../design-canvas/design-canvas.component';
+import { SplitHandleDirective } from '../split-pane/split-handle.directive';
 import { PlaygroundPickerComponent } from './playground-picker.component';
 import { QuestionListComponent, QuestionMove, QuestionRename } from './question-list.component';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'local' | 'error';
 interface Draft { files: ExerciseFile[]; notes: string; }
 
-const RUNTIMES: ExerciseRuntime[] = ['javascript', 'typescript', 'python', 'web', 'react', 'sql'];
+const RUNTIMES: ExerciseRuntime[] = ['javascript', 'typescript', 'python', 'web', 'react', 'sql', 'design'];
 const MAX_LOG_LINES = 1000;
 const LAST_KEY = 'dgh_playground_last';
 const draftKey = (r: ExerciseRuntime) => `dgh_playground_${r}`;
@@ -60,10 +65,26 @@ function lastRuntime(): ExerciseRuntime {
  * A saved playground holds several questions, each with its own notes and code;
  * the editor shows the open question.
  */
+/** Example text for the notes and the save-name field, per language. */
+const PLAYGROUND_COPY: Record<ExerciseRuntime, { notes: string; notesHint: string; saveName: string }> = {
+  javascript: { notes: 'e.g. Write a function that reverses a string without using reverse().', notesHint: 'Write the question or task you\'re practising. It\'s saved with your code.', saveName: 'e.g. string-practice' },
+  typescript: { notes: 'e.g. Write a typed function that groups users by role and returns Record<Role, User[]>.', notesHint: 'Write the question or task you\'re practising. It\'s saved with your code.', saveName: 'e.g. typescript-generics' },
+  python: { notes: 'e.g. Read numbers from input and print their average, rounded to 2 places.', notesHint: 'Write the question or task you\'re practising. It\'s saved with your code.', saveName: 'e.g. python-basics' },
+  web: { notes: 'e.g. Build a pricing card that stacks on phones and has a hover state.', notesHint: 'Write the page or component you\'re building. It\'s saved with your code.', saveName: 'e.g. pricing-card' },
+  react: { notes: 'e.g. Build a counter with + and − buttons, a reset, and no negative numbers.', notesHint: 'Write the component you\'re building. It\'s saved with your code.', saveName: 'e.g. react-counter' },
+  sql: { notes: 'e.g. List each department with its average salary, highest first.', notesHint: 'Write the question you\'re answering with SQL. It\'s saved with your queries.', saveName: 'e.g. sql-joins' },
+  design: { notes: 'e.g. Design a URL shortener: 1,000 new links/s, 50,000 redirects/s, p99 under 100 ms, 99.9% available.', notesHint: 'Write the system you\'re designing. It\'s saved with your diagram and write-up. Set the numbers in "Your targets" on the canvas.', saveName: 'e.g. url-shortener' },
+};
+
+/** Whether the design side panel (write-up) is open; remembered in this browser. */
+function readPaneOpen(): boolean {
+  try { return localStorage.getItem('dgh_design_pane_open') !== '0'; } catch { return true; }
+}
+
 @Component({
   selector: 'app-playground',
   standalone: true,
-  imports: [RouterLink, SqlResultsComponent, LangIconComponent, LangPickerComponent, PlaygroundPickerComponent, QuestionListComponent],
+  imports: [RouterLink, SqlResultsComponent, LangIconComponent, LangPickerComponent, PlaygroundPickerComponent, QuestionListComponent, DesignCanvasComponent, SplitHandleDirective],
   templateUrl: './playground.component.html',
   styleUrl: './playground.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,6 +145,37 @@ export class PlaygroundComponent implements OnDestroy {
 
   readonly isPreview = computed(() => isPreviewRuntime(this.runtime()));
   readonly isSaved = computed(() => !!this.playgroundId());
+  // ── System design: design.json is edited on the canvas ──
+  readonly isDesign = computed(() => this.runtime() === 'design');
+  readonly designDoc = signal<DesignDoc | null>(null);
+  readonly designError = signal('');
+  /** Live analysis against the requirements written in the playground's own design.json. */
+  readonly designAnalysis = computed(() => {
+    const d = this.designDoc();
+    if (!d) return null;
+    try { return analyseDesign(d); } catch { return null; }
+  });
+  readonly designSummary = computed(() => summaryLines(this.designAnalysis()));
+  readonly showCanvas = computed(() => this.isDesign());
+  private applyingCanvas = false;
+
+  // ── Design side panel (write-up or JSON) beside the canvas ──
+  readonly paneOpen = signal(readPaneOpen());
+  readonly paneWidth = signal(360);
+  readonly workNoun = computed(() => this.isDesign() ? 'design' : 'code');
+  /** Placeholders and hints that match the chosen language. */
+  readonly copy = computed(() => PLAYGROUND_COPY[this.runtime()]);
+  setPaneOpen(open: boolean): void {
+    this.paneOpen.set(open);
+    try { localStorage.setItem('dgh_design_pane_open', open ? '1' : '0'); } catch { /* storage unavailable */ }
+  }
+  /** Show answer.md or design.json in the side panel (opening it if hidden). */
+  showPane(name: string): void {
+    this.setPaneOpen(true);
+    this.openFile(name);
+    queueMicrotask(() => this.editor?.focus());
+  }
+
   readonly shortcut = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl';
 
   private monaco: Monaco | null = null;
@@ -234,12 +286,19 @@ export class PlaygroundComponent implements OnDestroy {
       for (const m of this.models.values()) m.dispose();
       this.models.clear();
       this.viewStates.clear();
+      this.designDoc.set(null);
+      this.designError.set('');
       for (const f of next.files) {
         const uri = monaco.Uri.parse(`file:///playground/${f.name}`);
         monaco.editor.getModel(uri)?.dispose();
         const model = monaco.editor.createModel(f.content, languageFor(f.name), uri);
         model.updateOptions({ tabSize: next.runtime === 'python' ? 4 : 2 });
-        model.onDidChangeContent(() => this.zone.run(() => this.markDirty('files')));
+        const design = next.runtime === 'design' && f.name === 'design.json';
+        model.onDidChangeContent(() => this.zone.run(() => {
+          if (design && !this.applyingCanvas) this.readDesign(model.getValue());
+          this.markDirty('files');
+        }));
+        if (design) this.readDesign(f.content);
         this.models.set(f.name, model);
       }
       this.fileNames.set(next.files.map(f => f.name));
@@ -256,7 +315,7 @@ export class PlaygroundComponent implements OnDestroy {
         });
       }
       this.activeFile.set('');
-      this.openFile(next.files[0]?.name ?? '');
+      this.openFile(next.runtime === 'design' && next.files.some(f => f.name === 'answer.md') ? 'answer.md' : next.files[0]?.name ?? '');
       this.editorState.set('ready');
     } catch {
       this.editorState.set('error');
@@ -274,11 +333,34 @@ export class PlaygroundComponent implements OnDestroy {
     if (!this.editor || !model) return;
     if (this.activeFile()) this.viewStates.set(this.activeFile(), this.editor.saveViewState());
     this.editor.setModel(model);
+    // Prose (the design write-up) wraps; code keeps its lines.
+    this.editor.updateOptions({ wordWrap: name.endsWith('.md') ? 'on' : 'off' });
     const vs = this.viewStates.get(name);
     if (vs) this.editor.restoreViewState(vs);
     this.activeFile.set(name);
-    this.editor.focus();
+    if (!this.showCanvas()) this.editor.focus();
   }
+
+  fileLabel(name: string): string {
+    if (!this.isDesign()) return name;
+    return name === 'design.json' ? 'Diagram' : name === 'answer.md' ? 'Write-up' : name;
+  }
+
+  private readDesign(text: string): void {
+    try { this.designDoc.set(parseDesign(text)); this.designError.set(''); }
+    catch (e: any) { this.designError.set(e?.message || 'design.json is not valid.'); }
+  }
+
+  /** The canvas changed the diagram: write it back to design.json (saving and Reset work on the file). */
+  onDesignChange(doc: DesignDoc): void {
+    this.designDoc.set(doc);
+    this.designError.set('');
+    const model = this.models.get('design.json');
+    if (!model) return;
+    this.applyingCanvas = true;
+    try { model.setValue(serializeDesign(doc)); } finally { this.applyingCanvas = false; }
+  }
+
 
   onTabKey(e: KeyboardEvent, i: number): void {
     const names = this.fileNames();
@@ -308,8 +390,8 @@ export class PlaygroundComponent implements OnDestroy {
   resetCode(): void {
     const q = this.activeQuestion();
     const message = q
-      ? `Replace the code for "${q.title}" with the ${RUNTIME_LABELS[this.runtime()]} starter code? Its notes stay.`
-      : `Replace your code with the ${RUNTIME_LABELS[this.runtime()]} starter code?`;
+      ? `Replace the ${this.workNoun()} for "${q.title}" with the ${RUNTIME_LABELS[this.runtime()]} starter ${this.workNoun()}? Its notes stay.`
+      : `Replace your ${this.workNoun()} with the ${RUNTIME_LABELS[this.runtime()]} starter ${this.workNoun()}?`;
     if (!confirm(message)) return;
     for (const f of PLAYGROUND_TEMPLATES[this.runtime()]) this.models.get(f.name)?.setValue(f.content);
     this.flushSave();

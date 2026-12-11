@@ -51,6 +51,9 @@ function twoSum(numbers, target) {
 
 `Map` keeps keys of any type (`1` and `'1'` stay different) and remembers insertion order. Use a plain object when keys are strings and you want to return it as data.
 
+```figure big-o
+```
+
 ## Counting and grouping
 
 ```js
@@ -76,6 +79,9 @@ while (i < a.length) out.push(a[i++]);
 while (j < b.length) out.push(b[j++]);
 ```
 
+```figure two-pointers
+```
+
 ## Recursion
 
 A recursive function calls itself on a smaller piece and has a **base case** that stops it.
@@ -92,6 +98,9 @@ function deepFlatten(items) {
 ```
 
 Deep equality and deep copies follow the same shape: primitives are the base case; arrays and objects recurse into each value. Check `Array.isArray` before `typeof x === 'object'`, because arrays are objects too, and so is `null`.
+
+```figure recursion-stack
+```
 
 ## Searching and sorting
 
@@ -112,6 +121,12 @@ return -1;
 
 A sort is **stable** when equal items keep their original order. That matters when you sort by one property after another.
 
+```figure binary-search
+```
+
 ## Stacks and queues
 
 A stack is last in, first out (`push` / `pop`). It's what you need for matching brackets: push each opener, and each closer must match the top of the stack. A queue is first in, first out. `array.shift()` is slow for large queues because every item moves, so keep a `head` index instead.
+
+```figure stack-queue
+```

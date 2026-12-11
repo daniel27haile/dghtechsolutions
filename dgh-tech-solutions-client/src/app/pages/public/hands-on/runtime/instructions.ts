@@ -2,6 +2,7 @@
  * Renders exercise instructions written in a small, safe subset of Markdown:
  * paragraphs, "- " lists, `inline code`, **bold** and ``` fenced code blocks.
  * A fence with a known language (```sql, ```jsx, ```tsx …) is syntax-highlighted (see highlight.ts).
+ * A ```figure name fence inserts a built-in diagram (see figures.ts); its body is ignored.
  * All text is HTML-escaped first; only the tags produced here are emitted.
  *
  * Options (off by default, so exercise instructions render exactly as before):
@@ -10,6 +11,7 @@
  *  - headings: "## Title" and "### Title" lines become <h3> / <h4>.
  */
 import { canHighlight, highlight } from './highlight';
+import { renderFigure } from './figures';
 
 export interface RenderOptions { lineBreaks?: boolean; headings?: boolean; }
 
@@ -41,6 +43,7 @@ export function renderInstructions(text: string | undefined | null, opts: Render
       const lang = line.trim().slice(3).trim().split(/\s+/)[0];
       const code: string[] = [];
       while (++i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i]);
+      if (lang === 'figure') { out.push(renderFigure(line.trim().slice(3).trim().split(/\s+/)[1] ?? '')); continue; }
       out.push(canHighlight(lang)
         ? `<pre class="hl-code"><code class="hl" data-lang="${escapeHtml(lang.toLowerCase())}">${highlight(code.join('\n'), lang)}</code></pre>`
         : `<pre><code>${escapeHtml(code.join('\n'))}</code></pre>`);

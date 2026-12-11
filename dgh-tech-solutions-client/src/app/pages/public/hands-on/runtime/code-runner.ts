@@ -5,9 +5,13 @@
  */
 import type * as MonacoNs from 'monaco-editor';
 import { ExerciseRuntime, ExerciseTest } from '../../../../core/models/exercise';
-import { LogLine, VENDOR, absoluteUrl, buildReactDocument, buildScriptProgram, buildWebDocument } from './program';
+import {
+  LogLine, VENDOR, absoluteUrl, buildModuleProgram, buildReactDocument, buildScriptProgram, buildWebDocument, importsLocalFile,
+} from './program';
 import { PreviewSession, PythonRunner, RunOutcome, SqlRunner, runJavaScript } from './runners';
 import { Monaco, compileModel, typeErrors } from './monaco';
+import { DesignAnalysis, Requirements, analyseDesign, parseDesign } from './design/model';
+import { designTestSource } from './design/prelude';
 
 export type PythonState = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -19,6 +23,13 @@ export interface RunContext {
   previewHost: HTMLElement | undefined;
   onLog: (line: LogLine) => void;
   onPythonState?: (state: PythonState) => void;
+  /**
+   * Design exercises: the question's requirements, taken from the exercise's STARTER design.json
+   * so editing your own copy can't make a question easier. Omitted in the playground.
+   */
+  designRequirements?: Requirements;
+  /** Design exercises: receives the analysis on every Run / Run tests (the canvas colours blocks with it). */
+  onDesignAnalysis?: (analysis: DesignAnalysis) => void;
   /** SQL exercises: statements that create the tables before the learner's SQL. */
   sqlSetup?: string;
   onSqlState?: (state: PythonState) => void;
@@ -63,14 +74,19 @@ export class CodeRunner {
         return runJavaScript(buildScriptProgram(sources, tests), tests, { onLog: ctx.onLog });
       }
       case 'typescript': {
-        const sources: string[] = [];
+        const modules: { name: string; code: string }[] = [];
+        const allErrors: string[] = [];
         for (const name of names.filter(n => n.endsWith('.ts'))) {
           const model = ctx.models.get(name)!;
-          const errors = await typeErrors(ctx.monaco, model);
-          if (errors.length) ctx.onLog({ level: 'warn', text: `Type errors (the code still runs):\n${errors.join('\n')}` });
-          sources.push(await compileModel(ctx.monaco, model));
+          allErrors.push(...await typeErrors(ctx.monaco, model));
+          modules.push({ name, code: await compileModel(ctx.monaco, model) });
         }
-        return runJavaScript(buildScriptProgram(sources, tests), tests, { onLog: ctx.onLog });
+        if (allErrors.length) ctx.onLog({ level: 'warn', text: `Type errors (the code still runs):\n${allErrors.join('\n')}` });
+        // Files that import each other run as modules; otherwise all files share one scope with the tests.
+        const program = modules.some(m => importsLocalFile(m.code))
+          ? buildModuleProgram(modules, tests, allErrors)
+          : buildScriptProgram(modules.map(m => m.code), tests, allErrors);
+        return runJavaScript(program, tests, { onLog: ctx.onLog });
       }
       case 'python': {
         if (!this.pythonReady) ctx.onLog({ level: 'info', text: 'Starting Python… the first run takes a few seconds.' });
@@ -98,6 +114,13 @@ export class CodeRunner {
         const outcome = await this.sql!.run(setup, label, main, tests, { onLog: ctx.onLog });
         if (outcome.timedOut) { this.sqlReady = false; ctx.onSqlState?.('idle'); }
         return outcome;
+      }
+      case 'design': {
+        const doc = parseDesign(files.find(f => f.name === 'design.json')?.content ?? '');
+        const analysis = analyseDesign(doc, ctx.designRequirements);
+        ctx.onDesignAnalysis?.(analysis);
+        for (const issue of analysis.issues) ctx.onLog({ level: 'warn', text: issue });
+        return runJavaScript(buildScriptProgram([designTestSource(doc, analysis)], tests), tests, { onLog: ctx.onLog });
       }
       case 'web':
         return this.runPreview(ctx, nonce => buildWebDocument(files, tests, nonce), tests);

@@ -9,6 +9,9 @@ scores.length;        // 3
 scores.push(60);      // add to the end
 ```
 
+```figure js-array-pipeline
+```
+
 Build a new array instead of changing the one you were given:
 
 ```js
@@ -85,6 +88,9 @@ function createCounter(start = 0) {
 }
 ```
 
+```figure js-this
+```
+
 ## Default and rest parameters
 
 ```js
@@ -123,3 +129,6 @@ form.addEventListener('submit', event => {
 ```
 
 Use `textContent` for text a user typed. With `innerHTML`, typed `<img onerror=…>` would run as code.
+
+```figure js-event-bubbling
+```

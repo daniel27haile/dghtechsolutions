@@ -151,7 +151,7 @@ export class HomeComponent implements OnInit {
     { q: 'How do payments work?',
       a: 'Payments are processed securely by Stripe. Free courses are activated immediately without payment details.' },
     { q: 'What is hands-on coding?',
-      a: 'Coding exercises that run right in your browser, in JavaScript, TypeScript, Python, HTML & CSS, React and PostgreSQL. Write your solution, press Run tests and see instantly what passed, with hints and a reference solution if you get stuck. The playground lets you practise your own questions with no tests at all.' },
+      a: 'Coding exercises that run right in your browser, in JavaScript, TypeScript, Python, HTML & CSS, React and PostgreSQL, plus system design questions you answer by drawing a diagram. Write your solution, press Run tests and see instantly what passed, with hints and a reference solution if you get stuck. The playground lets you practise your own questions with no tests at all.' },
     { q: 'Do I need to install anything to practise coding?',
       a: 'No. Everything runs in your browser, on any recent computer. Your code is saved in the browser as you type; sign in for free to keep it in your account and track your progress across devices.' },
     { q: 'What are the study materials?',

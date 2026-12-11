@@ -69,17 +69,17 @@
         <form class="pg-saveform" (submit)="saveToAccount(nameField.value, $event)">
           <label class="pg-saveform__label" for="pg-save-name">Name this playground</label>
           <div class="pg-form">
-            <input #nameField id="pg-save-name" class="pg-input" type="text" maxlength="100" placeholder="e.g. array-pg"
+            <input #nameField id="pg-save-name" class="pg-input" type="text" maxlength="100" [placeholder]="copy().saveName"
                    (keydown.escape)="naming.set(false)" />
             <button type="submit" class="btn btn--primary btn--sm" [disabled]="saving() || editorState() !== 'ready'">{{ saving() ? 'Saving…' : 'Save' }}</button>
             <button type="button" class="btn btn--ghost btn--sm" (click)="naming.set(false)">Cancel</button>
           </div>
-          <p class="pg-saveform__hint">Once it's saved you can add more questions, each with its own notes and code.</p>
+          <p class="pg-saveform__hint">Once it's saved you can add more questions, each with its own notes and {{ workNoun() }}.</p>
         </form>
       }
     </header>
 
-    <div class="ex-work" [class.ex-work--preview]="isPreview()">
+    <div class="ex-work" [class.ex-work--preview]="isPreview()" [class.ex-work--design]="isDesign()">
       <!-- Questions and notes -->
       <aside class="ex-info" aria-label="Questions and notes">
         <div class="ex-info__body pg-notes">
@@ -90,29 +90,36 @@
           }
           <div class="pg-notes__field">
             <label class="pg-notes__label" for="pg-notes">{{ activeQuestion() ? 'Notes for this question' : 'Notes' }}</label>
-            <span class="pg-notes__hint" id="pg-notes-hint">Write the question or task you're practising. It's saved with your code.</span>
+            <span class="pg-notes__hint" id="pg-notes-hint">{{ copy().notesHint }}</span>
             <textarea id="pg-notes" class="pg-notes__area" maxlength="5000" aria-describedby="pg-notes-hint"
-                      placeholder="e.g. Write a function that reverses a string without using reverse()."
+                      [placeholder]="copy().notes"
                       [value]="notes()" (input)="onNotes($any($event.target).value)" (blur)="flushSave()"></textarea>
           </div>
           @if (!userAuth.isLoggedIn()) {
             <p class="ex-muted pg-signin"><a routerLink="/login" [queryParams]="signInParams()">Sign in</a> to save playgrounds to your account and open them on any device.</p>
           } @else if (!isSaved()) {
-            <p class="ex-muted pg-signin">Save this playground to keep several questions in it, each with its own notes and code.</p>
+            <p class="ex-muted pg-signin">Save this playground to keep several questions in it, each with its own notes and {{ workNoun() }}.</p>
           }
         </div>
       </aside>
 
       <!-- Editor + output -->
-      <section class="ex-code" aria-label="Code">
+      <section class="ex-code" [attr.aria-label]="isDesign() ? 'Design' : 'Code'">
         <div class="ex-toolbar">
-          <div class="ex-files" role="tablist" aria-label="Files">
+          @if (isDesign()) {
+              <span class="ex-design-title">Diagram</span>
+              @if (!paneOpen()) {
+                <button type="button" class="btn btn--ghost btn--sm" (click)="setPaneOpen(true)">Show write-up</button>
+              }
+            } @else {
+            <div class="ex-files" role="tablist" aria-label="Files">
             @for (name of fileNames(); track name; let i = $index) {
               <button type="button" role="tab" [id]="'pg-tab-' + name" [attr.aria-selected]="activeFile() === name"
                       [attr.tabindex]="activeFile() === name ? 0 : -1" [class.is-active]="activeFile() === name"
-                      (click)="openFile(name)" (keydown)="onTabKey($event, i)">{{ name }}</button>
+                      (click)="openFile(name)" (keydown)="onTabKey($event, i)">{{ fileLabel(name) }}</button>
             }
           </div>
+            }
           <div class="ex-actions">
             <span class="ex-save" aria-live="polite">
               @switch (saveState()) {
@@ -122,7 +129,7 @@
                 @case ('error') { Not saved yet }
               }
             </span>
-            <button type="button" class="btn btn--ghost btn--sm" (click)="resetCode()" [disabled]="editorState() !== 'ready' || running()" title="Replace with the starter code">Reset</button>
+            <button type="button" class="btn btn--ghost btn--sm" (click)="resetCode()" [disabled]="editorState() !== 'ready' || running()" [title]="'Replace with the starter ' + workNoun()">Reset</button>
             <button type="button" class="btn btn--primary btn--sm" (click)="run()" [disabled]="editorState() !== 'ready' || running()" [attr.aria-busy]="running()" [title]="'Run (' + shortcut + '+Enter)'">
               @if (running()) { <span class="ex-spinner ex-spinner--sm" aria-hidden="true"></span> Running… } @else {
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5Z"/></svg> Run }
@@ -130,8 +137,50 @@
           </div>
         </div>
 
-        <div class="ex-editor">
-          <div #editorHost class="ex-editor__host"></div>
+        @if (isDesign() && designError()) {
+          <div class="ex-solution-bar ex-design-error" role="alert">
+            <span>{{ designError() }} The diagram shows the last version that worked.</span>
+            @if (activeFile() !== 'design.json' || !paneOpen()) { <button type="button" class="btn btn--secondary btn--sm" (click)="showPane('design.json')">Fix the JSON</button> }
+          </div>
+        }
+
+        <div class="ex-editor" [class.ex-editor--split]="isDesign()" [class.is-pane-closed]="isDesign() && !paneOpen()">
+          @if (isDesign()) {
+            <div class="ex-split__canvas">
+              @if (editorState() === 'ready') {
+                @if (designDoc(); as d) {
+                  <!-- The canvas library only downloads on design pages. -->
+                  @defer (on immediate) {
+                    <app-design-canvas class="ex-canvas" [doc]="d" [analysis]="designAnalysis()" [editRequirements]="true"
+                                       (docChange)="onDesignChange($event)" />
+                  } @placeholder {
+                    <div class="ex-editor__overlay" role="status"><span class="ex-spinner" aria-hidden="true"></span> Loading diagram…</div>
+                  } @error {
+                    <div class="ex-editor__overlay" role="alert">
+                      The diagram could not be loaded.
+                      <button type="button" class="btn btn--secondary btn--sm" (click)="showPane('design.json')">Edit as JSON</button>
+                    </div>
+                  }
+                }
+              }
+            </div>
+            @if (paneOpen()) {
+              <div class="ex-split__handle" appSplitHandle [(width)]="paneWidth" storageKey="dgh_design_pane_w" aria-label="Resize the write-up"></div>
+            }
+          }
+          <div class="ex-editor__main" [style.width.px]="isDesign() ? paneWidth() : null">
+            @if (isDesign()) {
+              <div class="ex-panehead">
+                <div class="ex-seg" role="group" aria-label="Side panel">
+                  <button type="button" [class.is-active]="activeFile() === 'answer.md'" [attr.aria-pressed]="activeFile() === 'answer.md'" (click)="showPane('answer.md')">Write-up</button>
+                  <button type="button" [class.is-active]="activeFile() === 'design.json'" [attr.aria-pressed]="activeFile() === 'design.json'" (click)="showPane('design.json')" title="The diagram as JSON (edits update the canvas)">JSON</button>
+                </div>
+                <span class="ex-panehead__note">{{ activeFile() === 'answer.md' ? 'Not graded: explain your choices' : 'Edits here update the diagram' }}</span>
+                <button type="button" class="ex-panehead__close" (click)="setPaneOpen(false)" aria-label="Hide the side panel" title="Hide">×</button>
+              </div>
+            }
+            <div #editorHost class="ex-editor__host"></div>
+          </div>
           @if (loading() || editorState() === 'loading') {
             <div class="ex-editor__overlay" role="status"><span class="ex-spinner" aria-hidden="true"></span> Loading editor…</div>
           } @else if (editorState() === 'error') {
@@ -148,7 +197,7 @@
               <button type="button" role="tab" id="pg-ot-p" aria-controls="pg-op-p" [attr.aria-selected]="outputTab() === 'preview'" [class.is-active]="outputTab() === 'preview'" (click)="outputTab.set('preview')">Preview</button>
             }
             <button type="button" role="tab" id="pg-ot-c" aria-controls="pg-op-c" [attr.aria-selected]="outputTab() === 'console'" [class.is-active]="outputTab() === 'console'" (click)="outputTab.set('console')">
-              @if (runtime() === 'sql') { Results } @else { Console @if (logs().length) { <span class="ex-count">{{ logs().length }}</span> } }
+              @if (runtime() === 'sql') { Results } @else if (runtime() === 'design') { Analysis } @else { Console @if (logs().length) { <span class="ex-count">{{ logs().length }}</span> } }
             </button>
             <span class="ex-output__status">
               @if ((runtime() === 'python' || runtime() === 'sql') && pythonState() === 'loading') { Starting {{ runtime() === 'sql' ? 'PostgreSQL' : 'Python' }}… }
@@ -167,7 +216,24 @@
               </div>
             }
             <div class="ex-pane" role="tabpanel" id="pg-op-c" aria-labelledby="pg-ot-c" [class.is-active]="outputTab() === 'console'" tabindex="0">
-              @if (!logs().length && !runError() && !sqlOutput()) {
+              @if (isDesign()) {
+                @if (designAnalysis(); as a) {
+                  <p class="ex-muted ex-analysis__lead">Live estimate of your diagram against <strong>Your targets</strong> (set them on the canvas).</p>
+                  <dl class="ex-analysis">
+                    @for (l of designSummary(); track l.label) {
+                      <div [class.is-ok]="l.ok === true" [class.is-fail]="l.ok === false">
+                        <dt>{{ l.label }}</dt>
+                        <dd>{{ l.value }} @if (l.ok === true) { <span class="ex-analysis__tag">meets target</span> } @else if (l.ok === false) { <span class="ex-analysis__tag">problem</span> }</dd>
+                      </div>
+                    }
+                  </dl>
+                  @if (a.issues.length) {
+                    <ul class="ex-analysis__issues">@for (i of a.issues; track $index) { <li>{{ i }}</li> }</ul>
+                  }
+                } @else {
+                  <p class="ex-empty">The analysis appears here once the diagram loads.</p>
+                }
+              } @else if (!logs().length && !runError() && !sqlOutput()) {
                 <p class="ex-empty">
                   @if (running()) { Running… } @else { Run your {{ runtime() === 'sql' ? 'SQL' : 'code' }} to see {{ runtime() === 'sql' ? 'the results' : 'its output' }} here. Shortcut: <kbd>{{ shortcut }}</kbd> + <kbd>Enter</kbd> }
                 </p>

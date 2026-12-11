@@ -29,6 +29,9 @@ class Car extends Vehicle {
 }
 ```
 
+```figure inheritance
+```
+
 ## Closures
 
 A function remembers the variables around it, even after the outer function returned. This is how you keep private state without a class:
@@ -58,6 +61,9 @@ function debounce(fn, wait) {
 }
 ```
 
+```figure closure
+```
+
 ## Promises and async/await
 
 A promise is a value that arrives later. `await` pauses an `async` function until it settles; `try`/`catch` handles rejections.
@@ -77,6 +83,12 @@ const runConcurrently = tasks => Promise.all(tasks.map(task => task()));  // all
 ```
 
 Don't use `forEach` with an `async` callback: `forEach` doesn't wait for it.
+
+```figure js-promise-states
+```
+
+```figure async-timeline
+```
 
 ## Fetching data
 

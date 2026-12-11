@@ -207,16 +207,75 @@
           </div>
 
           @if (tab() === 'notes') {
-            <div role="tabpanel" id="pt-p-notes" aria-labelledby="pt-t-notes" class="pt-panel">
-              @for (n of notesHtml(); track $index) {
-                <article class="pt-note">
-                  <h2 class="pt-note__title">{{ n.title }}</h2>
-                  <div class="pt-note__body" [innerHTML]="n.html"></div>
-                </article>
-              }
-              <div class="pt-panel__next">
-                <p>Read the notes? Put them into practice.</p>
-                <button type="button" class="btn btn--primary" (click)="tab.set('questions')">Go to the questions</button>
+            @let secs = sections();
+            @let at = section();
+            @let cur = secs[at];
+            <div role="tabpanel" id="pt-p-notes" aria-labelledby="pt-t-notes" class="pt-panel pt-panel--reader">
+              <div class="pt-reader" #reader>
+                <!-- Contents: a sticky list on wide screens, a button that opens it on phones and tablets -->
+                <nav class="pt-toc" aria-label="Notes contents">
+                  <button type="button" class="pt-toc__toggle" (click)="contentsOpen.set(!contentsOpen())"
+                          [attr.aria-expanded]="contentsOpen()" aria-controls="pt-toc-list">
+                    <span class="pt-toc__label">Contents</span>
+                    <span class="pt-toc__pos">{{ at + 1 }} of {{ secs.length }}</span>
+                    <svg class="pt-toc__chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  <div class="pt-toc__list" id="pt-toc-list" [class.is-open]="contentsOpen()">
+                    @for (g of sectionGroups(); track g.note) {
+                      @if (sectionGroups().length > 1) { <p class="pt-toc__note">{{ g.title }}</p> }
+                      <ol>
+                        @for (it of g.items; track it.index) {
+                          <li>
+                            <button type="button" class="pt-toc__item" [class.is-current]="it.index === at" [class.is-seen]="seen().has(it.index)"
+                                    [attr.aria-current]="it.index === at ? 'step' : null" (click)="goToSection(it.index, reader)">
+                              <span class="pt-toc__mark" aria-hidden="true">
+                                @if (seen().has(it.index) && it.index !== at) {
+                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                }
+                              </span>
+                              <span>{{ it.title }}</span>
+                              @if (seen().has(it.index) && it.index !== at) { <span class="sr-only">(read)</span> }
+                            </button>
+                          </li>
+                        }
+                      </ol>
+                    }
+                  </div>
+                </nav>
+
+                @if (cur) {
+                  <article class="pt-note pt-reader__page">
+                    <span class="pt-reader__bar" aria-hidden="true"><span [style.width.%]="percent(at + 1, secs.length)"></span></span>
+                    <p class="pt-reader__where">
+                      @if (sectionGroups().length > 1) { {{ cur.noteTitle }} · }Section {{ at + 1 }} of {{ secs.length }}
+                    </p>
+                    <h2 class="pt-note__title pt-reader__title" tabindex="-1">{{ cur.title }}</h2>
+                    <div class="pt-note__body" [innerHTML]="cur.html"></div>
+
+                    <div class="pt-reader__nav">
+                      @if (at > 0) {
+                        <button type="button" class="pt-reader__step pt-reader__step--prev" (click)="goToSection(at - 1, reader)">
+                          <span class="pt-reader__dir">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+                            Previous
+                          </span>
+                          <span class="pt-reader__name">{{ secs[at - 1].title }}</span>
+                        </button>
+                      } @else { <span></span> }
+                      @if (at < secs.length - 1) {
+                        <button type="button" class="pt-reader__step pt-reader__step--next" (click)="goToSection(at + 1, reader)">
+                          <span class="pt-reader__dir">
+                            Next
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                          </span>
+                          <span class="pt-reader__name">{{ secs[at + 1].title }}</span>
+                        </button>
+                      } @else {
+                        <button type="button" class="btn btn--primary pt-reader__done" (click)="tab.set('questions')">Go to the questions</button>
+                      }
+                    </div>
+                  </article>
+                }
               </div>
             </div>
           } @else if (tab() === 'questions') {

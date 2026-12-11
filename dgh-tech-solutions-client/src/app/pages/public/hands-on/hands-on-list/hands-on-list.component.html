@@ -1,14 +1,15 @@
 <!-- Path card (overview and language page) -->
 <ng-template #pathCard let-f>
   @let cta = folderCta(f);
-  <a class="pc" [routerLink]="['/hands-on/path', f.slug]">
+  @let pv = preview();
+  <div class="pc pc--path" [class.is-previewing]="pv?.folder === f._id">
     <span class="pc__head">
       <span class="pc__logo"><app-lang-icon [runtime]="f.runtime" size="xl" /></span>
       @if (userAuth.isLoggedIn() && f.total && f.passed === f.total) { <span class="badge badge--success">Complete</span> }
       @else if (userAuth.isLoggedIn() && f.passed) { <span class="badge badge--primary">In progress</span> }
     </span>
     <span class="pc__body">
-      <strong class="pc__title">{{ f.title }}</strong>
+      <a class="pc__title pc__link" [routerLink]="['/hands-on/path', f.slug]">{{ f.title }}</a>
       <span class="pc__facts">
         <span>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M13.5 6l-3 12"/></svg>
@@ -24,12 +25,17 @@
         </span>
       </span>
       @if (f.summary) { <span class="pc__sum">{{ f.summary }}</span> }
-      <span class="pc__levels">
-        @for (l of f.levels; track l.level) {
+      <span class="pc__levels" (mouseleave)="previewLeave()">
+        @for (l of f.levels; track l.level; let i = $index) {
           @let soon = !l.total;
           @let locked = !soon && l.locked && !l.passed;
           @let done = !soon && l.passed === l.total;
-          <span class="pc__lv" [class.is-done]="done" [class.is-locked]="locked" [class.is-soon]="soon" [class.is-current]="!done && !locked && !soon && cta.level === l.level">
+          <button type="button" class="pc__lv" [class.is-done]="done" [class.is-locked]="locked" [class.is-soon]="soon" [class.is-current]="!done && !locked && !soon && cta.level === l.level"
+                  [class.is-open]="pv?.folder === f._id && pv?.level === l.level"
+                  [attr.aria-expanded]="pv?.folder === f._id && pv?.level === l.level"
+                  [attr.aria-controls]="'lvp-' + f._id"
+                  (pointerenter)="previewHover(f, l.level, $event)" (focus)="previewOpen(f, l.level, false, $event)" (blur)="previewBlur()"
+                  (click)="previewToggle(f, l.level, $event)" (keydown.escape)="previewClose()">
             <span class="pc__lv-top">
               <span class="pc__lv-name">{{ levelName(l.level) }}</span>
               @if (done) {
@@ -45,7 +51,44 @@
               @else { {{ l.total }} {{ l.total === 1 ? 'question' : 'questions' }} }
               @if (locked) { <span class="sr-only">(locked)</span> }
             </span>
-          </span>
+          </button>
+        }
+        @if (pv?.folder === f._id) {
+          @for (l of f.levels; track l.level; let i = $index) {
+            @if (l.level === pv!.level) {
+              @let soon = !l.total;
+              @let locked = !soon && l.locked && !l.passed;
+              @let done = !soon && l.passed === l.total;
+              <span class="lvp" [class.lvp--below]="pv!.below" [id]="'lvp-' + f._id" role="region" [attr.aria-label]="'What\'s inside ' + levelName(l.level)" [style.--lvp-arrow]="((i + 0.5) / f.levels.length) * 100 + '%'">
+                <span class="lvp__head">
+                  <strong>What's inside {{ levelName(l.level) }}</strong>
+                  @if (!soon) {
+                    <span class="lvp__meta">{{ l.total }} {{ l.total === 1 ? 'question' : 'questions' }}@if (l.notes) { · {{ l.notes }} {{ l.notes === 1 ? 'note' : 'notes' }}}</span>
+                  }
+                </span>
+                @if (soon) {
+                  <span class="lvp__text">Questions for this level are being written. Check back soon.</span>
+                } @else if (l.highlights?.length) {
+                  <span class="lvp__list" role="list">
+                    @for (h of l.highlights; track h) {
+                      <span class="lvp__item" role="listitem">{{ h }}</span>
+                    }
+                  </span>
+                  @if (l.moreTopics) { <span class="lvp__more">+ {{ l.moreTopics }} more {{ l.moreTopics === 1 ? 'topic' : 'topics' }} in the notes</span> }
+                } @else if (l.intro) {
+                  <span class="lvp__text">{{ l.intro }}</span>
+                }
+                @if (locked) {
+                  <span class="lvp__foot">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                    Unlocks when you finish {{ i > 0 ? levelName(f.levels[i - 1].level) : 'the earlier questions' }}
+                  </span>
+                } @else if (done && userAuth.isLoggedIn()) {
+                  <span class="lvp__foot lvp__foot--done">You've passed every question in this level</span>
+                }
+              </span>
+            }
+          }
         }
       </span>
     </span>
@@ -61,14 +104,14 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </span>
     </span>
-  </a>
+  </div>
 </ng-template>
 
 <header class="ho-head">
   <div class="container">
     <nav class="crumbs" aria-label="Breadcrumb"><a routerLink="/">Home</a><span aria-hidden="true">/</span><span>Hands-on</span></nav>
     <h1>Hands-on coding</h1>
-    <p class="lead">Write real code in your browser and check it instantly. JavaScript, TypeScript, Python, HTML &amp; CSS, React and PostgreSQL, with nothing to install.</p>
+    <p class="lead">Write real code in your browser and check it instantly. JavaScript, TypeScript, Python, HTML &amp; CSS, React and PostgreSQL, plus system design on a diagram canvas, with nothing to install.</p>
     <div class="ho-actions">
       <a routerLink="/hands-on/playground" class="btn btn--secondary">Open the playground</a>
       <span>Practise your own questions with no checks.</span>

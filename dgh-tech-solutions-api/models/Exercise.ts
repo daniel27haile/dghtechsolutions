@@ -12,8 +12,11 @@ import mongoose, { Schema, Document, Types } from 'mongoose';
  * - sql: PostgreSQL (PGlite, WebAssembly) in a Web Worker. `setupSql` creates the
  *   tables/data before the learner's query; tests are JavaScript given the query's
  *   `rows` and an async `query(sql)` for checking the database afterwards.
+ * - design: a system design drawn on a canvas (design.json) plus an ungraded write-up
+ *   (answer.md). The browser analyses the design (load, latency, availability, single
+ *   points of failure); tests are JavaScript assertions over that analysis.
  */
-export const EXERCISE_RUNTIMES = ['javascript', 'typescript', 'python', 'web', 'react', 'sql'] as const;
+export const EXERCISE_RUNTIMES = ['javascript', 'typescript', 'python', 'web', 'react', 'sql', 'design'] as const;
 export type ExerciseRuntime = typeof EXERCISE_RUNTIMES[number];
 export const EXERCISE_LEVELS = ['Beginner', 'Intermediate', 'Advanced'] as const;
 export type ExerciseAccess = 'free' | 'enrolled';
@@ -27,7 +30,46 @@ export const RUNTIME_FILE_PATTERN: Record<ExerciseRuntime, RegExp> = {
   web:        /^[\w-]+\.(html|css|js)$/,
   react:      /^[\w-]+\.(jsx|tsx|css)$/,
   sql:        /^[\w-]+\.sql$/,
+  design:     /^(?:design\.json|answer\.md)$/,
 };
+
+/**
+ * Block types a design.json may use. Keep in sync with the client's catalogue
+ * (hands-on/runtime/design/catalog.ts).
+ */
+export const DESIGN_BLOCK_TYPES = [
+  'client', 'cdn', 'loadBalancer', 'apiGateway', 'appServer', 'worker', 'realtimeGateway', 'authService', 'idService',
+  'cache', 'sqlDatabase', 'nosqlStore', 'objectStorage', 'searchIndex', 'queue', 'scheduler', 'externalService',
+  'monitoring', 'secretsManager',
+] as const;
+export const MAX_DESIGN_BLOCKS = 60;
+export const MAX_DESIGN_CONNECTIONS = 120;
+
+/**
+ * Problem with a design.json file, or null when it's fine. The client is the real editor; this
+ * only stops broken or oversized files being stored.
+ */
+export function designFileProblem(content: string): string | null {
+  if (!content.trim()) return null;
+  let doc: any;
+  try { doc = JSON.parse(content); } catch { return 'design.json is not valid JSON.'; }
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return 'design.json must be an object.';
+  const nodes = doc.nodes ?? [], edges = doc.edges ?? [];
+  if (!Array.isArray(nodes) || !Array.isArray(edges)) return 'design.json needs "nodes" and "edges" lists.';
+  if (nodes.length > MAX_DESIGN_BLOCKS) return `A design can have at most ${MAX_DESIGN_BLOCKS} blocks.`;
+  if (edges.length > MAX_DESIGN_CONNECTIONS) return `A design can have at most ${MAX_DESIGN_CONNECTIONS} connections.`;
+  const ids = new Set<string>();
+  for (const n of nodes) {
+    if (!n || typeof n.id !== 'string' || !n.id || n.id.length > 60) return 'Every block needs a short id.';
+    if (!(DESIGN_BLOCK_TYPES as readonly string[]).includes(n.type)) return `"${String(n.type).slice(0, 40)}" is not a known block type.`;
+    if (ids.has(n.id)) return `Two blocks share the id "${n.id}".`;
+    ids.add(n.id);
+  }
+  for (const e of edges) {
+    if (!e || !ids.has(e.from) || !ids.has(e.to)) return 'A connection points at a block that doesn\'t exist.';
+  }
+  return null;
+}
 
 export const MAX_FILES = 6;
 export const MAX_FILE_CHARS = 50_000;
@@ -121,6 +163,12 @@ exerciseSchema.pre('validate', function (next) {
   const bad = pattern && [...names, ...this.solutionFiles.map(f => f.name)].find(n => !pattern.test(n));
   if (bad) this.invalidate('starterFiles', `"${bad}" is not a valid file name for a ${this.runtime} exercise.`);
   if (this.access === 'enrolled' && !this.courseId) this.invalidate('courseId', 'Choose a course for an enrolled-only exercise.');
+  if (this.runtime === 'design') {
+    for (const f of [...this.starterFiles, ...this.solutionFiles].filter(f => f.name === 'design.json')) {
+      const problem = designFileProblem(f.content);
+      if (problem) { this.invalidate('starterFiles', problem); break; }
+    }
+  }
   next();
 });
 

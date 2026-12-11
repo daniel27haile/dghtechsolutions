@@ -35,6 +35,9 @@ const [items, setItems] = useState<string[]>([]);                // an empty arr
 const [status, setStatus] = useState<'Available' | 'Away'>('Available'); // only these two values
 ```
 
+```figure react-render-cycle
+```
+
 ### Events
 
 Pass a function to an event prop. React calls it when the event happens:
@@ -104,6 +107,9 @@ setItems(items.filter(item => item !== 'Bread'));
 ```
 
 `[...items, 'Milk']` copies every item into a new array and adds one at the end.
+
+```figure react-immutable
+```
 
 ### Derived values: compute, don't store
 

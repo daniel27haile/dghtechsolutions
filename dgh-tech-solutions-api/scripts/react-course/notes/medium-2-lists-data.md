@@ -118,6 +118,9 @@ useEffect(() => {
 // fetch when `debounced` changes, not `query`
 ```
 
+```figure debounce-throttle
+```
+
 ### Pagination and "load more"
 
 For pages from a server, keep `page` in state and include it in the URL (`/api/posts?page=2`). For "load more", **append** the new results to the old ones, and remember whether there are more to load. Disable the button while a request is running so a double click can't load the same page twice.

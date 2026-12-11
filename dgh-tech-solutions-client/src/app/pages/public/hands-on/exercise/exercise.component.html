@@ -82,7 +82,7 @@
         </div>
       </section>
     } @else {
-      <div class="ex-work" [class.ex-work--preview]="isPreviewRuntime()">
+      <div class="ex-work" [class.ex-work--preview]="isPreviewRuntime()" [class.ex-work--design]="isDesign()">
         <!-- Instructions / hints -->
         <aside class="ex-info" aria-label="Exercise brief">
           <div class="ex-tabs" role="tablist" aria-label="Exercise brief">
@@ -103,7 +103,7 @@
                 </details>
               }
               @if (ex.tests?.length) {
-                <h2 class="ex-sub">Your code should</h2>
+                <h2 class="ex-sub">Your {{ workNoun() }} should</h2>
                 <ul class="ex-checks">
                   @for (t of ex.tests; track $index; let i = $index) {
                     @let r = results()?.[i];
@@ -139,7 +139,7 @@
                 @if (!userAuth.isLoggedIn()) {
                   <p class="ex-muted"><a routerLink="/login" [queryParams]="signInParams()">Sign in</a> to unlock the solution after a few attempts.</p>
                 } @else if (viewingSolution()) {
-                  <button type="button" class="btn btn--secondary btn--sm" (click)="closeSolution()">Back to my code</button>
+                  <button type="button" class="btn btn--secondary btn--sm" (click)="closeSolution()">Back to my {{ workNoun() }}</button>
                 } @else if (solutionUnlocked()) {
                   <button type="button" class="btn btn--secondary btn--sm" (click)="openSolution()" [disabled]="solutionLoading()">
                     {{ solutionLoading() ? 'Loading…' : 'Show solution' }}
@@ -153,15 +153,22 @@
         </aside>
 
         <!-- Editor + output -->
-        <section class="ex-code" aria-label="Code">
+        <section class="ex-code" [attr.aria-label]="isDesign() ? 'Design' : 'Code'">
           <div class="ex-toolbar">
+            @if (isDesign()) {
+              <span class="ex-design-title">Diagram</span>
+              @if (!paneOpen()) {
+                <button type="button" class="btn btn--ghost btn--sm" (click)="setPaneOpen(true)">Show write-up</button>
+              }
+            } @else {
             <div class="ex-files" role="tablist" aria-label="Files">
               @for (name of fileNames(); track name; let i = $index) {
                 <button type="button" role="tab" [id]="'ex-tab-' + name" [attr.aria-selected]="activeFile() === name"
                         [attr.tabindex]="activeFile() === name ? 0 : -1" [class.is-active]="activeFile() === name"
-                        (click)="openFile(name)" (keydown)="onTabKey($event, i)">{{ name }}</button>
+                        (click)="openFile(name)" (keydown)="onTabKey($event, i)">{{ fileLabel(name) }}</button>
               }
             </div>
+            }
             <div class="ex-actions">
               <span class="ex-save" aria-live="polite">
                 @switch (saveState()) {
@@ -172,7 +179,7 @@
                   @default { @if (!userAuth.isLoggedIn()) { <a routerLink="/login" [queryParams]="signInParams()">Sign in</a> to save progress } }
                 }
               </span>
-              <button type="button" class="btn btn--ghost btn--sm" (click)="resetCode()" [disabled]="editorState() !== 'ready' || !!running()" title="Restore the starter code">Reset</button>
+              <button type="button" class="btn btn--ghost btn--sm" (click)="resetCode()" [disabled]="editorState() !== 'ready' || !!running()" [title]="'Restore the starter ' + workNoun()">Reset</button>
               <button type="button" class="btn btn--secondary btn--sm" (click)="execute('run')" [disabled]="editorState() !== 'ready' || !!running()" [attr.aria-busy]="running() === 'run'" [title]="'Run (' + shortcut + '+Enter)'">
                 @if (running() === 'run') { <span class="ex-spinner ex-spinner--sm" aria-hidden="true"></span> Running… } @else {
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5Z"/></svg> Run }
@@ -188,12 +195,54 @@
           @if (viewingSolution()) {
             <div class="ex-solution-bar" role="status">
               <span>You're viewing the solution (read-only).</span>
-              <button type="button" class="btn btn--secondary btn--sm" (click)="closeSolution()">Back to my code</button>
+              <button type="button" class="btn btn--secondary btn--sm" (click)="closeSolution()">Back to my {{ workNoun() }}</button>
             </div>
           }
 
-          <div class="ex-editor">
-            <div #editorHost class="ex-editor__host"></div>
+          @if (isDesign() && designError()) {
+            <div class="ex-solution-bar ex-design-error" role="alert">
+              <span>{{ designError() }} The diagram shows the last version that worked.</span>
+              @if (activeFile() !== 'design.json' || !paneOpen()) { <button type="button" class="btn btn--secondary btn--sm" (click)="showPane('design.json')">Fix the JSON</button> }
+            </div>
+          }
+
+          <div class="ex-editor" [class.ex-editor--split]="isDesign()" [class.is-pane-closed]="isDesign() && !paneOpen()">
+            @if (isDesign()) {
+              <div class="ex-split__canvas">
+                @if (editorState() === 'ready') {
+                  @if (shownDesign(); as d) {
+                    <!-- The canvas library only downloads on design pages. -->
+                    @defer (on immediate) {
+                      <app-design-canvas class="ex-canvas" [doc]="d" [analysis]="designAnalysis()" [requirements]="designRequirements() ?? null" [readonly]="viewingSolution()"
+                                         (docChange)="onDesignChange($event)" />
+                    } @placeholder {
+                      <div class="ex-editor__overlay" role="status"><span class="ex-spinner" aria-hidden="true"></span> Loading diagram…</div>
+                    } @error {
+                      <div class="ex-editor__overlay" role="alert">
+                        The diagram could not be loaded.
+                        <button type="button" class="btn btn--secondary btn--sm" (click)="showPane('design.json')">Edit as JSON</button>
+                      </div>
+                    }
+                  }
+                }
+              </div>
+              @if (paneOpen()) {
+                <div class="ex-split__handle" appSplitHandle [(width)]="paneWidth" storageKey="dgh_design_pane_w" aria-label="Resize the write-up"></div>
+              }
+            }
+            <div class="ex-editor__main" [style.width.px]="isDesign() ? paneWidth() : null">
+              @if (isDesign()) {
+                <div class="ex-panehead">
+                  <div class="ex-seg" role="group" aria-label="Side panel">
+                    <button type="button" [class.is-active]="activeFile() === 'answer.md'" [attr.aria-pressed]="activeFile() === 'answer.md'" (click)="showPane('answer.md')">Write-up</button>
+                    <button type="button" [class.is-active]="activeFile() === 'design.json'" [attr.aria-pressed]="activeFile() === 'design.json'" (click)="showPane('design.json')" title="The diagram as JSON (edits update the canvas)">JSON</button>
+                  </div>
+                  <span class="ex-panehead__note">{{ activeFile() === 'answer.md' ? 'Not graded: explain your choices' : 'Edits here update the diagram' }}</span>
+                  <button type="button" class="ex-panehead__close" (click)="setPaneOpen(false)" aria-label="Hide the side panel" title="Hide">×</button>
+                </div>
+              }
+              <div #editorHost class="ex-editor__host"></div>
+            </div>
             @if (editorState() === 'loading') {
               <div class="ex-editor__overlay" role="status"><span class="ex-spinner" aria-hidden="true"></span> Loading editor…</div>
             } @else if (editorState() === 'error') {
@@ -210,7 +259,7 @@
                 <button type="button" role="tab" id="ex-ot-p" aria-controls="ex-op-p" [attr.aria-selected]="outputTab() === 'preview'" [class.is-active]="outputTab() === 'preview'" (click)="outputTab.set('preview')">Preview</button>
               }
               <button type="button" role="tab" id="ex-ot-c" aria-controls="ex-op-c" [attr.aria-selected]="outputTab() === 'console'" [class.is-active]="outputTab() === 'console'" (click)="outputTab.set('console')">
-                @if (ex.runtime === 'sql') { Results } @else { Console @if (logs().length) { <span class="ex-count">{{ logs().length }}</span> } }
+                @if (ex.runtime === 'sql') { Results } @else if (ex.runtime === 'design') { Analysis } @else { Console @if (logs().length) { <span class="ex-count">{{ logs().length }}</span> } }
               </button>
               @if (ex.tests?.length) {
                 <button type="button" role="tab" id="ex-ot-t" aria-controls="ex-op-t" [attr.aria-selected]="outputTab() === 'tests'" [class.is-active]="outputTab() === 'tests'" (click)="outputTab.set('tests')">
@@ -235,7 +284,27 @@
               }
 
               <div class="ex-pane" role="tabpanel" id="ex-op-c" aria-labelledby="ex-ot-c" [class.is-active]="outputTab() === 'console'" tabindex="0">
-                @if (!logs().length && !runError() && !sqlOutput()) {
+                @if (isDesign()) {
+                  @if (designAnalysis(); as a) {
+                    <p class="ex-muted ex-analysis__lead">Live estimate of your diagram (updates as you edit). <strong>Run tests</strong> checks it against the question.</p>
+                    <dl class="ex-analysis">
+                      @for (l of designSummary(); track l.label) {
+                        <div [class.is-ok]="l.ok === true" [class.is-fail]="l.ok === false">
+                          <dt>{{ l.label }}</dt>
+                          <dd>{{ l.value }} @if (l.ok === true) { <span class="ex-analysis__tag">meets target</span> } @else if (l.ok === false) { <span class="ex-analysis__tag">problem</span> }</dd>
+                        </div>
+                      }
+                    </dl>
+                    @if (a.issues.length) {
+                      <ul class="ex-analysis__issues">@for (i of a.issues; track $index) { <li>{{ i }}</li> }</ul>
+                    }
+                    @if (a.disconnected.length) {
+                      <p class="ex-muted">Not connected: {{ a.disconnected.length }} {{ a.disconnected.length === 1 ? 'block' : 'blocks' }}.</p>
+                    }
+                  } @else {
+                    <p class="ex-empty">The analysis appears here once the diagram loads.</p>
+                  }
+                } @else if (!logs().length && !runError() && !sqlOutput()) {
                   <p class="ex-empty">
                     @if (running()) { Running… } @else { Run your {{ ex.runtime === 'sql' ? 'SQL' : 'code' }} to see {{ ex.runtime === 'sql' ? 'the results' : 'its output' }} here. Shortcut: <kbd>{{ shortcut }}</kbd> + <kbd>Enter</kbd> }
                   </p>
@@ -316,7 +385,7 @@
                       }
                     </ul>
                   } @else {
-                    <p class="ex-empty">@if (running() === 'check') { Testing… } @else { Press <strong>Run tests</strong> to test your code against the {{ ex.tests!.length }} tests for this exercise. }</p>
+                    <p class="ex-empty">@if (running() === 'check') { Testing… } @else { Press <strong>Run tests</strong> to test your {{ workNoun() }} against the {{ ex.tests!.length }} tests for this exercise. }</p>
                   }
                 </div>
               }

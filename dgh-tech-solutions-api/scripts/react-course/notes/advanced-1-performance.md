@@ -27,6 +27,9 @@ A **render** is React calling your component function to find out what it should
 
 Rendering is usually cheap. It becomes a problem when a big subtree renders on every key press, or a component does expensive work during render.
 
+```figure react-rerender
+```
+
 ### Measure first: the Profiler
 
 ```tsx

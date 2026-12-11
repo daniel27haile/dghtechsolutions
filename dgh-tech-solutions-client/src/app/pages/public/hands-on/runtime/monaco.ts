@@ -59,6 +59,11 @@ export function configureLanguages(monaco: Monaco, runtime: ExerciseRuntime): vo
     strict: runtime === 'typescript',
     noEmitOnError: false,
   };
+  // TypeScript: every file is a module with its own scope (ModuleDetectionKind.Force), so the learner's
+  // main.ts doesn't clash with the solution tab's main.ts or with browser globals such as `name`, and files
+  // can import from each other. Top-level declarations still compile to plain top-level code, so tests
+  // keep calling the learner's functions directly.
+  if (runtime === 'typescript') options['moduleDetection'] = 3;
   ts.typescriptDefaults.setCompilerOptions(options);
   ts.javascriptDefaults.setCompilerOptions(options);
   // React has no type declarations here, so type-checking would only report "cannot find module 'react'".

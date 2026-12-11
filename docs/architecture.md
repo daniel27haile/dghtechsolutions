@@ -55,6 +55,7 @@ Browser ──► Caddy :80/:443 (TLS, deploy/Caddyfile)
 **Scripts** (`scripts/`):
 - `seed.ts` is destructive and guarded.
 - `seed-courses.ts` and `seed-exercises.ts` add samples and change nothing if data exists.
+- Practice path seeds (`seed-*-practice.ts`, content in `scripts/<path>-course/`) add a folder and its questions unpublished, and change nothing that exists unless `*_UPDATE=yes`. `seed-design-practice.ts` adds the System Design path; check its content with `node --require ts-node/register/transpile-only ../.claude/tools/verify-design-course.cjs` (every solution passes, every starter fails).
 - `preflight.ts`, `backfill-item-counts.ts`, `reset-admin-password.ts`.
 
 **Tests:** `tests/*.integration.test.ts` (node:test) start the real server against `TEST_MONGO_URI`. The DB name must contain `test`, and the suites drop that DB first.
@@ -87,8 +88,13 @@ Angular 18 standalone with lazy routes in `app.routes.ts`, preloaded by `core/ro
 | Python | Pyodide 314.0.8 in a module worker |
 | Web / React | React 18.3.1 UMD in a sandboxed iframe |
 | PostgreSQL | PGlite 0.5.16 in a module worker, fresh DB per run |
+| System design | `runtime/design/`: the diagram (`design.json`) is analysed in the page by a pure TypeScript model, then the tests run in the JavaScript worker |
 
 - `angular.json` copies these runtimes into versioned `assets/vendor/<name>-<version>/` folders. When upgrading one, update `package.json`, `angular.json` and the loader path together.
 - Grading is client-side.
+- System design runs (`runtime/design/`): `catalog.ts` lists the 19 block types with their capacity, latency and availability and their settings; `model.ts` (`analyseDesign`) works out traffic, load, latency, availability and single points of failure; `prelude.ts` gives the tests helpers (`checkLoad`, `reaches`, `edgesBetween`…) over `design` and `analysis`. Requirements come from the exercise's starter `design.json`. `answer.md` is a write-up and isn't graded. The API validates `design.json` (`designFileProblem` in `models/Exercise.ts`). `editor.ts` holds the pure canvas edits (add, connect, move, settings; each returns a new document) and `summary.ts` the plain-language estimate lines.
+- Design canvas (`hands-on/design-canvas/`): built on `@foblex/flow` (pinned 19.4.0, MIT) in classic mode: the app owns the `DesignDoc` and the library only renders it and reports gestures. Pages load it with `@defer`, so the library (~420 kB raw) downloads only on design pages. Every edit is written back to `design.json` in the editor model, so saving, Reset, the solution view and tests work as for code files. The exercise page, the playground and the admin exercise form ("Edit on canvas") all use it. Its styles are a small theme of our own (encapsulation off, every rule under `.dc`), not the library's global theme.
+- TypeScript runs compile each file with Monaco's TypeScript service (strict, `moduleDetection: force`). Tests see the type errors as `__typeErrors`. Files that import each other run through `buildModuleProgram`; otherwise all files and the tests share one scope (`buildScriptProgram`).
+- HTML & CSS path tests (api/scripts/html-course/build.ts) use `_at(width, fn)`: a script-free copy of the learner's page is rendered in a nested off-screen iframe of that width and the check runs inside it, posting its result back (the preview's opaque origin blocks reading the nested document directly). Media preferences are forced and state pseudo-classes become classes, so results are deterministic.
 
 **Styling:** global tokens and resets live in `src/styles.scss`. Components carry their own SCSS.

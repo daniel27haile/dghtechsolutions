@@ -248,3 +248,64 @@
 @media (max-width: 640px) {
   .ex-actions .btn--sm { height: 44px; }
 }
+
+// ── System design: the diagram and the write-up side by side ─────────────────
+.ex-editor__main { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.ex-editor__host { position: relative; flex: 1; min-height: 0; }
+.ex-work--design {
+  .ex-editor { flex: 1 1 70%; min-height: 380px; }
+  .ex-output { flex: 1 1 30%; min-height: 150px; }
+}
+.ex-editor--split {
+  display: flex;
+  .ex-editor__main { position: relative; inset: auto; flex: none; min-width: 0; border-left: 1px solid var(--line); }
+  &.is-pane-closed .ex-editor__main { display: none; }
+}
+.ex-split__canvas { position: relative; flex: 1; min-width: 0; }
+.ex-canvas { position: absolute; inset: 0; }
+.ex-split__handle {
+  flex: none; width: 8px; margin: 0 -4px; z-index: 2; position: relative; cursor: col-resize; touch-action: none;
+  &::after { content: ''; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background .15s; }
+  &:hover::after, &.is-dragging::after, &:focus-visible::after { background: var(--brand); }
+  &:focus-visible { outline: none; }
+}
+.ex-panehead {
+  display: flex; align-items: center; gap: .5rem; padding: .35rem .5rem; border-bottom: 1px solid var(--line); background: var(--surface); flex: none;
+  &__note { flex: 1; min-width: 0; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  &__close {
+    border: 0; background: none; color: var(--muted); font-size: 1.15rem; line-height: 1; padding: .1rem .35rem; border-radius: var(--radius-sm); cursor: pointer;
+    &:hover { color: var(--ink); background: var(--surface-2); }
+    &:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  }
+}
+.ex-seg {
+  display: inline-flex; padding: 2px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line);
+  button {
+    border: 0; background: none; padding: .2rem .65rem; border-radius: 4px; font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--muted); cursor: pointer;
+    &.is-active { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(15, 23, 42, .08); }
+    &:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  }
+}
+.ex-design-title { font-weight: var(--fw-semibold); color: var(--ink); font-size: var(--fs-md); margin-right: .25rem; }
+// Phones and tablets: the canvas first, the write-up under it.
+@media (max-width: 960px) {
+  .ex-work--design .ex-editor { flex: none; height: auto; min-height: 0; }
+  .ex-editor--split { flex-direction: column; }
+  .ex-split__handle { display: none; }
+  .ex-split__canvas { flex: none; }
+  .ex-canvas { position: relative; inset: auto; display: block; }
+  .ex-canvas ::ng-deep .dc-stage { flex: none; height: min(60vh, 520px); }
+  .ex-editor--split .ex-editor__main { width: auto !important; height: 50vh; min-height: 300px; border-left: 0; border-top: 1px solid var(--line); }
+}
+.ex-design-error { background: #fdecec; color: var(--danger); border-bottom-color: #f5c2c2; }
+.ex-analysis {
+  margin: 0 0 .75rem; display: grid; gap: .3rem; max-width: 560px;
+  > div { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem .5rem; border-radius: var(--radius-sm); background: var(--surface); }
+  dt { color: var(--body); }
+  dd { margin: 0; text-align: right; font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; color: var(--ink); }
+  .is-ok dd { color: var(--success); }
+  .is-fail dd { color: var(--danger); }
+  &__lead { font-size: var(--fs-sm); }
+  &__tag { font-size: var(--fs-xs); font-weight: var(--fw-medium); margin-left: .25rem; }
+  &__issues { margin: 0 0 .75rem; padding-left: 1.2rem; color: var(--body); font-size: var(--fs-md); li { margin-bottom: .25rem; } }
+}

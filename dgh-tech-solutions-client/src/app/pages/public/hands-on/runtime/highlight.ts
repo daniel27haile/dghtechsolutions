@@ -1,5 +1,5 @@
 /**
- * Small syntax highlighter for code blocks in notes and instructions (```sql, ```jsx, ```python …).
+ * Small syntax highlighter for code blocks in notes and instructions (```sql, ```jsx, ```python, ```html …).
  * No dependencies: a sticky-regex scanner per language. Every piece of text is
  * HTML-escaped; the only markup produced is <span class="hl-…">.
  *
@@ -60,6 +60,17 @@ const CSS_RULES: Rule[] = [
   ['hl-tag', /[.#]?[A-Za-z][\w-]*/y],
 ];
 
+// HTML: tags, attribute names and their quoted values. Text between tags stays plain, and a quote
+// only starts a string right after "=", so apostrophes in text ("we'll") can't colour the rest.
+const HTML_RULES: Rule[] = [
+  ['hl-com', /<!--[\s\S]*?-->/y],
+  ['hl-kw', /<!doctype[^>]*>/iy],
+  ['hl-tag', /<\/?[A-Za-z][\w-]*/y],
+  ['hl-attr', /[A-Za-z_:@][\w:.-]*(?==)/y],
+  ['hl-str', /(?<==)(?:"[^"\n]*"|'[^'\n]*')/y],
+  [null, /[^<"'=\s]+/y],
+];
+
 const PY_KEYWORDS = `def return if elif else for while break continue pass import from as class try except finally raise
   with lambda yield async await global nonlocal assert del in is not and or True False None match case`;
 
@@ -80,6 +91,7 @@ const LANGS: Record<string, Rule[]> = {
   js: JS_RULES, jsx: JS_RULES, javascript: JS_RULES, ts: JS_RULES, tsx: JS_RULES, typescript: JS_RULES,
   sql: SQL_RULES, pgsql: SQL_RULES, postgresql: SQL_RULES,
   css: CSS_RULES,
+  html: HTML_RULES,
 };
 
 /** True when `lang` (a code fence's info string) is a language this highlighter knows. */

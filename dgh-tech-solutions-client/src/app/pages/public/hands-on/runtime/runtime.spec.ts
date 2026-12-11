@@ -1,5 +1,7 @@
 import { renderInstructions } from './instructions';
-import { buildReactDocument, buildScriptProgram, buildWebDocument, jsonForScript, scriptSafe } from './program';
+import {
+  buildModuleProgram, buildReactDocument, buildScriptProgram, buildWebDocument, importsLocalFile, jsonForScript, scriptSafe,
+} from './program';
 import { PreviewSession, collectResults, runJavaScript } from './runners';
 import { mergeFiles } from '../exercise/exercise.component';
 import { LogLine } from './program';
@@ -38,6 +40,47 @@ describe('hands-on: program builders', () => {
     const code = buildScriptProgram(['const x = 1;'], [{ name: 'a', code: 'assert(x === 1);' }]);
     expect(code.indexOf('const x = 1;')).toBeLessThan(code.indexOf('await __test(0'));
     expect(buildScriptProgram(['a()'], null)).toBe('a()');
+  });
+
+  /** Runs a built program the way the worker does and returns what the tests reported. */
+  async function runProgram(code: string): Promise<{ i: number; ok: boolean; message: string }[]> {
+    const sent: { i: number; ok: boolean; message: string }[] = [];
+    const prelude = `
+      function assert(c, m) { if (!c) throw new Error(m || 'Assertion failed'); }
+      async function __test(i, fn) {
+        try { await fn(); __sent.push({ i: i, ok: true, message: '' }); }
+        catch (e) { __sent.push({ i: i, ok: false, message: e.message }); }
+      }`;
+    // From a string: the test build turns async functions in this file into generators.
+    const AsyncFunction = new Function('return (async function () {}).constructor')();
+    const module = { exports: {} };
+    await new AsyncFunction('exports', 'module', 'require', '__sent', prelude + '\n' + code)(module.exports, module, () => null, sent);
+    return sent;
+  }
+
+  it('gives TypeScript tests the type errors as __typeErrors', async () => {
+    const test = { name: 't', code: 'assert(__typeErrors.length === 0, __typeErrors.join(";"));' };
+    expect(await runProgram(buildScriptProgram(['var x = 1;'], [test], []))).toEqual([{ i: 0, ok: true, message: '' }]);
+    const failed = await runProgram(buildScriptProgram(['var x = 1;'], [test], ['main.ts:1:5 Type error']));
+    expect(failed[0]).toEqual({ i: 0, ok: false, message: 'main.ts:1:5 Type error' });
+    // JavaScript runs don't define it at all.
+    expect(buildScriptProgram(['var x = 1;'], [test])).not.toContain('__typeErrors =');
+  });
+
+  it('runs TypeScript files that import each other as modules, main first', async () => {
+    const modules = [
+      { name: 'math.ts', code: '"use strict";\nObject.defineProperty(exports, "__esModule", { value: true });\nexports.add = void 0;\nfunction add(a, b) { return a + b; }\nexports.add = add;\nexports.loads = (exports.loads || 0) + 1;' },
+      { name: 'main.ts', code: '"use strict";\nObject.defineProperty(exports, "__esModule", { value: true });\nconst math_1 = require("./math");\nexports.total = (0, math_1.add)(2, 3);' },
+    ];
+    expect(importsLocalFile(modules[1].code)).toBeTrue();
+    expect(importsLocalFile(modules[0].code)).toBeFalse();
+    const tests = [
+      { name: 'main ran and used math', code: 'assert(__load("./main").total === 5, "total");' },
+      { name: 'modules load once', code: 'assert(__load("./math.ts").loads === 1, "loads " + __load("./math").loads);' },
+      { name: 'unknown modules fail clearly', code: 'try { __load("./nope"); assert(false, "no error"); } catch (e) { assert(/Cannot find module "\\.\\/nope"/.test(e.message), e.message); }' },
+    ];
+    const results = await runProgram(buildModuleProgram(modules, tests, []));
+    expect(results.map(r => r.ok ? 'ok' : r.message)).toEqual(['ok', 'ok', 'ok']);
   });
 
   it('keeps "</script" inside learner code from closing the script element', () => {

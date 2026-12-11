@@ -109,6 +109,21 @@
               <input [id]="'sf-name-' + i" class="form-control file__name" [(ngModel)]="f.name" placeholder="main.js" [class.is-invalid]="fileNameInvalid(f.name)" />
               <button type="button" class="icon-btn icon-btn--danger" (click)="removeFile(m.starterFiles, i)" [disabled]="m.starterFiles.length === 1" [attr.aria-label]="'Remove ' + (f.name || 'file')">✕</button>
             </div>
+            @if (isDesignFile(f)) {
+              <div class="file__tools">
+                <button type="button" class="text-btn" (click)="toggleDraw(f)" [attr.aria-expanded]="drawing === f">{{ drawing === f ? 'Hide canvas' : 'Edit on canvas' }}</button>
+                @if (designErrorFor(f); as err) { <span class="form-error" role="alert">{{ err }}</span> }
+              </div>
+              @if (drawing === f) {
+                @if (designDocFor(f); as d) {
+                  @defer (on immediate) {
+                    <div class="xf__canvas"><app-design-canvas [doc]="d" [analysis]="designAnalysisFor(f)" [requirements]="designRequirements()" (docChange)="onDraw(f, $event)" /></div>
+                  } @placeholder { <p class="form-hint">Loading canvas…</p> }
+                } @else {
+                  <p class="form-hint">Fix the JSON below to draw it.</p>
+                }
+              }
+            }
             <textarea class="form-control xf__code" rows="10" spellcheck="false" [(ngModel)]="f.content" [attr.aria-label]="(f.name || 'File') + ' starter code'"></textarea>
           </div>
         }
@@ -195,6 +210,21 @@
                 <input [id]="'sol-name-' + i" class="form-control file__name" [(ngModel)]="f.name" [class.is-invalid]="fileNameInvalid(f.name)" />
                 <button type="button" class="icon-btn icon-btn--danger" (click)="removeFile(m.solutionFiles, i)" [attr.aria-label]="'Remove ' + (f.name || 'file')">✕</button>
               </div>
+            @if (isDesignFile(f)) {
+              <div class="file__tools">
+                <button type="button" class="text-btn" (click)="toggleDraw(f)" [attr.aria-expanded]="drawing === f">{{ drawing === f ? 'Hide canvas' : 'Edit on canvas' }}</button>
+                @if (designErrorFor(f); as err) { <span class="form-error" role="alert">{{ err }}</span> }
+              </div>
+              @if (drawing === f) {
+                @if (designDocFor(f); as d) {
+                  @defer (on immediate) {
+                    <div class="xf__canvas"><app-design-canvas [doc]="d" [analysis]="designAnalysisFor(f)" [requirements]="designRequirements()" (docChange)="onDraw(f, $event)" /></div>
+                  } @placeholder { <p class="form-hint">Loading canvas…</p> }
+                } @else {
+                  <p class="form-hint">Fix the JSON below to draw it.</p>
+                }
+              }
+            }
               <textarea class="form-control xf__code" rows="10" spellcheck="false" [(ngModel)]="f.content" [attr.aria-label]="(f.name || 'File') + ' solution'"></textarea>
             </div>
           }

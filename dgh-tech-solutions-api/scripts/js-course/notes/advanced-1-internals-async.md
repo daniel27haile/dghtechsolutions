@@ -61,6 +61,9 @@ function promiseAll(items) {
 
 `race` passes the same `resolve`/`reject` to every item, and the first to settle wins. `allSettled` records each outcome instead of rejecting.
 
+```figure js-event-loop
+```
+
 ## Concurrency
 
 A **pool** runs at most `n` tasks at once. Start `n`, and each time one finishes, start the next. A request limiter is the same thing with a queue of waiting callers, where each caller holds its own `resolve`/`reject`.
@@ -82,6 +85,9 @@ Always clear timers you no longer need. Retry with **exponential backoff** waits
 ## Timing utilities
 
 A full debounce has `leading` (run on the first call of a burst), `trailing` (run after the burst, with the latest arguments) and `cancel()`. With both on, a single call must run only once. Throttle's trailing call starts a new window, so constant calls run steadily once per window.
+
+```figure debounce-throttle
+```
 
 ## Caches
 

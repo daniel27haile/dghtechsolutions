@@ -37,6 +37,9 @@ useEffect(() => {
 }, []);
 ```
 
+```figure react-effect-lifecycle
+```
+
 Without the cleanup, the listener would keep running after the component is gone and try to update state that no longer exists.
 
 The same applies to timers:

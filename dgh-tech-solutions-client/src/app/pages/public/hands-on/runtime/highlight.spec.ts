@@ -61,6 +61,16 @@ describe('hands-on: code highlighting', () => {
     expect(highlight('return <Card />;', 'jsx')).toContain('<span class="hl-tag">&lt;Card</span>');
   });
 
+  it('colours HTML tags, attributes, values and comments, and leaves text plain', () => {
+    const html = highlight('<!doctype html>\n<!-- note -->\n<a href="#main" class=\'skip\'>We\'ll skip</a>', 'html');
+    expect(canHighlight('html')).toBeTrue();
+    expect(html).toContain('<span class="hl-kw">&lt;!doctype html&gt;</span>');
+    expect(html).toContain('<span class="hl-com">&lt;!-- note --&gt;</span>');
+    expect(html).toContain('<span class="hl-tag">&lt;a</span> <span class="hl-attr">href</span>=<span class="hl-str">&quot;#main&quot;</span>');
+    expect(html).toContain('<span class="hl-str">&#39;skip&#39;</span>');
+    expect(html).toContain('&gt;We&#39;ll skip<span class="hl-tag">&lt;/a</span>');
+  });
+
   it('escapes everything, so code can never become markup', () => {
     const html = highlight('const s = "<img src=x onerror=alert(1)>"; // </span><script>', 'js');
     expect(html).not.toContain('<img');

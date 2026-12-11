@@ -33,6 +33,9 @@ def two_sum(numbers, target):
 
 The same idea finds duplicates, the first repeated value, or the first unique character: one loop to count, or one loop that checks "have I seen this before?".
 
+```figure big-o
+```
+
 ## Two pointers
 
 When data is sorted, two positions that move toward each other (or side by side) avoid nested loops. Merging two sorted lists is the classic example:
@@ -47,6 +50,9 @@ def merge_sorted(a, b):
         else:
             result.append(b[j]); j += 1
     return result + a[i:] + b[j:]
+```
+
+```figure two-pointers
 ```
 
 ## Recursion and nested data
@@ -70,6 +76,9 @@ The same shape copies nested data (`deep_copy`) and compares it (`deep_equal`): 
 
 **Shallow vs deep:** a shallow copy makes a new outer list but shares the inner lists, so changing an inner list changes both copies. A deep copy copies every level. `a is b` asks "is this the very same object?", while `a == b` asks "do they hold equal values?".
 
+```figure recursion-stack
+```
+
 ## Searching and sorting
 
 **Binary search** finds a value in a *sorted* list by halving the range each step. A million items take about 20 steps:
@@ -92,6 +101,9 @@ def binary_search(items, target):
 
 A sort is **stable** if equal items keep their original order. Merge sort is stable when the merge takes from the left half on ties (`<=`).
 
+```figure binary-search
+```
+
 ## Stacks and queues
 
 A **stack** is last in, first out: `append` to push, `pop()` to take the newest. It's perfect for matching brackets: push each opener, and each closer must match the top of the stack.
@@ -105,4 +117,7 @@ queue = deque()
 queue.append("a")
 queue.append("b")
 queue.popleft()    # 'a'
+```
+
+```figure stack-queue
 ```

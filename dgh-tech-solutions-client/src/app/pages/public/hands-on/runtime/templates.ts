@@ -143,4 +143,43 @@ export const PLAYGROUND_TEMPLATES: Record<ExerciseRuntime, ExerciseFile[]> = {
       ].join('\n'),
     },
   ],
+  design: [
+    {
+      name: 'design.json',
+      content: JSON.stringify({
+        version: 1,
+        requirements: { readRps: 500, writeRps: 50, p99Ms: 200 },
+        nodes: [
+          { id: 'client', type: 'client', x: 40, y: 160 },
+          { id: 'app', type: 'appServer', x: 280, y: 160 },
+          { id: 'db', type: 'sqlDatabase', x: 520, y: 160 },
+        ],
+        edges: [
+          { id: 'e1', from: 'client', to: 'app' },
+          { id: 'e2', from: 'app', to: 'db' },
+        ],
+      }, null, 2) + '\n',
+    },
+    {
+      name: 'answer.md',
+      content: [
+        '# My design',
+        '',
+        '## Who uses it, and what must it do?',
+        '',
+        '## Quality requirements (speed, availability, durability, security, cost)',
+        '',
+        '## APIs and data',
+        '',
+        '## Simplest design that works',
+        '',
+        '## What changes as it grows?',
+        '',
+        '## What can fail, and what happens then?',
+        '',
+        '## How would I measure and improve it?',
+        '',
+      ].join('\n'),
+    },
+  ],
 };

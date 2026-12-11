@@ -5,6 +5,7 @@ import Exercise, { EXERCISE_LEVELS } from '../models/Exercise';
 import ExerciseProgress from '../models/ExerciseProgress';
 import { audit } from '../services/auditLog';
 import { FolderLock, folderLocks } from '../services/exerciseFolders';
+import { LevelPreview, cachedHighlights, levelHighlights, storeHighlights } from '../services/levelHighlights';
 
 /**
  * Exercise folders: a language's questions grouped into Easy → Medium → Advanced levels.
@@ -39,11 +40,35 @@ const levelCounts = (exercises: any[], statuses: Map<string, string>, level: str
   };
 };
 
+/**
+ * Per-level preview (main topics + notes count) for the path cards. Notes are only
+ * read for folders whose cached preview is missing or out of date.
+ */
+async function levelPreviews(folders: any[]): Promise<Map<string, Record<string, LevelPreview>>> {
+  const out = new Map<string, Record<string, LevelPreview>>();
+  const stale: any[] = [];
+  for (const f of folders) {
+    const hit = cachedHighlights(String(f._id), f.updatedAt);
+    if (hit) out.set(String(f._id), hit); else stale.push(f._id);
+  }
+  if (stale.length) {
+    const full: any[] = await ExerciseFolder.find({ _id: { $in: stale } }).select('levels.level levels.notes updatedAt').lean();
+    for (const f of full) {
+      const levels: Record<string, LevelPreview> = {};
+      for (const l of f.levels ?? []) levels[l.level] = { ...levelHighlights(l.notes), notes: (l.notes ?? []).length };
+      storeHighlights(String(f._id), f.updatedAt, levels);
+      out.set(String(f._id), levels);
+    }
+  }
+  return out;
+}
+
 // ── Public: published folders with per-level progress ───────────────────────
 export const getFolders = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const folders: any[] = await ExerciseFolder.find({ isPublished: true }).select('title slug runtime summary levels.level levels.intro sortOrder')
+    const folders: any[] = await ExerciseFolder.find({ isPublished: true }).select('title slug runtime summary levels.level levels.intro sortOrder updatedAt')
       .sort({ sortOrder: 1, createdAt: 1 }).lean();
+    const previews = await levelPreviews(folders);
     const exercises: any[] = folders.length
       ? await Exercise.find({ isPublished: true, folderId: { $in: folders.map(f => f._id) } }).select('level folderId sortOrder createdAt')
         .sort({ sortOrder: 1, createdAt: 1 }).lean()
@@ -58,6 +83,7 @@ export const getFolders = async (req: Request, res: Response, next: NextFunction
         const levels = EXERCISE_LEVELS.map(level => ({
           level,
           intro: f.levels?.find((l: any) => l.level === level)?.intro ?? '',
+          ...(previews.get(String(f._id))?.[level] ?? { highlights: [], moreTopics: 0, notes: 0 }),
           ...levelCounts(own, statuses, level),
           locked: levelLocked(own, level, locks, statuses),
         }));

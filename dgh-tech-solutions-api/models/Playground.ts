@@ -1,5 +1,5 @@
 import mongoose, { Schema, Document, Types } from 'mongoose';
-import { EXERCISE_RUNTIMES, ExerciseRuntime, MAX_FILE_CHARS } from './Exercise';
+import { EXERCISE_RUNTIMES, ExerciseRuntime, MAX_FILE_CHARS, designFileProblem } from './Exercise';
 
 /**
  * A learner's own code playground in one runtime. It holds a list of questions they're
@@ -16,6 +16,7 @@ export const PLAYGROUND_FILES: Record<ExerciseRuntime, string[]> = {
   web:        ['index.html', 'styles.css', 'script.js'],
   react:      ['App.jsx', 'styles.css'],
   sql:        ['schema.sql', 'query.sql'],
+  design:     ['design.json', 'answer.md'],
 };
 export const MAX_PLAYGROUNDS_PER_USER = 50;
 export const MAX_QUESTIONS_PER_PLAYGROUND = 30;
@@ -76,6 +77,11 @@ playgroundSchema.pre('validate', function (next) {
   };
   const message = `Files for a ${this.runtime} playground must be: ${allowed.join(', ')}.`;
   if (badFiles(this.files)) this.invalidate('files', message);
+  if (this.runtime === 'design') {
+    const files = [...this.files, ...this.questions.flatMap(q => q.files)].filter(f => f.name === 'design.json');
+    const problem = files.map(f => designFileProblem(f.content)).find(Boolean);
+    if (problem) this.invalidate('files', problem);
+  }
   this.questions.forEach((q, i) => {
     if (badFiles(q.files)) this.invalidate(`questions.${i}.files`, message);
     if (!q.title?.trim()) q.title = `Question ${i + 1}`;

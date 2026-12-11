@@ -98,6 +98,10 @@ test('published folders list per-level counts; unpublished folders are hidden', 
   const f = r.body.data[0];
   assert.deepEqual(f.levels.map((l: any) => [l.level, l.total]), [['Beginner', 2], ['Intermediate', 1], ['Advanced', 0]]);
   assert.equal(f.total, 3);
+  // Level preview for the path card: topics from the level's notes, plus the notes count.
+  assert.deepEqual([f.levels[0].highlights, f.levels[0].moreTopics, f.levels[0].notes], [['SELECT'], 0, 1]);
+  assert.deepEqual([f.levels[1].highlights, f.levels[1].notes], [[], 0]);
+  assert.equal(f.levels[0].notes.content, undefined, 'note bodies are not sent');
   assert.equal((await api('GET', '/exercises/folders/hidden-path')).status, 404);
 });
 

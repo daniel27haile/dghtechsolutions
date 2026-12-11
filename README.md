@@ -66,7 +66,9 @@ Learners have their own sign-up and sign-in. Admins, publishers and affiliates s
 
 ### Hands-on coding (`/hands-on`)
 - Exercises grouped by language. Each language has a learning path with Easy, Medium and Advanced levels, plus notes and checklists.
-- Learning paths currently cover JavaScript, React (in TypeScript), Python and PostgreSQL, with hundreds of exercises.
+- Learning paths currently cover HTML & CSS, JavaScript, TypeScript, React (in TypeScript), Python and PostgreSQL, with hundreds of exercises.
+- HTML & CSS exercises are checked by drawing your page at set screen widths (a phone and a laptop), so layouts, hover and focus styles, dark mode and reduced motion are tested as they really render.
+- In TypeScript exercises, type errors count: a question passes only when the code has no type errors in strict mode.
 - "Run tests" checks the learner's code. The solution unlocks after 3 test runs or a pass.
 - A **playground** for free-form coding. Signed-in learners can save playgrounds, each holding up to 30 questions with their own notes and code.
 - **All code runs in the learner's browser.** No code is sent to a server, so the feature costs nothing to run.
