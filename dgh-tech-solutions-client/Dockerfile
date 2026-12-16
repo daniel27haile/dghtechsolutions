@@ -20,7 +20,7 @@ RUN npm run build:prod
 
 # ── Stage 2: Serve with nginx ─────────────────────────────────────────────────
 # Pin to Alpine 3.21; apk upgrade patches all OS CVEs in the shipped image
-FROM nginx:1.27-alpine3.21
+FROM nginx:1.28-alpine3.21
 
 # Upgrade all Alpine packages to latest patch versions (fixes OS-level CVEs)
 RUN apk upgrade --no-cache
