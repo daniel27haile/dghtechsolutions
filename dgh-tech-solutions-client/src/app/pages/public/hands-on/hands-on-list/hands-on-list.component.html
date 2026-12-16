@@ -115,7 +115,7 @@
       <h1>Hands-on coding</h1>
       <app-playground-menu class="ho-title__menu" [playgrounds]="playgrounds()" [signedIn]="userAuth.isLoggedIn()" />
     </div>
-    <p class="lead">Write real code in your browser and check it instantly. JavaScript, TypeScript, Python, HTML &amp; CSS, React and PostgreSQL, plus system design and AI system design on a diagram canvas, with nothing to install.</p>
+    <p class="lead">Write real code in your browser and check it instantly. JavaScript, TypeScript, Python with NumPy, pandas and Matplotlib, HTML &amp; CSS, React and PostgreSQL, plus system design and AI system design on a diagram canvas, with nothing to install.</p>
     <app-question-search class="ho-search" />
     @if (userAuth.isLoggedIn() && passed() > 0) {
       <p class="ho-progress">You've passed {{ passed() }} of {{ all().length }} exercises.</p>

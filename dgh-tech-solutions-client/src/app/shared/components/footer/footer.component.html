@@ -44,7 +44,7 @@
       </div>
 
       <nav aria-label="Learn">
-        <h4>Learn</h4>
+        <h2 class="ft-heading">Learn</h2>
         <ul>
           <li><a routerLink="/resources">All courses</a></li>
           <li><a routerLink="/resources" [queryParams]="{ format: 'live' }">Live online classes</a></li>
@@ -57,7 +57,7 @@
       </nav>
 
       <nav aria-label="For businesses">
-        <h4>For businesses</h4>
+        <h2 class="ft-heading">For businesses</h2>
         <ul>
           <li><a routerLink="/services">Web &amp; app development</a></li>
           <li><a routerLink="/services">AI integration</a></li>
@@ -67,7 +67,7 @@
       </nav>
 
       <nav aria-label="Company">
-        <h4>Company</h4>
+        <h2 class="ft-heading">Company</h2>
         <ul>
           <li><a routerLink="/about">About</a></li>
           <li><a routerLink="/contact">Contact</a></li>
@@ -77,7 +77,7 @@
       </nav>
 
       <div class="footer__contact">
-        <h4>Get in touch</h4>
+        <h2 class="ft-heading">Get in touch</h2>
         @if (settings()?.email) { <p><a [href]="'mailto:' + settings()!.email">{{ settings()!.email }}</a></p> }
         @if (settings()?.phone) { <p>{{ settings()!.phone }}</p> }
         @if (settings()?.location) { <p>{{ settings()!.location }}</p> }

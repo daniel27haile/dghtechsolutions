@@ -11,10 +11,11 @@ import { toVideo } from '../../../core/utils/video';
 import { CourseExercisesComponent } from '../../../shared/components/course-exercises/course-exercises.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { renderInstructions } from '../hands-on/runtime/instructions';
+import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 @Component({
   selector: 'app-learn',
   standalone: true,
-  imports: [RouterLink, DatePipe, CourseExercisesComponent, IconComponent],
+  imports: [RouterLink, DatePipe, CourseExercisesComponent, IconComponent, PluralPipe],
   templateUrl: './learn.component.html',
   styleUrls: ['./learn.component.scss'],
 })

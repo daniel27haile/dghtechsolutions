@@ -67,6 +67,10 @@ export class HomeComponent implements OnInit {
   exercises = signal<ExerciseSummary[]>([]);
   /** Published step-by-step paths, in the admin's order. */
   folders = signal<ExerciseFolderSummary[]>([]);
+  /** Until these arrive, the hero facts and the paths section hold their space (no jump when they load). */
+  exercisesLoaded = signal(false);
+  foldersLoaded = signal(false);
+  readonly pathPlaceholders = [1, 2, 3, 4, 5, 6, 7, 8];
   /** "SQL: Beginner to Advanced" → "SQL". */
   pathName(title: string): string { return title.split(':')[0].trim() || title; }
 
@@ -107,7 +111,7 @@ export class HomeComponent implements OnInit {
   /** The hero's supporting line, with the live question count when it has loaded. */
   heroLead = computed(() => {
     const n = this.exercises().length;
-    return `${n ? this.questionCount() + ' questions' : 'Questions'} in JavaScript, TypeScript, Python, SQL, React and system design. `
+    return `${n ? this.questionCount() + ' questions' : 'Questions'} in JavaScript, TypeScript, Python (with NumPy, pandas and Matplotlib), SQL, React, HTML & CSS and system design. `
       + 'Write your answer in the browser, run real tests and see exactly what passed. Free to start, with courses when you want a teacher.';
   });
 
@@ -118,11 +122,13 @@ export class HomeComponent implements OnInit {
   facts = computed<{ label: string; value: string }[]>(() => {
     const m = this.hero()?.metadata as { stats?: { label: string; value: string }[] } | undefined;
     if (m?.stats?.length) return m.stats;
+    // While loading, a fact with no value yet keeps its place (shown as a placeholder); after loading it is left out.
+    const loading = !this.exercisesLoaded() || !this.foldersLoaded();
     return [
       { label: 'Coding questions', value: this.exercises().length ? this.questionCount() : '' },
       { label: 'Step-by-step paths', value: this.folders().length ? String(this.folders().length) : '' },
       { label: 'To start', value: 'Free' },
-    ].filter(f => f.value);
+    ].filter(f => f.value || loading);
   });
 
   readonly services = [
@@ -158,7 +164,7 @@ export class HomeComponent implements OnInit {
     { q: 'How do payments work?',
       a: 'Payments are processed securely by Stripe. Free courses are activated immediately without payment details.' },
     { q: 'What is hands-on coding?',
-      a: 'Coding exercises that run right in your browser, in JavaScript, TypeScript, Python, HTML & CSS, React and PostgreSQL, plus system design and AI system design questions you answer by drawing a diagram that is checked for load, latency, availability and cost. Step-by-step paths take you from easy to advanced one question at a time. Write your solution, press Run tests and see instantly what passed, with hints and a reference solution if you get stuck. The playground lets you practice your own questions with no tests at all.' },
+      a: 'Coding exercises that run right in your browser, in JavaScript, TypeScript, Python (including NumPy, pandas and Matplotlib), HTML & CSS, React and PostgreSQL, plus system design and AI system design questions you answer by drawing a diagram that is checked for load, latency, availability and cost. Step-by-step paths take you from easy to advanced one question at a time. Write your solution, press Run tests and see instantly what passed, with hints and a reference solution if you get stuck. The playground lets you practice your own questions with no tests at all.' },
     { q: 'Do I need to install anything to practice coding?',
       a: 'No. Everything runs in your browser, on any recent computer. Your code is saved in the browser as you type; sign in for free to keep it in your account and track your progress across devices.' },
     { q: 'What are the study materials?',
@@ -202,8 +208,12 @@ export class HomeComponent implements OnInit {
     });
     this.courseSvc.upcomingCohorts(4).subscribe({ next: r => this.cohorts.set(r.data ?? []), error: () => {} });
 
-    this.exerciseSvc.list().subscribe({ next: r => this.exercises.set(r.data ?? []), error: () => {} });
-    this.exerciseSvc.folders().subscribe({ next: r => this.folders.set(r.data ?? []), error: () => {} });
+    this.exerciseSvc.list().subscribe({ next: r => this.exercises.set(r.data ?? []), error: () => this.exercisesLoaded.set(true), complete: () => this.exercisesLoaded.set(true) });
+    this.exerciseSvc.folders().subscribe({
+      next: r => this.folders.set(r.data ?? []),
+      error: () => this.foldersLoaded.set(true),
+      complete: () => this.foldersLoaded.set(true),
+    });
 
     this.resourceSvc.getPublished()
       .pipe(catchError(() => of({ success: false, data: [] as Resource[] })))

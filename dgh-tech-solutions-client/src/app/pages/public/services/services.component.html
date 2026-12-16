@@ -69,17 +69,20 @@
     <div class="container">
       <div class="section-head">
         <div class="section-head__text">
-          <h2 id="pkg-title">Service packages</h2>
-          <p>Defined engagements for common needs.</p>
+          <h2 id="pkg-title">{{ packages().length === 1 ? 'Service package' : 'Service packages' }}</h2>
+          <p>{{ packages().length === 1 ? 'A defined engagement with a clear scope.' : 'Defined engagements for common needs.' }}</p>
         </div>
       </div>
-      <div class="sv-packages">
+      <!-- One package spans the row in two columns instead of sitting alone in a narrow card. -->
+      <div class="sv-packages" [class.sv-packages--single]="packages().length === 1">
         @for (p of packages(); track p._id) {
           <article class="sv-pkg">
-            <h3>{{ p.title }}</h3>
-            <p>{{ p.shortDescription }}</p>
+            <div class="sv-pkg__main">
+              <h3>{{ p.title }}</h3>
+              <p>{{ p.shortDescription }}</p>
+              <a routerLink="/contact" [queryParams]="{ type: 'project', service: p.title }" class="link-arrow">Ask about this package</a>
+            </div>
             @if (p.features?.length) { <ul class="sv-list-plain">@for (f of p.features!; track f) { <li>{{ f }}</li> }</ul> }
-            <a routerLink="/contact" [queryParams]="{ type: 'project', service: p.title }" class="link-arrow">Ask about this package</a>
           </article>
         }
       </div>

@@ -1,4 +1,4 @@
-import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
+import { ApplicationConfig, ErrorHandler, provideZoneChangeDetection } from '@angular/core';
 import {
   provideRouter,
   withInMemoryScrolling,
@@ -10,6 +10,7 @@ import { routes } from './app.routes';
 import { jwtInterceptor } from './core/interceptors/jwt.interceptor';
 import { dueAlertsInterceptor } from './core/interceptors/due-alerts.interceptor';
 import { SelectivePreloadingStrategy } from './core/routing/selective-preloading.strategy';
+import { ReportingErrorHandler } from './core/errors/reporting-error-handler';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -21,5 +22,6 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' })
     ),
     provideHttpClient(withInterceptors([jwtInterceptor, dueAlertsInterceptor])),
+    { provide: ErrorHandler, useClass: ReportingErrorHandler },
   ],
 };

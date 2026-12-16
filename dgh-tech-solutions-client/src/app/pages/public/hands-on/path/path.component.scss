@@ -19,8 +19,7 @@
   .lead { margin: 0; max-width: 64ch; }
   @media (max-width: 640px) { padding: 1.25rem 0 1.5rem; .crumbs { margin-bottom: 1rem; } }
 }
-.pt-head__row { display: flex; align-items: flex-start; gap: 1rem; }
-.pt-head__text { min-width: 0; }
+.pt-head__row { display: flex; align-items: center; gap: .85rem; margin-bottom: .6rem; h1 { margin: 0; min-width: 0; } }
 .pt-head__foot {
   display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin-top: 1.25rem;
   @media (max-width: 560px) { .btn { flex: 1 1 100%; } }

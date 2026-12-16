@@ -219,7 +219,7 @@
             <dd><a [href]="'mailto:' + contactEmail()">{{ contactEmail() }}</a></dd>
           </div>
           @if (contactPhone()) {
-            <div><dt>Phone</dt><dd><a [href]="'tel:' + contactPhone()">{{ contactPhone() }}</a></dd></div>
+            <div><dt>Phone</dt><dd>@if (phoneHref(); as href) { <a [href]="href">{{ contactPhone() }}</a> } @else { {{ contactPhone() }} }</dd></div>
           }
           <div><dt>Response time</dt><dd>{{ responseTime() }}</dd></div>
           <div><dt>Availability</dt><dd>{{ availability() }}</dd></div>

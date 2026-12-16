@@ -3,6 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { AnalyticsService } from '../../../../core/services/analytics.service';
 import { UserGrowth } from '../../../../core/models';
 import { GrowthBar, defaultMonth, monthBars, monthName, niceScale, weekBars } from '../../../../core/utils/user-growth';
+import { PluralPipe } from '../../../../shared/pipes/plural.pipe';
 
 interface ChartView { bars: GrowthBar[]; top: number; ticks: number[]; }
 
@@ -13,7 +14,7 @@ interface ChartView { bars: GrowthBar[]; top: number; ticks: number[]; }
 @Component({
   selector: 'app-user-growth',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, PluralPipe],
   template: `
     <section class="panel" aria-labelledby="growth-title">
       <div class="panel-header">
@@ -68,7 +69,7 @@ interface ChartView { bars: GrowthBar[]; top: number; ticks: number[]; }
               <figcaption>
                 <span class="chart-title">Sign-ups by month, {{ g.year }}</span>
                 <span class="chart-sub">{{ yearJoined() | number }} joined{{ isCurrentYear() ? ' so far' : '' }}
-                  · {{ yearEndTotal() | number }} learners {{ isCurrentYear() ? 'today' : 'at year end' }}</span>
+                  · {{ yearEndTotal() | plural: 'learner' }} {{ isCurrentYear() ? 'today' : 'at year end' }}</span>
               </figcaption>
               <div class="plot" (pointerleave)="hover.set(null)">
                 <div class="grid" aria-hidden="true">
@@ -99,7 +100,7 @@ interface ChartView { bars: GrowthBar[]; top: number; ticks: number[]; }
                     <div class="tip" role="status">
                       <strong>{{ h.bar.count | number }}</strong> sign-ups{{ h.bar.partial ? ' so far' : '' }}
                       <span>{{ h.bar.longLabel }}</span>
-                      @if (h.bar.cumulative !== undefined) { <span>{{ h.bar.cumulative | number }} learners in total</span> }
+                      @if (h.bar.cumulative !== undefined) { <span>{{ h.bar.cumulative | plural: 'learner' }} in total</span> }
                     </div>
                   }
                 }

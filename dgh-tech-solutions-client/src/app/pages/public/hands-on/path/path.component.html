@@ -21,13 +21,12 @@
           <a routerLink="/hands-on">Hands-on</a><span aria-hidden="true">/</span>
           <span>{{ f.title }}</span>
         </nav>
+        <!-- Icon beside the title only; the summary, button and search below all start at the same left edge. -->
         <div class="pt-head__row">
           <app-lang-icon [runtime]="f.runtime" [icon]="f.icon" size="xl" />
-          <div class="pt-head__text">
-            <h1>{{ f.title }}</h1>
-            @if (f.summary) { <p class="lead">{{ f.summary }}</p> }
-          </div>
+          <h1>{{ f.title }}</h1>
         </div>
+        @if (f.summary) { <p class="lead">{{ f.summary }}</p> }
         <div class="pt-head__foot">
           @if (current(); as c) {
             <a class="btn btn--primary" [routerLink]="['/hands-on/path', f.slug, c.key]">{{ levelCta(c) }}</a>

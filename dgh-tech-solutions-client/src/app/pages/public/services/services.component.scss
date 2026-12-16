@@ -44,7 +44,18 @@
 
 // ── Packages ─────────────────────────────────────────────────────────────────
 .sv-packages { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
-.sv-pkg { display: flex; flex-direction: column; gap: .75rem; padding: 1.5rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md); h3 { margin: 0; font-size: 1.15rem; } p { margin: 0; color: var(--body); } .link-arrow { margin-top: auto; } }
+.sv-pkg {
+  display: flex; flex-direction: column; gap: .75rem; padding: 1.5rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md);
+  h3 { margin: 0; font-size: 1.15rem; } p { margin: 0; color: var(--body); }
+}
+.sv-pkg__main { display: contents; .link-arrow { order: 3; margin-top: auto; } }
+.sv-packages--single {
+  grid-template-columns: 1fr;
+  .sv-pkg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 3rem; padding: 2rem; align-items: start;
+    @media (max-width: 720px) { grid-template-columns: 1fr; padding: 1.5rem; } }
+  .sv-pkg__main { display: flex; flex-direction: column; gap: .75rem; .link-arrow { margin-top: .5rem; } }
+  .sv-list-plain { columns: 2; column-gap: 2rem; margin: 0; @media (max-width: 520px) { columns: 1; } }
+}
 
 // ── Process ──────────────────────────────────────────────────────────────────
 .sv-steps {

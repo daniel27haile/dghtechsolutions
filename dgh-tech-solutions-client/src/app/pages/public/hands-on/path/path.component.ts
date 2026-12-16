@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ShareMenuComponent } from '../../../../shared/components/share-menu/share-menu.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { Title } from '@angular/platform-browser';
+import { SeoService } from '../../../../core/services/seo.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ExerciseService } from '../../../../core/services/exercise.service';
 import { UserAuthService } from '../../../../core/services/user-auth.service';
@@ -36,6 +37,7 @@ export class PathComponent {
   private api = inject(ExerciseService);
   private route = inject(ActivatedRoute);
   private title = inject(Title);
+  private seo = inject(SeoService);
   private router = inject(Router);
   private toast = inject(ToastService);
   readonly userAuth = inject(UserAuthService);
@@ -94,6 +96,7 @@ export class PathComponent {
       const level = levelParam ? levelFromKey(levelParam) : null;
       this.levelValue.set(level);
       this.notFound.set(!!levelParam && !level);
+      if (levelParam && !level) this.seo.markNotFound();
       if (slug !== this.slug || !this.folder()) { this.slug = slug; this.load(); }
       else this.afterChange();
       if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
@@ -107,7 +110,7 @@ export class PathComponent {
       next: res => { this.folder.set(res.data ?? null); this.loading.set(false); this.afterChange(); },
       error: err => {
         this.loading.set(false);
-        if (err?.status === 404) this.notFound.set(true); else this.error.set(true);
+        if (err?.status === 404) { this.notFound.set(true); this.seo.markNotFound(); } else this.error.set(true);
       },
     });
   }
@@ -122,6 +125,7 @@ export class PathComponent {
     this.contentsOpen.set(false);
     this.tab.set(info && (info.state === 'new' || info.state === 'empty') && this.level()!.notes.length ? 'notes' : 'questions');
     this.title.setTitle(`${info ? info.label + ' · ' : ''}${f.title} | Hands-on | DGH Tech Solutions`);
+    this.seo.setDescription(this.level()?.intro ? `${f.title}, ${info?.label ?? ''} level: ${this.level()!.intro}` : f.summary);
   }
 
   /** Show another page of questions and bring the top of the list into view. */

@@ -5,6 +5,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
+import { SeoService } from '../../../../core/services/seo.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type * as MonacoNs from 'monaco-editor';
 import { ExerciseService } from '../../../../core/services/exercise.service';
@@ -83,6 +84,7 @@ export class ExerciseComponent implements OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private title = inject(Title);
+  private seo = inject(SeoService);
   private toast = inject(ToastService);
   private zone = inject(NgZone);
   private destroyRef = inject(DestroyRef);
@@ -293,6 +295,7 @@ export class ExerciseComponent implements OnDestroy {
         this.progress.set(ex.progress ?? null);
         this.loading.set(false);
         this.title.setTitle(`${ex.title || 'Locked question'} | Hands-on | DGH Tech Solutions`);
+        if (ex.summary) this.seo.setDescription(ex.summary);
         this.outputTab.set(['web', 'react'].includes(ex.runtime) ? 'preview' : 'console');
         if (!ex.locked) {
           if (ex.runtime === 'python') this.warmPython();
@@ -303,7 +306,7 @@ export class ExerciseComponent implements OnDestroy {
       error: err => {
         if (seq !== this.loadSeq) return;
         this.loading.set(false);
-        if (err?.status === 404) this.notFound.set(true);
+        if (err?.status === 404) { this.notFound.set(true); this.seo.markNotFound(); }
         else this.loadError.set('This exercise could not be loaded. Check your connection and try again.');
       },
     });

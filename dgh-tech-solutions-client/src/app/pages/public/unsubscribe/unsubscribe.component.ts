@@ -1,5 +1,4 @@
-import { Component, OnDestroy, inject, signal } from '@angular/core';
-import { Meta } from '@angular/platform-browser';
+import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UserAuthService } from '../../../core/services/user-auth.service';
 
@@ -54,22 +53,16 @@ import { UserAuthService } from '../../../core/services/user-auth.service';
     .unsub__secondary { display: inline-block; font-size: var(--fs-sm); }
   `],
 })
-export class UnsubscribeComponent implements OnDestroy {
+// Not indexed: the route has data.noindex, applied by SeoService.
+export class UnsubscribeComponent {
   private route = inject(ActivatedRoute);
   private userAuth = inject(UserAuthService);
-  private meta = inject(Meta);
 
   private u = this.route.snapshot.queryParamMap.get('u') ?? '';
   private t = this.route.snapshot.queryParamMap.get('t') ?? '';
 
   state = signal<'ready' | 'working' | 'done' | 'invalid'>(this.u && this.t ? 'ready' : 'invalid');
   message = signal('');
-
-  constructor() {
-    this.meta.updateTag({ name: 'robots', content: 'noindex' });
-  }
-
-  ngOnDestroy(): void { this.meta.removeTag('name="robots"'); }
 
   confirm(): void {
     this.state.set('working');

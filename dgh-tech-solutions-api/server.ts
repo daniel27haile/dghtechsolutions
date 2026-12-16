@@ -10,7 +10,7 @@ import connectDB from './config/db';
 import errorHandler from './middleware/errorHandler';
 import { sanitizeBody } from './middleware/sanitize';
 import { requestLog } from './middleware/requestLog';
-import { apiLimiter, qrScanLimiter } from './middleware/rateLimiter';
+import { apiLimiter, qrScanLimiter, clientErrorLimiter } from './middleware/rateLimiter';
 import { publicCache, clearsPublicCache } from './middleware/publicCache';
 import { redirect } from './controllers/qrCodeController';
 
@@ -39,6 +39,8 @@ import workspaceInsightsRoutes from './routes/workspaceInsights';
 import studyTrackRoutes       from './routes/studyTracks';
 import courseRoutes           from './routes/courses';
 import shareRoutes from './routes/share';
+import { sitemap } from './controllers/sitemapController';
+import { reportClientError } from './controllers/clientErrorController';
 import exerciseRoutes         from './routes/exercises';
 import playgroundRoutes       from './routes/playgrounds';
 import announcementRoutes     from './routes/announcements';
@@ -160,9 +162,14 @@ app.use('/api/exercises',         exerciseRoutes);
 app.use('/api/playgrounds',       playgroundRoutes);
 app.use('/api/announcements',     announcementRoutes);
 app.use('/api/share',             shareRoutes);
+// Browser error reports from the site (logged as one JSON line; see clientErrorController).
+app.post('/api/client-errors', clientErrorLimiter, reportClientError);
 
 // Public QR redirect — outside /api/ prefix, rate-limited separately
 app.get('/q/:slug', qrScanLimiter, redirect);
+
+// Sitemap built from the database (nginx sends /sitemap.xml here); cached in memory for 10 minutes.
+app.get('/sitemap.xml', sitemap);
 
 // 404 handler
 app.use((req: Request, res: Response) => {

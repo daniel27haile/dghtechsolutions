@@ -3,7 +3,8 @@ import { finalize, forkJoin, of, catchError, map } from 'rxjs';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl, Title } from '@angular/platform-browser';
+import { SeoService } from '../../../../core/services/seo.service';
 import { ResourceService } from '../../../../core/services/resource.service';
 import { PaymentService } from '../../../../core/services/payment.service';
 import { UserAuthService } from '../../../../core/services/user-auth.service';
@@ -58,6 +59,7 @@ export class ResourceDetailComponent implements OnInit, OnDestroy {
   private pdfPreviewObjectUrl: string | null = null;
   loading        = signal(true);
   errorMsg       = signal('');
+  private seo = inject(SeoService);
 
   // ── MCQ state ──────────────────────────────────────────────────────────────
   currentQIndex     = signal(0);
@@ -310,6 +312,14 @@ export class ResourceDetailComponent implements OnInit, OnDestroy {
     private reviewSvc:   ReviewService,
     private progressSvc: ProgressService,
   ) {
+    // The tab title and search description follow the study material once it loads.
+    const title = inject(Title), seo = this.seo;
+    effect(() => {
+      const r = this.resource();
+      if (!r?.title) return;
+      title.setTitle(`${r.title} | Study materials | DGH Tech Solutions`);
+      if (r.description) seo.setDescription(r.description);
+    });
     // Each screen change starts at the top, so a learner who scrolled the overview isn't dropped mid-page.
     effect(() => {
       this.learningMode(); this.finished(); this.showPhaseComplete();
@@ -355,7 +365,7 @@ export class ResourceDetailComponent implements OnInit, OnDestroy {
     } else {
       this.resourceSvc.getById(id).subscribe({
         next:  (r) => { this.resource.set(r.data ?? null); this.loadContent(id); },
-        error: ()  => { this.errorMsg.set('This study material could not be found.'); this.loading.set(false); },
+        error: ()  => { this.errorMsg.set('This study material could not be found.'); this.loading.set(false); this.seo.markNotFound(); },
       });
     }
   }

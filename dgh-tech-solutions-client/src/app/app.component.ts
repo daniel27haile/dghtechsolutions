@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router, NavigationEnd, NavigationCancel, NavigationError, RouterOutlet } from '@angular/router';
 import { AnalyticsService } from './core/services/analytics.service';
+import { SeoService } from './core/services/seo.service';
 
 @Component({
   selector: 'app-root',
@@ -34,10 +35,11 @@ import { AnalyticsService } from './core/services/analytics.service';
 export class AppComponent implements OnInit {
   initializing = true;
 
-  constructor(private analytics: AnalyticsService, private router: Router) {}
+  constructor(private analytics: AnalyticsService, private seo: SeoService, private router: Router) {}
 
   ngOnInit(): void {
     this.analytics.init();
+    this.seo.init();
 
     // Hide the loader after the first navigation completes (covers refresh + deep links)
     const sub = this.router.events.subscribe((event) => {

@@ -1,18 +1,20 @@
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { DomSanitizer, Meta, Title } from '@angular/platform-browser';
+import { DomSanitizer, Title } from '@angular/platform-browser';
+import { SeoService } from '../../../core/services/seo.service';
 import { Course, CourseCohort, CourseLesson, EnrollmentFormat } from '../../../core/models';
 import { toVideo } from '../../../core/utils/video';
 import { CourseService, effectivePrice, formatUsd } from '../../../core/services/course.service';
 import { UserAuthService } from '../../../core/services/user-auth.service';
 import { CourseExercisesComponent } from '../../../shared/components/course-exercises/course-exercises.component';
 import { CourseCoverComponent } from '../../../shared/components/course-cover/course-cover.component';
+import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 
 @Component({
   selector: 'app-course-detail',
   standalone: true,
-  imports: [RouterLink, DatePipe, CourseCoverComponent, CourseExercisesComponent],
+  imports: [RouterLink, DatePipe, CourseCoverComponent, CourseExercisesComponent, PluralPipe],
   templateUrl: './course-detail.component.html',
   styleUrls: ['./course-detail.component.scss'],
 })
@@ -21,7 +23,7 @@ export class CourseDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private title = inject(Title);
-  private meta = inject(Meta);
+  private seo = inject(SeoService);
   userAuth = inject(UserAuthService);
 
   course = signal<Course | null>(null);
@@ -104,10 +106,10 @@ export class CourseDetailComponent implements OnInit {
         const firstOpen = c.live.cohorts.find(x => !x.hasStarted && x.seatsLeft !== 0);
         this.cohortId.set(firstOpen?._id ?? null);
         this.title.setTitle(`${c.title} | DGH Tech Solutions`);
-        this.meta.updateTag({ name: 'description', content: c.subtitle || c.description.slice(0, 155) });
+        this.seo.setDescription(c.subtitle || c.description.slice(0, 155));
         this.loading.set(false);
       },
-      error: () => { this.notFound.set(true); this.loading.set(false); },
+      error: () => { this.notFound.set(true); this.loading.set(false); this.seo.markNotFound(); },
     });
   }
 

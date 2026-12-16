@@ -39,7 +39,7 @@
           <p class="cd-hero__by">Taught by <strong>{{ c.instructor.name }}</strong>@if (c.instructor.title) {, {{ c.instructor.title }}}</p>
         }
         @if ((c.enrolledCount ?? 0) >= 25) {
-          <p class="cd-hero__by">{{ c.enrolledCount }} learners enrolled</p>
+          <p class="cd-hero__by">{{ c.enrolledCount | plural: 'learner' }} enrolled</p>
         }
       </div>
     </div>
@@ -120,7 +120,7 @@
           <div class="cd-sec__head">
             <div>
               <h2>Curriculum</h2>
-              <p class="cd-muted">{{ c.curriculum.length }} modules, {{ lessonTotal() }} lessons@if (c.selfPaced.enabled && c.selfPaced.durationHours) {, {{ c.selfPaced.durationHours }} hours of content}</p>
+              <p class="cd-muted">{{ c.curriculum.length | plural: 'module' }}, {{ lessonTotal() | plural: 'lesson' }}@if (c.selfPaced.enabled && c.selfPaced.durationHours) {, {{ c.selfPaced.durationHours }} hours of content}</p>
             </div>
             <button type="button" class="text-btn" (click)="expandAll()">
               {{ openModules().size === c.curriculum.length ? 'Collapse all' : 'Expand all' }}
@@ -325,7 +325,7 @@
           <ul class="enroll-card__incl">
             @if (format() === 'SELF_PACED') {
               <li>{{ accessLabel(c.selfPaced.accessDays) }}</li>
-              @if (c.selfPaced.lessonCount) { <li>{{ c.selfPaced.lessonCount }} lessons</li> }
+              @if (c.selfPaced.lessonCount) { <li>{{ c.selfPaced.lessonCount | plural: 'lesson' }}</li> }
               @for (i of extraIncludes(c.selfPaced.includes, accessLabel(c.selfPaced.accessDays), c.certificate && 'Certificate of completion'); track i) { <li>{{ i }}</li> }
             } @else {
               @if (c.live.durationWeeks) { <li>{{ c.live.durationWeeks }} weeks, {{ c.live.sessionsPerWeek }}× per week</li> }

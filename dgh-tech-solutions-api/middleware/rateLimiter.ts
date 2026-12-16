@@ -66,3 +66,12 @@ export const qrScanLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
+
+/** Browser error reports: a page stuck in an error loop can't flood the log. */
+export const clientErrorLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => { res.status(204).end(); },
+});

@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, timer } from 'rxjs';
 import { AnnouncementService } from '../../../core/services/announcement.service';
 import { Announcement, AnnouncementsOverview } from '../../../core/models';
+import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 
 const SUBJECT_MAX = 150;
 const BODY_MAX = 20000;
@@ -16,7 +17,7 @@ export function previewParagraphs(body: string): string[][] {
 @Component({
   selector: 'app-admin-announcements',
   standalone: true,
-  imports: [DatePipe, DecimalPipe],
+  imports: [DatePipe, DecimalPipe, PluralPipe],
   template: `
     <div class="admin-page">
       <div class="page-header">
@@ -44,7 +45,7 @@ export function previewParagraphs(body: string): string[][] {
 
         <div class="audience">
           <span class="audience__n">{{ d.subscribers | number }}</span>
-          <span>of {{ d.learners | number }} learners get announcements</span>
+          <span>of {{ d.learners | plural: 'learner' }} get announcements</span>
         </div>
 
         <div class="compose">

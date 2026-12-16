@@ -55,6 +55,7 @@
   dd { margin: 0; font-size: 1.5rem; font-weight: var(--fw-bold); color: var(--ink); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   @media (max-width: 640px) { gap: 1.5rem; margin-top: 2rem; dd { font-size: 1.25rem; } }
 }
+.hero__fact-sk { display: inline-block; width: 3.25rem; height: 1.25em; vertical-align: middle; border-radius: 6px; }
 .hero__copy, .hero__side { min-width: 0; }
 .hero__img {
   display: block; width: 100%; max-height: 440px; object-fit: cover;
@@ -77,6 +78,8 @@
   &:hover { border-color: var(--line-2); box-shadow: var(--shadow-xs); strong { color: var(--brand); } .path__go { color: var(--brand); transform: translateX(2px); } }
   &:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 }
+.path--sk { pointer-events: none; .path__text { gap: .45rem; } }
+.path__sk-icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: var(--radius-sm); }
 .path--plain { background: transparent; border-style: dashed; border-color: var(--line-2); &:hover { background: #fff; } }
 @media (max-width: 560px) {
   .path { gap: .6rem; padding: .7rem .75rem; }

@@ -27,7 +27,8 @@
   &:hover { background: rgba(255,255,255,.14); color: #fff; }
 }
 
-h4 { font-family: var(--font-sans); font-size: .8125rem; font-weight: 600; color: #fff; letter-spacing: .02em; margin: 0 0 1rem; }
+// Column titles are h2 (the page's h1 → h2 order stays intact for screen readers), styled small.
+.ft-heading { font-family: var(--font-sans); line-height: 1.4; font-size: .8125rem; font-weight: 600; color: #fff; letter-spacing: .02em; margin: 0 0 1rem; }
 ul { display: flex; flex-direction: column; gap: .65rem; }
 ul a, .footer__contact a:not(.btn) { display: inline-block; padding: .2rem 0; font-size: .9rem; color: #a9b6cb; transition: color .15s; &:hover { color: #fff; } }
 ul { gap: .35rem; }

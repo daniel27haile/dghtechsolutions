@@ -14,7 +14,7 @@ export const routes: Routes = [
       {
         path: '',
         loadComponent: () => import('./pages/public/home/home.component').then((m) => m.HomeComponent),
-        title: 'DGH Tech Solutions | Professional Web Development & Cloud Services',
+        title: 'DGH Tech Solutions | Coding Practice, Courses & Software Development',
       },
       // The course catalog lives in the learning hub; keep /courses links working (query params are preserved).
       { path: 'courses', pathMatch: 'full', redirectTo: 'resources' },
@@ -23,11 +23,13 @@ export const routes: Routes = [
         canActivate: [userAuthGuard],
         loadComponent: () => import('./pages/public/learn/learn.component').then((m) => m.LearnComponent),
         title: 'Learning | DGH Tech Solutions',
+        data: { noindex: true },
       },
       {
         path: 'courses/:slug/enroll',
         loadComponent: () => import('./pages/public/enroll/enroll.component').then((m) => m.EnrollComponent),
         title: 'Enroll | DGH Tech Solutions',
+        data: { noindex: true },
       },
       {
         path: 'courses/:slug',
@@ -42,31 +44,44 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/public/enrollment-success/enrollment-success.component').then((m) => m.EnrollmentSuccessComponent),
         title: 'Enrollment Confirmed | DGH Tech Solutions',
+        data: { noindex: true },
       },
       {
         path: 'services',
         loadComponent: () => import('./pages/public/services/services.component').then((m) => m.ServicesComponent),
-        title: 'Web Development Services | DGH Tech Solutions',
-        data: { preload: true },
+        title: 'Software Development & AI Services | DGH Tech Solutions',
+        data: {
+          preload: true,
+          description: 'Web applications, AI assistant integration, cloud and DevOps, API integration and private team training, built by the engineers who teach our courses. Free discovery call, reply within one business day.',
+        },
       },
       {
         path: 'about',
         loadComponent: () => import('./pages/public/about/about.component').then((m) => m.AboutComponent),
-        title: 'About DGH Tech Solutions | Full-Stack Web Development',
-        data: { preload: true },
+        title: 'About DGH Tech Solutions | Engineers Who Build and Teach',
+        data: {
+          preload: true,
+          description: 'DGH Tech Solutions is a software development and training company: we build web applications, AI assistants and cloud infrastructure, and teach those skills through courses, coding practice and study materials.',
+        },
       },
       {
         path: 'contact',
         loadComponent: () => import('./pages/public/contact/contact.component').then((m) => m.ContactComponent),
         title: 'Contact Us | DGH Tech Solutions',
-        data: { preload: true },
+        data: {
+          preload: true,
+          description: 'Ask about a course, request a project, arrange team training or get help with your account. We reply within one business day.',
+        },
       },
       {
         path: 'resources',
         loadComponent: () =>
           import('./pages/public/learning-hub/learning-hub.component').then((m) => m.LearningHubComponent),
         title: 'Courses & Learning Resources | DGH Tech Solutions',
-        data: { preload: true },
+        data: {
+          preload: true,
+          description: 'Self-paced courses, live online classes and interview study materials (quizzes, flashcards and PDF guides), free and paid, in one place.',
+        },
       },
       {
         path: 'resources/:id',
@@ -81,6 +96,9 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/public/hands-on/hands-on-list/hands-on-list.component').then((m) => m.HandsOnListComponent),
         title: 'Hands-on Coding Exercises | DGH Tech Solutions',
+        data: {
+          description: 'Over 900 coding questions with real tests that run in your browser: JavaScript, TypeScript, Python, NumPy, pandas, Matplotlib, SQL, React, HTML & CSS, system design and AI system design. Step-by-step paths from easy to advanced, free to start.',
+        },
       },
       // Playground routes must come before 'hands-on/:slug'.
       {
@@ -88,6 +106,9 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/public/hands-on/playground/playground.component').then((m) => m.PlaygroundComponent),
         title: 'Code Playground | DGH Tech Solutions',
+        data: {
+          description: 'Write and run JavaScript, TypeScript, Python (with NumPy, pandas and Matplotlib), SQL, React and HTML & CSS in your browser, with nothing to install.',
+        },
       },
       {
         path: 'hands-on/playground/:id',
@@ -95,6 +116,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/public/hands-on/playground/playground.component').then((m) => m.PlaygroundComponent),
         title: 'Code Playground | DGH Tech Solutions',
+        data: { noindex: true },
       },
       // Step-by-step paths (exercise folders): Easy → Medium → Advanced.
       {
@@ -121,12 +143,16 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/public/login/login.component').then((m) => m.UserLoginComponent),
         title: 'Sign In | DGH Tech Solutions',
+        data: { noindex: true },
       },
       {
         path: 'signup',
         loadComponent: () =>
           import('./pages/public/signup/signup.component').then((m) => m.UserSignupComponent),
         title: 'Create Account | DGH Tech Solutions',
+        data: {
+          description: 'Create a free DGH account to save your coding progress, unlock every practice level, and plan your study and job search in one workspace.',
+        },
       },
       // Older links (emails, bookmarks) still work: the library lives in the workspace now.
       { path: 'my-library', pathMatch: 'full', redirectTo: 'workspace/library' },
@@ -135,6 +161,7 @@ export const routes: Routes = [
         canActivate: [userAuthGuard],
         loadComponent: () =>
           import('./pages/public/workspace/workspace.component').then((m) => m.WorkspaceComponent),
+        data: { noindex: true },
         children: [
           { path: '', redirectTo: 'overview', pathMatch: 'full' },
           {
@@ -202,11 +229,13 @@ export const routes: Routes = [
             (m) => m.PaymentSuccessComponent
           ),
         title: 'Payment Successful | DGH Tech Solutions',
+        data: { noindex: true },
       },
       {
         path: 'unsubscribe',
         loadComponent: () => import('./pages/public/unsubscribe/unsubscribe.component').then((m) => m.UnsubscribeComponent),
         title: 'Unsubscribe | DGH Tech Solutions',
+        data: { noindex: true },
       },
       {
         path: 'privacy-policy',
@@ -227,6 +256,7 @@ export const routes: Routes = [
     path: 'admin/login',
     loadComponent: () => import('./pages/admin/login/login.component').then((m) => m.LoginComponent),
     title: 'Admin Login',
+    data: { noindex: true },
   },
 
   // ── Admin (protected) ─────────────────────────────────────────────────────
@@ -235,6 +265,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () =>
       import('./layouts/admin-layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
+    data: { noindex: true },
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       {
@@ -489,6 +520,21 @@ export const routes: Routes = [
     ],
   },
 
-  // ── Fallback — redirect unknown URLs to the public home page ─────────────
-  { path: '**', redirectTo: '' },
+  // ── Not found ─────────────────────────────────────────────────────────────
+  // Unknown addresses show a real "page not found" page inside the public layout (not a silent
+  // redirect home, which hides broken links and counts as a soft 404), and ask not to be indexed.
+  // Last on purpose: a wildcard earlier in the list would also catch /admin/... addresses.
+  {
+    path: '**',
+    loadComponent: () =>
+      import('./layouts/public-layout/public-layout.component').then((m) => m.PublicLayoutComponent),
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./pages/public/not-found/not-found.component').then((m) => m.NotFoundComponent),
+        title: 'Page Not Found | DGH Tech Solutions',
+        data: { noindex: true },
+      },
+    ],
+  },
 ];

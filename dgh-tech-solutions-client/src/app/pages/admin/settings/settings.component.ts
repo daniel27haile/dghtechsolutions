@@ -1,5 +1,5 @@
 import { Component, OnInit, signal } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { SettingsService } from '../../../core/services/settings.service';
 
 import { IconComponent } from '../../../shared/components/icon/icon.component';
@@ -38,12 +38,18 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
             <div class="section-header">Contact</div>
             <div class="row-2">
               <div class="form-group">
-                <label>Email</label>
-                <input formControlName="email" class="form-control" type="email" />
+                <label for="st-email">Email</label>
+                <input id="st-email" formControlName="email" class="form-control" type="email" aria-describedby="st-email-err" />
+                @if (form.get('email')?.invalid && form.get('email')?.touched) {
+                  <p id="st-email-err" class="field-error" role="alert">Enter a full email address, like contact&#64;dghtechsolutions.com.</p>
+                }
               </div>
               <div class="form-group">
-                <label>Phone</label>
-                <input formControlName="phone" class="form-control" />
+                <label for="st-phone">Phone</label>
+                <input id="st-phone" formControlName="phone" class="form-control" type="tel" placeholder="+1 206 555 0100" aria-describedby="st-phone-err" />
+                @if (form.get('phone')?.invalid && form.get('phone')?.touched) {
+                  <p id="st-phone-err" class="field-error" role="alert">Use digits only (spaces, +, ( ), - and . are fine), at least 7. Leave it empty to hide the phone number.</p>
+                }
               </div>
             </div>
             <div class="form-group">
@@ -112,6 +118,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
     </div>
   `,
   styles: [`
+    .field-error { margin: .35rem 0 0; font-size: var(--fs-sm, .85rem); color: #b91c1c; }
     .admin-page { max-width:900px; }
     .page-header { display:flex; align-items:center; gap:1rem; margin-bottom:1.5rem; }
     h1 { font-size:var(--fs-2xl); font-weight:700; color:var(--clr-dark); margin:0; }
@@ -141,8 +148,9 @@ export class AdminSettingsComponent implements OnInit {
     this.form = this.fb.group({
       businessName:    [''],
       logoText:        [''],
-      email:           [''],
-      phone:           [''],
+      email:           ['', Validators.email],
+      // Shown on every page and dialed from the Contact page, so it must be a real number (or empty).
+      phone:           ['', Validators.pattern(/^\s*(\+?[\d\s().-]{7,})?\s*$/)],
       location:        [''],
       linkedin:        [''],
       github:          [''],
@@ -185,6 +193,11 @@ export class AdminSettingsComponent implements OnInit {
   }
 
   save(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.errorMsg.set('Fix the highlighted fields before saving.');
+      return;
+    }
     this.saving.set(true);
     this.saved.set(false);
     this.errorMsg.set('');

@@ -101,7 +101,7 @@
           <section class="step">
             <header class="step__head">
               <span class="step__num">3</span>
-              <div><h2>Confirm</h2><p>{{ price() === 0 ? 'This format is free — confirm to get access.' : 'You will be redirected to Stripe to pay securely.' }}</p></div>
+              <div><h2>Confirm</h2><p>{{ price() === 0 ? 'This format is free. Confirm to get access.' : 'You will be redirected to Stripe to pay securely.' }}</p></div>
             </header>
 
             @if (alreadyEnrolled()) {
@@ -155,10 +155,13 @@
             <div class="summary__total"><span>Total</span><strong>{{ price() === 0 ? 'Free' : usd(price()) }}</strong></div>
 
             <ul class="summary__trust">
-              <li>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-                Secure payment processed by Stripe
-              </li>
+              <!-- Free formats take no payment, so the payment line would only confuse. -->
+              @if (price() > 0) {
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                  Secure payment processed by Stripe
+                </li>
+              }
               <li>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                 Questions? <a routerLink="/contact" [queryParams]="{ type: 'course', course: c.slug, intent: 'enrollment' }">Contact us</a>

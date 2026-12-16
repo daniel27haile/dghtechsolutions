@@ -103,7 +103,7 @@
           @if (d.course.curriculum.length) {
             <section class="lx-intro">
               <h2>Course materials</h2>
-              <p>{{ lessons().length }} lessons across {{ d.course.curriculum.length }} modules. Recordings and notes are added here as the course progresses.</p>
+              <p>{{ lessons().length | plural: 'lesson' }} across {{ d.course.curriculum.length | plural: 'module' }}. Recordings and notes are added here as the course progresses.</p>
               <button type="button" class="btn btn--secondary" (click)="open(lessons()[0])">Start with lesson 1</button>
             </section>
           }

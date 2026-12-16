@@ -106,6 +106,11 @@ export class ContactComponent implements OnInit {
 
   readonly contactEmail = computed(() => this.meta('email') || this.settings()?.email || 'info@dghtechsolutions.com');
   readonly contactPhone = computed(() => this.meta('phone') || this.settings()?.phone || '');
+  /** tel: link target, only for a number that can actually be dialed (digits, spaces, + ( ) - .), else null. */
+  readonly phoneHref = computed(() => {
+    const p = this.contactPhone().trim();
+    return /^\+?[\d\s().-]{7,}$/.test(p) ? 'tel:' + p.replace(/[^\d+]/g, '') : null;
+  });
   readonly contactLocation = computed(() => this.meta('location') || this.settings()?.location || 'Seattle, WA and remote');
   readonly responseTime = computed(() => this.meta('responseTime') || 'Within one business day');
   readonly availability = computed(() => this.meta('availability') || 'Monday–Friday');
