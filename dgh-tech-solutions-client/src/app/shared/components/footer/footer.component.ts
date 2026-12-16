@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { SettingsService } from '../../../core/services/settings.service';
 import { SiteContentService } from '../../../core/services/site-content.service';
 import { SiteSettings, SiteContentSection } from '../../../core/models';
+import { whenIdle } from '../../../core/utils/when-idle';
 
 @Component({
   selector: 'app-footer',
@@ -23,7 +24,13 @@ export class FooterComponent implements OnInit {
   constructor(
     private settingsService: SettingsService,
     private contentSvc: SiteContentService,
-  ) {}
+  ) {
+    // The footer starts below the fold: its text can wait until the page is idle.
+    whenIdle(() => this.contentSvc.getByKey('footer.main').subscribe({
+      next: (r) => this.footerContent.set(r.data),
+      error: () => {},
+    }));
+  }
 
   ngOnInit(): void {
     // Trigger the initial HTTP fetch (no-op if already cached)
@@ -34,9 +41,5 @@ export class FooterComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(s => this.settings.set(s));
 
-    this.contentSvc.getByKey('footer.main').subscribe({
-      next: (r) => this.footerContent.set(r.data),
-      error: () => {},
-    });
   }
 }

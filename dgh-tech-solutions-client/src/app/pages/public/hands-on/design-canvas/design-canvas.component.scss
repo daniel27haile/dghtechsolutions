@@ -5,7 +5,7 @@ app-design-canvas { display: block; height: 100%; min-height: 0; container-type:
 
 .dc {
   --dc-line: var(--line, #e2e8f0);
-  --dc-edge: #64748b;
+  --dc-edge: #5c6b80;
   --dc-edge-selected: var(--brand, #1b5bd9);
   --dc-ok: var(--success, #15803d);
   --dc-busy: var(--warning, #b45309);
@@ -94,7 +94,7 @@ app-design-canvas { display: block; height: 100%; min-height: 0; container-type:
   &:hover:not(:disabled) { background: var(--surface-2, #f1f5f9); border-color: var(--dc-line); }
   &:disabled { opacity: .45; cursor: default; }
   &__icon { width: 22px; height: 22px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 5px;
-    color: var(--dc-type, #64748b); background: color-mix(in srgb, var(--dc-type, #64748b) 12%, #fff); }
+    color: var(--dc-type, #5c6b80); background: color-mix(in srgb, var(--dc-type, #5c6b80) 12%, #fff); }
 }
 
 .dc-stage { position: relative; flex: 1; min-width: 0; min-height: 0; background: var(--surface, #f8fafc); }
@@ -163,7 +163,7 @@ app-design-canvas { display: block; height: 100%; min-height: 0; container-type:
   // The block type: its icon in the type colour, then its name (no coloured side borders).
   &__type { display: inline-flex; align-items: center; gap: .35rem; font-size: 10.5px; color: var(--muted);
   }
-  &__icon { flex: none; color: var(--dc-type, #64748b); }
+  &__icon { flex: none; color: var(--dc-type, #5c6b80); }
   &__flag { font-size: 10px; font-weight: 700; color: #fff; background: var(--dc-bad); border-radius: 3px; padding: 0 .3rem; }
   &__marks { display: inline-flex; align-items: center; gap: .25rem; }
   &__note { display: inline-flex; color: var(--brand); }
@@ -201,7 +201,7 @@ app-design-canvas { display: block; height: 100%; min-height: 0; container-type:
 @media (pointer: coarse) { .dc-port { width: 18px; height: 18px; margin-top: -9px; &--in { left: -10px; } &--out { right: -10px; } } }
 
 // One colour per kind of block (a hint only: the type is always written on the block).
-.dc-type--client { --dc-type: #64748b; }
+.dc-type--client { --dc-type: #5c6b80; }
 .dc-type--cdn, .dc-type--loadBalancer, .dc-type--apiGateway { --dc-type: #0e7490; }
 .dc-type--appServer, .dc-type--worker, .dc-type--realtimeGateway, .dc-type--authService, .dc-type--idService { --dc-type: #1b5bd9; }
 .dc-type--cache { --dc-type: #c2410c; }

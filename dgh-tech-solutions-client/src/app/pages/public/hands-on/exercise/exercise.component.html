@@ -36,16 +36,26 @@
           @if (isPassed()) { <span class="badge badge--success">Passed</span> }
           @if (nav(); as p) {
             <span class="ex-pos">
-              <a class="ex-pos__btn" [class.is-off]="!p.prev" [routerLink]="p.prev ? ['/hands-on', p.prev.slug] : null"
-                 [attr.aria-disabled]="!p.prev" [attr.aria-label]="p.prev ? 'Previous ' + p.unit + ': ' + p.prev.title : 'No previous ' + p.unit" [attr.tabindex]="p.prev ? null : -1">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
-              </a>
+              <!-- At either end the arrow is shown dimmed, as a plain element: a link that goes nowhere confuses screen readers and crawlers. -->
+              @if (p.prev; as prev) {
+                <a class="ex-pos__btn" [routerLink]="['/hands-on', prev.slug]" [attr.aria-label]="'Previous ' + p.unit + ': ' + prev.title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+                </a>
+              } @else {
+                <span class="ex-pos__btn is-off" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></span>
+              }
               <span class="ex-pos__text">{{ p.label }}</span>
-              <a class="ex-pos__btn" [class.is-off]="!p.next" [routerLink]="p.next ? ['/hands-on', p.next.slug] : null"
-                 [attr.aria-disabled]="!p.next" [attr.aria-label]="p.next ? 'Next ' + p.unit + ': ' + p.next.title : 'No next ' + p.unit" [attr.tabindex]="p.next ? null : -1">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-              </a>
+              @if (p.next; as next) {
+                <a class="ex-pos__btn" [routerLink]="['/hands-on', next.slug]" [attr.aria-label]="'Next ' + p.unit + ': ' + next.title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                </a>
+              } @else {
+                <span class="ex-pos__btn is-off" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+              }
             </span>
+          } @else if (ex.folder) {
+            <!-- Holds the place of the pager while the path loads, so the row does not wrap later and move the page. -->
+            <span class="ex-pos ex-pos--placeholder" aria-hidden="true"><span class="ex-pos__btn"></span><span class="ex-pos__text">{{ levelLabels[ex.level] }} · 10 of 20</span><span class="ex-pos__btn"></span></span>
           }
           @if (!ex.locked && ex.shareToken) {
             <app-share-menu [url]="shareUrl(ex)" [text]="shareText(ex)" heading="Share this question"
@@ -103,11 +113,13 @@
         } @else {
         <!-- Instructions / hints -->
         <aside class="ex-info" aria-label="Exercise brief">
-          <div class="ex-tabs" role="tablist" aria-label="Exercise brief">
-            <button type="button" role="tab" id="ex-lt-i" aria-controls="ex-lp-i" [attr.aria-selected]="leftTab() === 'instructions'" [class.is-active]="leftTab() === 'instructions'" (click)="leftTab.set('instructions')">Instructions</button>
-            <button type="button" role="tab" id="ex-lt-h" aria-controls="ex-lp-h" [attr.aria-selected]="leftTab() === 'hints'" [class.is-active]="leftTab() === 'hints'" (click)="leftTab.set('hints')">
-              Hints @if (ex.hints?.length) { <span class="ex-count">{{ ex.hints!.length }}</span> }
-            </button>
+          <div class="ex-tabs">
+            <div class="ex-tabs__list" role="tablist" aria-label="Exercise brief">
+              <button type="button" role="tab" id="ex-lt-i" aria-controls="ex-lp-i" [attr.aria-selected]="leftTab() === 'instructions'" [class.is-active]="leftTab() === 'instructions'" (click)="leftTab.set('instructions')">Instructions</button>
+              <button type="button" role="tab" id="ex-lt-h" aria-controls="ex-lp-h" [attr.aria-selected]="leftTab() === 'hints'" [class.is-active]="leftTab() === 'hints'" (click)="leftTab.set('hints')">
+                Hints @if (ex.hints?.length) { <span class="ex-count">{{ ex.hints!.length }}</span> }
+              </button>
+            </div>
             <button type="button" class="ex-info__hide" (click)="brief.setOpen(false)" aria-label="Hide the brief" title="Hide the brief (more room to work)">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
             </button>
@@ -304,7 +316,14 @@
               }
             </div>
             @if (editorState() === 'loading') {
-              <div class="ex-editor__overlay" role="status"><span class="ex-spinner" aria-hidden="true"></span> Loading editor…</div>
+              @if (codePreview(); as lines) {
+                <div class="ex-editor__preview" aria-hidden="true" [style.font-size.px]="editorFont.fontSize" [style.line-height.px]="editorFont.lineHeight">
+                  @for (l of lines; track $index) {<div><span class="ex-editor__ln">{{ $index + 1 }}</span>{{ l || ' ' }}</div>}
+                </div>
+                <div class="ex-editor__loading" role="status"><span class="ex-spinner ex-spinner--sm" aria-hidden="true"></span> Loading editor…</div>
+              } @else {
+                <div class="ex-editor__overlay" role="status"><span class="ex-spinner" aria-hidden="true"></span> Loading editor…</div>
+              }
             } @else if (editorState() === 'error') {
               <div class="ex-editor__overlay" role="alert">
                 The code editor could not be loaded.

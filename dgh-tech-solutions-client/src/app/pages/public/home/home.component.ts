@@ -10,7 +10,7 @@ import { CourseService, formatUsd, effectivePrice, startingPrice } from '../../.
 import { Course, Resource, SiteContentSection, UpcomingCohort } from '../../../core/models';
 import { UserAuthService } from '../../../core/services/user-auth.service';
 import { ExerciseService } from '../../../core/services/exercise.service';
-import { ExerciseFolderSummary, ExerciseSummary } from '../../../core/models/exercise';
+import { ExerciseFolderSummary } from '../../../core/models/exercise';
 import { ProductWindowComponent } from './product-window/product-window.component';
 import { LangIconComponent } from '../../../shared/components/lang-icon/lang-icon.component';
 import { DemoQuestion, pickDemoQuestions } from '../../../core/utils/demo-questions';
@@ -63,12 +63,9 @@ export class HomeComponent implements OnInit {
   }
 
   // ── Hands-on coding ───────────────────────────────────────────────────────
-  /** Published exercises: for the question count. */
-  exercises = signal<ExerciseSummary[]>([]);
   /** Published step-by-step paths, in the admin's order. */
   folders = signal<ExerciseFolderSummary[]>([]);
   /** Until these arrive, the hero facts and the paths section hold their space (no jump when they load). */
-  exercisesLoaded = signal(false);
   foldersLoaded = signal(false);
   readonly pathPlaceholders = [1, 2, 3, 4, 5, 6, 7, 8];
   /** "SQL: Beginner to Advanced" → "SQL". */
@@ -102,15 +99,21 @@ export class HomeComponent implements OnInit {
     setTimeout(() => this.demoQuestionEls()[this.demoAt()]?.nativeElement.focus());
   }
 
+  /**
+   * Published questions in published paths, from the path list (each level's total): no need to
+   * download every question just to count them.
+   */
+  private questionTotal = computed(() => this.folders().reduce((sum, f) => sum + f.levels.reduce((s, l) => s + l.total, 0), 0));
+
   /** Question count rounded down to a friendly number: 784 → "780+". Exact below 100. */
   private questionCount = computed(() => {
-    const n = this.exercises().length;
+    const n = this.questionTotal();
     return n >= 100 ? `${Math.floor(n / 10) * 10}+` : String(n);
   });
 
   /** The hero's supporting line, with the live question count when it has loaded. */
   heroLead = computed(() => {
-    const n = this.exercises().length;
+    const n = this.questionTotal();
     return `${n ? this.questionCount() + ' questions' : 'Questions'} in JavaScript, TypeScript, Python (with NumPy, pandas and Matplotlib), SQL, React, HTML & CSS and system design. `
       + 'Write your answer in the browser, run real tests and see exactly what passed. Free to start, with courses when you want a teacher.';
   });
@@ -123,9 +126,9 @@ export class HomeComponent implements OnInit {
     const m = this.hero()?.metadata as { stats?: { label: string; value: string }[] } | undefined;
     if (m?.stats?.length) return m.stats;
     // While loading, a fact with no value yet keeps its place (shown as a placeholder); after loading it is left out.
-    const loading = !this.exercisesLoaded() || !this.foldersLoaded();
+    const loading = !this.foldersLoaded();
     return [
-      { label: 'Coding questions', value: this.exercises().length ? this.questionCount() : '' },
+      { label: 'Coding questions', value: this.questionTotal() ? this.questionCount() : '' },
       { label: 'Step-by-step paths', value: this.folders().length ? String(this.folders().length) : '' },
       { label: 'To start', value: 'Free' },
     ].filter(f => f.value || loading);
@@ -208,7 +211,6 @@ export class HomeComponent implements OnInit {
     });
     this.courseSvc.upcomingCohorts(4).subscribe({ next: r => this.cohorts.set(r.data ?? []), error: () => {} });
 
-    this.exerciseSvc.list().subscribe({ next: r => this.exercises.set(r.data ?? []), error: () => this.exercisesLoaded.set(true), complete: () => this.exercisesLoaded.set(true) });
     this.exerciseSvc.folders().subscribe({
       next: r => this.folders.set(r.data ?? []),
       error: () => this.foldersLoaded.set(true),

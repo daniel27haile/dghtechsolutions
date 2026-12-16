@@ -9,7 +9,8 @@
  * Options (off by default, so exercise instructions render exactly as before):
  *  - lineBreaks: a single newline inside a paragraph becomes a line break (course lesson
  *    notes were written as plain text shown with preserved line breaks).
- *  - headings: "## Title" and "### Title" lines become <h3> / <h4>.
+ *  - headings: "## Title" and "### Title" lines become <h3> / <h4>. A "###" with no "##" before it
+ *    (a note section, already split at its "## " title) is an <h3>, so no heading level is skipped.
  */
 import { canHighlight, highlight } from './highlight';
 import { renderFigure } from './figures';
@@ -48,6 +49,7 @@ export function renderInstructions(text: string | undefined | null, opts: Render
     list = [];
   };
 
+  let sawH3 = false;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (/^\s*```/.test(line)) {
@@ -61,7 +63,9 @@ export function renderInstructions(text: string | undefined | null, opts: Render
         : `<pre><code>${escapeHtml(code.join('\n'))}</code></pre>`);
     } else if (opts.headings && /^#{2,3}\s+\S/.test(line)) {
       flushPara(); flushList();
-      const level = line.startsWith('###') ? 4 : 3;
+      const sub = line.startsWith('###');
+      const level = sub && sawH3 ? 4 : 3;
+      if (!sub) sawH3 = true;
       out.push(`<h${level}>${inline(line.replace(/^#{2,3}\s+/, '').trim())}</h${level}>`);
     } else if (LIST_ITEM.test(line)) {
       flushPara();

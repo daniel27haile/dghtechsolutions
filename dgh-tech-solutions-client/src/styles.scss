@@ -27,8 +27,8 @@
   --ink:      #0f172a;
   --ink-2:    #1e293b;
   --body:     #334155;
-  --muted:    #64748b;
-  --subtle:   #64748b;   // secondary text — meets WCAG AA (4.5:1) on white and surface
+  --muted:    #5c6b80;   /* 4.5:1 or more on every light background used (surface, tags, hovers) */
+  --subtle:   #5c6b80;   // secondary text — meets WCAG AA (4.5:1) on white and surface
   --line:     #e2e8f0;
   --line-2:   #cbd5e1;
   --surface:  #f6f8fb;
@@ -76,7 +76,7 @@
 
   // Layout
   --content-max: 1240px;
-  --header-h: 112px;     // utility bar (36) + main bar (76)
+  --header-h: 111px;     // utility bar (38) + main bar (72) + border; smaller below, see the media queries after :root
   --transition: .18s ease;
 
   // ── Legacy aliases (used by existing pages/components) ─────────────────────
@@ -98,7 +98,7 @@
   --clr-gray-200: #e2e8f0;
   --clr-gray-300: #cbd5e1;
   --clr-gray-400: #94a3b8;
-  --clr-gray-500: #64748b;
+  --clr-gray-500: #5c6b80;
   --clr-gray-600: #475569;
   --clr-gray-700: #334155;
   --clr-white: #fff;
@@ -128,6 +128,11 @@
   --shadow-xl: var(--shadow-lg);
   --section-pad: 5rem 0;
 }
+
+// The site header's height at each size (the utility bar hides at 760px, the main bar shrinks at
+// 640px): used for sticky offsets and to keep the footer below the fold while a page loads.
+@media (max-width: 760px) { :root { --header-h: 73px; } }
+@media (max-width: 640px) { :root { --header-h: 65px; } }
 
 // Metric-matched stand-in for Inter while the web font loads, so text doesn't reflow on swap.
 @font-face {

@@ -36,6 +36,7 @@
               "src/site.webmanifest",
               "src/assets",
               "src/robots.txt",
+              "src/llms.txt",
               { "glob": "**/*", "input": "node_modules/monaco-editor/min/vs", "output": "assets/vendor/monaco-0.52.2/vs" },
               { "glob": "{pyodide.mjs,pyodide.asm.mjs,pyodide.asm.wasm,python_stdlib.zip,pyodide-lock.json}", "input": "node_modules/pyodide", "output": "assets/vendor/pyodide-314.0.8" },
               { "glob": "*.whl", "input": "vendor/pyodide-packages", "output": "assets/vendor/pyodide-314.0.8" },

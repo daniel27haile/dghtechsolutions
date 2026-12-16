@@ -22,7 +22,7 @@
   align-items: center;
   gap: .35rem;
   font-size: var(--fs-md);
-  color: #64748b;
+  color: #5c6b80;
   text-decoration: none;
   transition: color .15s;
 
@@ -32,7 +32,7 @@
 .qf-loading {
   padding: 3rem;
   text-align: center;
-  color: #64748b;
+  color: #5c6b80;
 }
 
 // ── Layout ────────────────────────────────────────────────────────────────────
@@ -257,7 +257,7 @@
 .preview-hint,
 .preview-empty {
   font-size: var(--fs-sm);
-  color: #64748b;
+  color: #5c6b80;
   margin: 0;
 }
 
@@ -278,7 +278,7 @@
 
     li {
       font-size: var(--fs-sm);
-      color: #64748b;
+      color: #5c6b80;
       line-height: 1.5;
     }
   }

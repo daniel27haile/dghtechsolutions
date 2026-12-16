@@ -33,6 +33,9 @@ describe('hands-on: instructions renderer', () => {
     expect(html).toBe('<h3>What you will learn</h3><ul><li><code>SELECT</code></li></ul><h4>Sub &lt;i&gt;</h4><p>text</p>');
     expect(renderInstructions('# Not a heading\n#### Nor this', { headings: true })).toBe('<p># Not a heading #### Nor this</p>');
   });
+  it('makes a "### " heading with no "## " before it an h3, so no heading level is skipped', () => {
+    expect(renderInstructions('### How it works\ntext\n### Next', { headings: true })).toBe('<h3>How it works</h3><p>text</p><h3>Next</h3>');
+  });
   it('renders "1. " lines as a numbered list, one item per line', () => {
     expect(renderInstructions('Steps:\n\n1. **Clarify.** Who uses it?\n2. Define requirements.\n\nEnd'))
       .toBe('<p>Steps:</p><ol><li><strong>Clarify.</strong> Who uses it?</li><li>Define requirements.</li></ol><p>End</p>');

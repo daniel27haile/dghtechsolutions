@@ -92,10 +92,14 @@ export class ExerciseComponent implements OnDestroy {
   private destroyRef = inject(DestroyRef);
   readonly userAuth = inject(UserAuthService);
 
-  /** The editor is created as soon as its host element is rendered (once per exercise). */
+  /**
+   * The editor is created once its host element is rendered (once per exercise), after the browser
+   * has painted the page: the editor's script is large, and starting it first would hold back the
+   * question text. The code is already on screen as a preview meanwhile (codePreview).
+   */
   @ViewChild('editorHost') set editorHostRef(ref: ElementRef<HTMLDivElement> | undefined) {
     this.editorHost = ref;
-    if (ref) queueMicrotask(() => this.initEditor());
+    if (ref) requestAnimationFrame(() => setTimeout(() => this.initEditor()));
   }
   private editorHost?: ElementRef<HTMLDivElement>;
   @ViewChild('previewHost') previewHost?: ElementRef<HTMLDivElement>;
@@ -149,6 +153,20 @@ export class ExerciseComponent implements OnDestroy {
   });
 
   readonly instructionsHtml = computed(() => renderInstructions(this.exercise()?.instructions));
+
+  /**
+   * The first file's code as plain lines, shown in the editor's place while the editor (about 1 MB)
+   * loads: the code is on screen at once, and the editor replaces it without anything moving.
+   */
+  readonly codePreview = computed(() => {
+    const ex = this.exercise();
+    const first = ex?.starterFiles?.[0];
+    if (!ex || ex.locked || ex.runtime === 'design' || !first) return null;
+    const saved = ex.progress?.files?.length ? ex.progress.files : readDraft(ex.slug);
+    return mergeFiles([first], saved)[0].content.replace(/\n$/, '').split('\n');
+  });
+  /** The editor's font size and line height, so the preview lines up with it. */
+  readonly editorFont = editorFontOptions();
   readonly isPreviewRuntime = computed(() => isPreviewRuntime(this.exercise()?.runtime));
   readonly passedCount = computed(() => this.results()?.filter(r => r.ok).length ?? 0);
   readonly allPassed = computed(() => { const r = this.results(); return !!r && r.length > 0 && r.every(x => x.ok); });
@@ -299,11 +317,7 @@ export class ExerciseComponent implements OnDestroy {
         this.title.setTitle(`${ex.title || 'Locked question'} | Hands-on | DGH Tech Solutions`);
         if (ex.summary) this.seo.setDescription(ex.summary);
         this.outputTab.set(['web', 'react'].includes(ex.runtime) ? 'preview' : 'console');
-        if (!ex.locked) {
-          if (ex.runtime === 'python') this.warmPython();
-          if (ex.runtime === 'sql') this.runner.warmSql(st => this.pythonState.set(st)).catch(() => { /* shown via pythonState */ });
-          this.loadPosition(ex.slug);
-        }
+        if (!ex.locked) this.loadPosition(ex.slug);
       },
       error: err => {
         if (seq !== this.loadSeq) return;
@@ -331,8 +345,14 @@ export class ExerciseComponent implements OnDestroy {
     });
   }
 
-  private warmPython(): void {
-    this.runner.warmPython(st => this.pythonState.set(st)).catch(() => { /* shown via pythonState */ });
+  /**
+   * Starts the Python or PostgreSQL engine (a few MB, then cached) so the first Run is quick. It
+   * starts once the editor has loaded, so the two big downloads don't compete while the page opens;
+   * pressing Run before then starts it straight away.
+   */
+  private warmEngine(runtime: string): void {
+    if (runtime === 'python') this.runner.warmPython(st => this.pythonState.set(st)).catch(() => { /* shown via pythonState */ });
+    if (runtime === 'sql') this.runner.warmSql(st => this.pythonState.set(st)).catch(() => { /* shown via pythonState */ });
   }
 
   // ── Editor ─────────────────────────────────────────────────────────────────
@@ -375,6 +395,8 @@ export class ExerciseComponent implements OnDestroy {
             ...editorFontOptions(),
             fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace",
             scrollBeyondLastLine: false,
+            // The last line number in full color: Monaco's dimmed one is too faint to read (contrast 1.75:1).
+            renderFinalNewline: 'on',
             padding: { top: 12, bottom: 12 },
             renderLineHighlight: 'line',
             tabSize: 2,
@@ -388,8 +410,9 @@ export class ExerciseComponent implements OnDestroy {
       });
       this.openFile(ex.runtime === 'design' && starter.some(f => f.name === 'answer.md') ? 'answer.md' : starter[0]?.name ?? '');
       this.editorState.set('ready');
+      this.warmEngine(ex.runtime);
     } catch {
-      if (seq === this.loadSeq) { this.editorState.set('error'); this.initSeq = -1; }
+      if (seq === this.loadSeq) { this.editorState.set('error'); this.initSeq = -1; this.warmEngine(ex.runtime); }
     }
   }
 

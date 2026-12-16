@@ -77,7 +77,7 @@ const DISMISSED_KEY = 'dgh_signup_nudge_dismissed';
       border-radius: 50%;
       border: none;
       background: #f1f5f9;
-      color: #64748b;
+      color: #5c6b80;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -112,7 +112,7 @@ const DISMISSED_KEY = 'dgh_signup_nudge_dismissed';
 
     p {
       font-size: .8rem;
-      color: #64748b;
+      color: #5c6b80;
       margin: 0 0 .55rem;
     }
 
@@ -177,7 +177,7 @@ const DISMISSED_KEY = 'dgh_signup_nudge_dismissed';
     }
 
     .sn-dismiss:hover {
-      color: #64748b;
+      color: #5c6b80;
     }
 
     @media (max-width: 480px) {

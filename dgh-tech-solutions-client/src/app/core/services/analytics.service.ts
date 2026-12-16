@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router } from '@angular/router';
 import { Observable, filter } from 'rxjs';
@@ -16,7 +16,7 @@ export class AnalyticsService {
   private readonly base = `${environment.apiUrl}/analytics`;
   private readonly sent = new Set<string>();
 
-  constructor(private http: HttpClient, private router: Router) {}
+  constructor(private http: HttpClient, private router: Router, private zone: NgZone) {}
 
   init(): void {
     this.removeLegacyStorage();
@@ -46,8 +46,10 @@ export class AnalyticsService {
     if (!environment.production) return;
     if (this.sent.has(path)) return;
     this.sent.add(path);
-    this.http.post(`${this.base}/track`, { path, referrer: document.referrer })
-      .subscribe({ error: () => {} });
+    const referrer = document.referrer;
+    // Counting the visit can wait for a quiet moment, so it never competes with the page loading.
+    const send = () => this.zone.run(() => this.http.post(`${this.base}/track`, { path, referrer }).subscribe({ error: () => {} }));
+    setTimeout(() => ('requestIdleCallback' in window ? window.requestIdleCallback(send, { timeout: 3000 }) : send()), 1500);
   }
 
   /** Earlier versions kept a session ID and one "visited" key per page per day in the browser. */

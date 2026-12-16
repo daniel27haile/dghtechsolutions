@@ -22,7 +22,7 @@
 
   &__sub {
     font-size: var(--fs-md);
-    color: #64748b;
+    color: #5c6b80;
     margin: 0;
   }
 }
@@ -65,8 +65,8 @@
   font-size: var(--fs-md);
 }
 
-.qr-loading { color: #64748b; background: #f8fafc; }
-.qr-empty   { color: #64748b; background: #f8fafc;
+.qr-loading { color: #5c6b80; background: #f8fafc; }
+.qr-empty   { color: #5c6b80; background: #f8fafc;
   a { color: #1b5bd9; text-decoration: underline; }
 }
 .qr-error   { color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; }
@@ -197,7 +197,7 @@
   white-space: nowrap;
 
   &--active   { background: #dcfce7; color: #15803d; }
-  &--inactive { background: #f1f5f9; color: #64748b; }
+  &--inactive { background: #f1f5f9; color: #5c6b80; }
 }
 
 .cell-actions {

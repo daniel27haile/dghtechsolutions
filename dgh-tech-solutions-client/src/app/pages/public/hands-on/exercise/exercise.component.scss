@@ -30,6 +30,7 @@
 }
 // Position in the language track: ‹ Exercise 2 of 5 ›
 .ex-pos { display: inline-flex; align-items: center; gap: .15rem; padding-left: .25rem; border-left: 1px solid var(--line); }
+.ex-pos--placeholder { visibility: hidden; }
 .ex-pos__text { font-variant-numeric: tabular-nums; color: var(--ink-2); font-weight: var(--fw-medium); padding: 0 .2rem; }
 .ex-pos__btn {
   display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--radius-sm); color: var(--ink-2);
@@ -113,6 +114,8 @@
 .ex-tabs {
   display: flex; align-items: stretch; gap: .25rem; padding: 0 .75rem;
   border-bottom: 1px solid var(--line); min-height: 44px; flex-shrink: 0;
+  /* The brief's tabs sit in their own tablist, so the Hide button next to them is not read as a tab. */
+  &__list { display: flex; align-items: stretch; gap: .25rem; }
   button {
     display: inline-flex; align-items: center; gap: .4rem; padding: 0 .65rem;
     border: none; background: none; cursor: pointer;
@@ -210,6 +213,20 @@
   &__overlay {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .6rem; flex-wrap: wrap;
     background: #fff; color: var(--muted); font-size: var(--fs-md);
+  }
+  // While the editor loads: the code as plain text, laid out like the editor (line numbers in a
+  // 48px gutter, code from 68px, 12px top padding), so nothing moves when the editor takes over.
+  &__preview {
+    position: absolute; inset: 0; overflow: hidden; padding-top: 12px; background: #fff; color: #000;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+    white-space: pre;
+    > div { padding-left: 68px; position: relative; }
+  }
+  &__ln { position: absolute; left: 0; width: 48px; padding-right: 8px; text-align: right; color: #237893; }
+  &__loading {
+    position: absolute; right: .75rem; bottom: .75rem; display: inline-flex; align-items: center; gap: .4rem;
+    padding: .3rem .6rem; border: 1px solid var(--line); border-radius: 999px; background: #fff;
+    color: var(--muted); font-size: var(--fs-sm);
   }
 }
 

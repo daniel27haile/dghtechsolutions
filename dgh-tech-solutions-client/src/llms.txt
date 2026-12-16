@@ -1,0 +1,37 @@
+# DGH Tech Solutions
+
+> DGH Tech Solutions is a software company based in Seattle, WA. It teaches coding through hands-on practice in the browser, self-paced courses and live online classes, and builds websites, web apps and AI features for businesses.
+
+The hands-on practice runs entirely in the browser: learners write and run JavaScript, TypeScript, Python (with NumPy, pandas and Matplotlib), SQL (PostgreSQL), React and HTML & CSS, and draw system designs on a canvas. Each path runs from Easy to Advanced, with notes for every level and tests that check each answer. The first questions of every path are free to try without an account.
+
+## Hands-on practice paths
+
+- [All practice paths](https://dghtechsolutions.com/hands-on): every path, with a search across all questions
+- [JavaScript: Beginner to Advanced](https://dghtechsolutions.com/hands-on/path/javascript-beginner-to-advanced): 150 questions
+- [TypeScript: Beginner to Advanced](https://dghtechsolutions.com/hands-on/path/typescript-beginner-to-advanced): 75 questions with strict type checking
+- [Python: Beginner to Advanced](https://dghtechsolutions.com/hands-on/path/python-beginner-to-advanced): 150 questions
+- [NumPy: Beginner to Advanced](https://dghtechsolutions.com/hands-on/path/numpy-beginner-to-advanced): 40 questions on arrays, vectorized math and broadcasting
+- [pandas: Beginner to Advanced](https://dghtechsolutions.com/hands-on/path/pandas-beginner-to-advanced): 40 questions on selecting, cleaning, grouping and joining tables
+- [Matplotlib: Beginner to Advanced](https://dghtechsolutions.com/hands-on/path/matplotlib-beginner-to-advanced): 40 questions on line, bar, scatter and histogram charts
+- [SQL: Beginner to Advanced](https://dghtechsolutions.com/hands-on/path/sql-beginner-to-advanced): 60 PostgreSQL questions
+- [React: Beginner to Advanced](https://dghtechsolutions.com/hands-on/path/react-beginner-to-advanced): 150 questions building components in TypeScript
+- [HTML & CSS: Beginner to Advanced](https://dghtechsolutions.com/hands-on/path/html-css-beginner-to-advanced): 75 questions on semantic, accessible HTML and modern CSS
+- [System Design: Beginner to Advanced](https://dghtechsolutions.com/hands-on/path/system-design-beginner-to-advanced): 82 questions, drawn on a design canvas
+- [AI System Design: Beginner to Advanced](https://dghtechsolutions.com/hands-on/path/ai-system-design-beginner-to-advanced): 42 questions on designing systems that use AI models
+- [Code playground](https://dghtechsolutions.com/hands-on/playground): run your own code in any of these languages, no account needed
+
+## Learning
+
+- [Courses and study materials](https://dghtechsolutions.com/resources): self-paced courses, live online classes, quizzes that explain every answer, flashcards and PDF guides for interviews and exams
+
+## Company
+
+- [Software development and AI services](https://dghtechsolutions.com/services): websites, web and mobile apps, AI integration and cloud consulting for businesses
+- [About](https://dghtechsolutions.com/about): who we are and how we work
+- [Contact](https://dghtechsolutions.com/contact): ask a question or request a project estimate
+
+## Optional
+
+- [Sitemap](https://dghtechsolutions.com/sitemap.xml): every public page, path and question
+- [Privacy policy](https://dghtechsolutions.com/privacy-policy)
+- [Terms of service](https://dghtechsolutions.com/terms)

@@ -366,7 +366,7 @@ export class PlaygroundComponent implements OnDestroy {
           this.editor = monaco.editor.create(host, {
             automaticLayout: true, minimap: { enabled: false }, ...editorFontOptions(),
             fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace",
-            scrollBeyondLastLine: false, padding: { top: 12, bottom: 12 }, tabSize: 2, fixedOverflowWidgets: true,
+            scrollBeyondLastLine: false, renderFinalNewline: 'on', padding: { top: 12, bottom: 12 }, tabSize: 2, fixedOverflowWidgets: true,
             ariaLabel: 'Code editor',
           });
           this.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => this.zone.run(() => this.run()));

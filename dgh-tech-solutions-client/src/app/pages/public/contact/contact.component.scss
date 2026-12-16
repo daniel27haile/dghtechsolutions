@@ -75,7 +75,8 @@ textarea.form-control { min-height: 150px; }
   display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: .5rem;
   @media (max-width: 560px) { .btn { width: 100%; } }
 }
-.ct-legal { margin: 0; font-size: .8rem; color: var(--muted); a { color: var(--brand); } }
+/* Links in running text are underlined: color alone does not mark them for everyone. */
+.ct-legal { margin: 0; font-size: .8rem; color: var(--muted); a { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; } }
 .ct-spinner {
   width: 16px; height: 16px; border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff;

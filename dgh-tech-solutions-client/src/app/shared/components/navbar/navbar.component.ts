@@ -12,6 +12,7 @@ import { CourseService } from '../../../core/services/course.service';
 import { Course, CourseCategory, UpcomingCohort } from '../../../core/models';
 import { NotificationBellComponent } from '../notification-bell/notification-bell.component';
 import { returnUrlFrom } from '../../../core/utils/return-url';
+import { whenIdle } from '../../../core/utils/when-idle';
 
 @Component({
   selector: 'app-navbar',
@@ -60,6 +61,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
     private settingsService: SettingsService,
     public  userAuth:        UserAuthService,
   ) {
+    whenIdle(() => this.loadCourseMenu());
     effect(() => {
       if (typeof document !== 'undefined') {
         document.body.style.overflow = this.menuOpen() ? 'hidden' : '';
@@ -77,6 +79,20 @@ export class NavbarComponent implements OnInit, OnDestroy {
         this.email.set(s.email || '');
       });
 
+    this.router.events
+      .pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => { this.url.set(this.router.url); this.closeAll(); });
+  }
+
+  private menuLoaded = false;
+
+  /**
+   * Loads what the Courses menu and the top bar's next-class line show, once: when the page is
+   * idle (nothing on the first screen needs it), or as soon as a menu is opened.
+   */
+  private loadCourseMenu(): void {
+    if (this.menuLoaded) return;
+    this.menuLoaded = true;
     this.courseSvc.categories().subscribe({ next: r => this.categories.set(r.data ?? []), error: () => {} });
     this.courseSvc.list().subscribe({
       next: r => {
@@ -89,10 +105,6 @@ export class NavbarComponent implements OnInit, OnDestroy {
     });
     // Same request (limit 4) as the home page so the cached response is shared.
     this.courseSvc.upcomingCohorts(4).subscribe({ next: r => this.nextCohort.set(r.data?.[0] ?? null), error: () => {} });
-
-    this.router.events
-      .pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => { this.url.set(this.router.url); this.closeAll(); });
   }
 
   @HostListener('window:keydown.escape')
@@ -107,11 +119,11 @@ export class NavbarComponent implements OnInit, OnDestroy {
   }
 
   // Desktop mega menu: open on hover (with intent delay) and on click
-  megaEnter(): void { clearTimeout(this.megaTimer); this.megaTimer = setTimeout(() => this.megaOpen.set(true), 120); }
+  megaEnter(): void { this.loadCourseMenu(); clearTimeout(this.megaTimer); this.megaTimer = setTimeout(() => this.megaOpen.set(true), 120); }
   megaLeave(): void { clearTimeout(this.megaTimer); this.megaTimer = setTimeout(() => this.megaOpen.set(false), 180); }
-  toggleMega(): void { clearTimeout(this.megaTimer); this.megaOpen.update(v => !v); this.userOpen.set(false); }
+  toggleMega(): void { this.loadCourseMenu(); clearTimeout(this.megaTimer); this.megaOpen.update(v => !v); this.userOpen.set(false); }
 
-  toggleMenu(): void { this.menuOpen.update(v => !v); }
+  toggleMenu(): void { this.loadCourseMenu(); this.menuOpen.update(v => !v); }
   closeMenu(): void { this.menuOpen.set(false); }
   closeAll(): void { this.menuOpen.set(false); this.megaOpen.set(false); this.userOpen.set(false); }
 

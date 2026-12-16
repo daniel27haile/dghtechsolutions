@@ -1176,7 +1176,7 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
       border-radius: 4px;
       flex-shrink: 0;
     }
-    .priority-badge--low    { background: #f1f5f9; color: #64748b; }
+    .priority-badge--low    { background: #f1f5f9; color: #5c6b80; }
     .priority-badge--medium { background: #fef3c7; color: #92400e; }
     .priority-badge--high   { background: #fee2e2; color: #991b1b; }
 

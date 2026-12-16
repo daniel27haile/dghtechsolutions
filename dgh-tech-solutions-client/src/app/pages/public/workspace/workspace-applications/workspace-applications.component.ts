@@ -912,7 +912,7 @@ type FilterDateField = 'application' | 'interview';
     .round-chip { padding: .1rem .5rem; border-radius: 999px; font-size: var(--fs-xs); font-weight: 600; }
     .round-chip--scheduled { background: #eff6ff; color: #154ab5; }
     .round-chip--completed { background: #f0fdf4; color: #15803d; }
-    .round-chip--cancelled { background: #f1f5f9; color: #64748b; }
+    .round-chip--cancelled { background: #f1f5f9; color: #5c6b80; }
     .round-chip--due { background: #fffbeb; color: #b45309; }
     .round-due { margin: .25rem 0 .5rem; padding: .45rem .6rem; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: var(--fs-sm); font-weight: 500; }
     .btn-log {

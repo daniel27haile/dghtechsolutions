@@ -25,8 +25,9 @@ import { SignupNudgeComponent }  from '../../shared/components/signup-nudge/sign
   `,
   styles: [`
     :host { display: block; }
-    /* Keep the footer below the fold while route chunks and data load (prevents layout shift). */
-    main { min-height: calc(100vh - 110px); }
+    /* Keep the footer below the fold while route chunks and data load: a footer that shows and is
+       then pushed down counts as layout shift. --header-h follows the header at each screen size. */
+    main { min-height: calc(100vh - var(--header-h)); }
   `],
 })
 export class PublicLayoutComponent {}

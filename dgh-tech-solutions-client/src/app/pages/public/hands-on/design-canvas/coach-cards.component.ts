@@ -64,7 +64,7 @@ import { CoachFinding } from '../runtime/design/coach';
       &:hover { border-color: var(--brand, #1b5bd9); }
       &:focus-visible { outline: 2px solid var(--brand, #1b5bd9); outline-offset: 1px; }
     }
-    .cc-btn--quiet { border-color: transparent; background: none; color: var(--muted, #64748b); &:hover { color: var(--brand, #1b5bd9); border-color: transparent; } }
+    .cc-btn--quiet { border-color: transparent; background: none; color: var(--muted, #5c6b80); &:hover { color: var(--brand, #1b5bd9); border-color: transparent; } }
     .cc--compact {
       gap: .4rem;
       .cc-card { padding: .5rem .55rem; }
