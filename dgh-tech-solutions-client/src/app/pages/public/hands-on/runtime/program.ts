@@ -28,7 +28,8 @@ export interface LogTable { columns: string[]; rows: (string | null)[][]; rowCou
  * One console entry: a line of text, or (Python data libraries) a table or a chart.
  * `image` is a data: URL of a PNG drawn by matplotlib in the worker.
  */
-export interface LogLine { level: 'log' | 'info' | 'warn' | 'error'; text: string; table?: LogTable; image?: string; alt?: string; }
+/** `transient`: a status line ("Starting Python…") that the page removes once the run has finished. */
+export interface LogLine { level: 'log' | 'info' | 'warn' | 'error'; text: string; table?: LogTable; image?: string; alt?: string; transient?: boolean; }
 export interface TestResult { name: string; ok: boolean; message: string; }
 
 /**

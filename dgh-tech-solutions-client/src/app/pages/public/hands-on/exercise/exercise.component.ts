@@ -584,7 +584,14 @@ export class ExerciseComponent implements OnDestroy {
       this.outputTab.set('console');
     } finally {
       this.running.set(null);
+      this.dropTransientLogs();
     }
+  }
+
+  /** "Starting Python…" was only for while it loaded: remove it once the run is over. */
+  private dropTransientLogs(): void {
+    this.flushLogsNow();
+    if (this.logs().some(l => l.transient)) this.logs.update(v => v.filter(l => !l.transient));
   }
 
   private flushLogsNow(): void {

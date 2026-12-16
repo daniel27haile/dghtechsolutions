@@ -89,7 +89,7 @@ export class CodeRunner {
         return runJavaScript(program, tests, { onLog: ctx.onLog });
       }
       case 'python': {
-        if (!this.pythonReady) ctx.onLog({ level: 'info', text: 'Starting Python… the first run takes a few seconds.' });
+        if (!this.pythonReady) ctx.onLog({ level: 'info', text: 'Starting Python… the first run takes a few seconds.', transient: true });
         try {
           await this.warmPython(ctx.onPythonState);
         } catch {
@@ -100,7 +100,7 @@ export class CodeRunner {
         return outcome;
       }
       case 'sql': {
-        if (!this.sqlReady) ctx.onLog({ level: 'info', text: 'Starting PostgreSQL… the first run takes a few seconds.' });
+        if (!this.sqlReady) ctx.onLog({ level: 'info', text: 'Starting PostgreSQL… the first run takes a few seconds.', transient: true });
         try {
           await this.warmSql(ctx.onSqlState);
         } catch {

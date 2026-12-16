@@ -22,7 +22,8 @@ export interface RunOutcome {
 }
 
 /** One statement's result, ready to display (values already formatted as text; null = SQL NULL). */
-export interface SqlStatement { columns: string[]; rows: (string | null)[][]; rowCount: number; affectedRows: number; }
+/** `numeric[i]`: column i has a number type (int, numeric, float…), so the results table right-aligns it. */
+export interface SqlStatement { columns: string[]; rows: (string | null)[][]; rowCount: number; affectedRows: number; numeric?: boolean[]; }
 export interface SqlOutput { statements: SqlStatement[]; maxRows: number; }
 
 type Msg = { t: 'log'; level: LogLine['level']; text: string } | { t: 'test'; i: number; ok: boolean; message: string }
@@ -562,6 +563,8 @@ self.onmessage = async (e) => {
         rows: r.rows.slice(0, maxRows).map(row => row.map((v, i) => display(v, r.fields[i].dataTypeID))),
         rowCount: r.rows.length,
         affectedRows: columns.length ? 0 : affected,
+        // int2, int4, int8, oid, float4, float8, numeric, money
+        numeric: r.fields.map(f => [21, 23, 20, 26, 700, 701, 1700, 790].includes(f.dataTypeID)),
       };
     });
     if (check) {

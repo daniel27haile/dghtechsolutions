@@ -762,6 +762,9 @@ export class PlaygroundComponent implements OnDestroy {
     } finally {
       this.running.set(false);
       this.flushSave();
+      // "Starting Python…" was only for while it loaded: remove it once the run is over.
+      this.flushLogsNow();
+      if (this.logs().some(l => l.transient)) this.logs.update(v => v.filter(l => !l.transient));
     }
   }
 }
