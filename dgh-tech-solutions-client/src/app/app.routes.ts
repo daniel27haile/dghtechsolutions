@@ -97,6 +97,7 @@ export const routes: Routes = [
           import('./pages/public/hands-on/hands-on-list/hands-on-list.component').then((m) => m.HandsOnListComponent),
         title: 'Hands-on Coding Exercises | DGH Tech Solutions',
         data: {
+          preload: true,
           description: 'Over 900 coding questions with real tests that run in your browser: JavaScript, TypeScript, Python, NumPy, pandas, Matplotlib, SQL, React, HTML & CSS, system design and AI system design. Step-by-step paths from easy to advanced, free to start.',
         },
       },
@@ -124,6 +125,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/public/hands-on/path/path.component').then((m) => m.PathComponent),
         title: 'Hands-on | DGH Tech Solutions',
+        data: { preload: true },
       },
       {
         path: 'hands-on/path/:slug/:level',
@@ -161,11 +163,12 @@ export const routes: Routes = [
         canActivate: [userAuthGuard],
         loadComponent: () =>
           import('./pages/public/workspace/workspace.component').then((m) => m.WorkspaceComponent),
-        data: { noindex: true },
+        data: { noindex: true, preload: 'signed-in' },
         children: [
           { path: '', redirectTo: 'overview', pathMatch: 'full' },
           {
             path: 'overview',
+            data: { preload: 'signed-in' },
             loadComponent: () =>
               import('./pages/public/workspace/workspace-overview/workspace-overview.component').then(
                 (m) => m.WorkspaceOverviewComponent
@@ -174,6 +177,7 @@ export const routes: Routes = [
           },
           {
             path: 'courses',
+            data: { preload: 'signed-in' },
             loadComponent: () =>
               import('./pages/public/workspace/workspace-courses/workspace-courses.component').then(
                 (m) => m.WorkspaceCoursesComponent
@@ -182,6 +186,7 @@ export const routes: Routes = [
           },
           {
             path: 'library',
+            data: { preload: 'signed-in' },
             loadComponent: () =>
               import('./pages/public/workspace/workspace-library/workspace-library.component').then(
                 (m) => m.WorkspaceLibraryComponent

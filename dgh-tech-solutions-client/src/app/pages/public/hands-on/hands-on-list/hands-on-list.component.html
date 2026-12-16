@@ -118,19 +118,19 @@
     <p class="lead">Write real code in your browser and check it instantly. JavaScript, TypeScript, Python with NumPy, pandas and Matplotlib, HTML &amp; CSS, React and PostgreSQL, plus system design and AI system design on a diagram canvas, with nothing to install.</p>
     <app-question-search class="ho-search" />
     @if (userAuth.isLoggedIn() && passed() > 0) {
-      <p class="ho-progress">You've passed {{ passed() }} of {{ all().length }} exercises.</p>
+      <p class="ho-progress">You've passed {{ passed() }} of {{ total() }} exercises.</p>
     }
   </div>
 </header>
 
 <section class="ho-body">
   <div class="container">
-    @if (loading()) {
+    @if (waiting()) {
       <div class="ho-paths" aria-hidden="true">
         @for (i of [1, 2, 3, 4]; track i) { <div class="pc-skeleton"></div> }
       </div>
       <span class="sr-only" role="status">Loading exercises…</span>
-    } @else if (error()) {
+    } @else if (failed()) {
       <div class="ho-empty" role="alert">
         <p>Exercises could not be loaded.</p>
         <button type="button" class="btn btn--secondary" (click)="load()">Try again</button>
@@ -240,7 +240,7 @@
         </div>
       }
 
-      @if (!tracks().length && !folders().length) {
+      @if (!loading() && !tracks().length && !folders().length) {
         <div class="ho-empty"><p>No exercises yet. New ones are added regularly.</p></div>
       } @else if (languageTracks().length) {
         <ul class="ho-tracks">

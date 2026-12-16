@@ -4,7 +4,7 @@ import ExerciseFolder from '../models/ExerciseFolder';
 import Exercise, { EXERCISE_LEVELS } from '../models/Exercise';
 import ExerciseProgress from '../models/ExerciseProgress';
 import { audit } from '../services/auditLog';
-import { FolderLock, earlyUnlockState, folderLocks } from '../services/exerciseFolders';
+import { BIG_BATCH, FolderLock, earlyUnlockState, folderLocks } from '../services/exerciseFolders';
 import { LevelPreview, cachedHighlights, levelHighlights, storeHighlights } from '../services/levelHighlights';
 
 /**
@@ -16,7 +16,7 @@ const EXERCISE_FIELDS = 'title slug summary runtime level estimatedMinutes tags 
 
 async function statusesFor(userId: any, exerciseIds: any[]): Promise<Map<string, string>> {
   if (!userId || !exerciseIds.length) return new Map();
-  const rows = await ExerciseProgress.find({ userId, exerciseId: { $in: exerciseIds } }).select('exerciseId status').lean();
+  const rows = await ExerciseProgress.find({ userId, exerciseId: { $in: exerciseIds } }).select('exerciseId status').batchSize(BIG_BATCH).lean();
   return new Map(rows.map((r: any) => [String(r.exerciseId), r.status]));
 }
 
@@ -69,13 +69,18 @@ export const getFolders = async (req: Request, res: Response, next: NextFunction
   try {
     const folders: any[] = await ExerciseFolder.find({ isPublished: true }).select('title slug runtime icon summary levels.level levels.intro sortOrder updatedAt')
       .sort({ sortOrder: 1, createdAt: 1 }).lean();
-    const previews = await levelPreviews(folders);
-    const exercises: any[] = folders.length
-      ? await Exercise.find({ isPublished: true, folderId: { $in: folders.map(f => f._id) } }).select('level folderId sortOrder createdAt')
-        .sort({ sortOrder: 1, createdAt: 1 }).lean()
-      : [];
-    const statuses = await statusesFor(req.user?._id, exercises.map(e => e._id));
-    const locks = await folderLocks(folders.map(f => f._id), req.user?._id);
+    // Independent lookups run together: each is a round trip to the database.
+    const [previews, { exercises, statuses }, locks] = await Promise.all([
+      levelPreviews(folders),
+      (async () => {
+        const exercises: any[] = folders.length
+          ? await Exercise.find({ isPublished: true, folderId: { $in: folders.map(f => f._id) } }).select('level folderId sortOrder createdAt')
+            .sort({ sortOrder: 1, createdAt: 1 }).batchSize(BIG_BATCH).lean()
+          : [];
+        return { exercises, statuses: await statusesFor(req.user?._id, exercises.map(e => e._id)) };
+      })(),
+      folderLocks(folders.map(f => f._id), req.user?._id),
+    ]);
 
     res.json({
       success: true,
@@ -104,10 +109,13 @@ export const getFolder = async (req: Request, res: Response, next: NextFunction)
     if (!f) { res.status(404).json({ success: false, message: 'Folder not found.' }); return; }
     const exercises: any[] = await Exercise.find({ isPublished: true, folderId: f._id }).select(EXERCISE_FIELDS)
       .sort({ sortOrder: 1, createdAt: 1 }).lean();
-    const statuses = await statusesFor(req.user?._id, exercises.map(e => e._id));
-    const locks = await folderLocks([f._id], req.user?._id);
-    const openedEarly = new Set(req.user ? (await ExerciseProgress.find({ userId: req.user._id, unlockedEarly: true, exerciseId: { $in: exercises.map(e => e._id) } })
-      .distinct('exerciseId')).map(String) : []);
+    const [statuses, locks, openedEarlyIds, unlockState] = await Promise.all([
+      statusesFor(req.user?._id, exercises.map(e => e._id)),
+      folderLocks([f._id], req.user?._id),
+      req.user ? ExerciseProgress.find({ userId: req.user._id, unlockedEarly: true, exerciseId: { $in: exercises.map(e => e._id) } }).distinct('exerciseId') : Promise.resolve([]),
+      req.user ? earlyUnlockState(req.user._id, [f._id]) : Promise.resolve(null),
+    ]);
+    const openedEarly = new Set((openedEarlyIds as any[]).map(String));
     const folderRef = { _id: f._id, title: f.title, slug: f.slug };
     const isLocked = (e: any) => !!locks.get(String(e._id))?.locked;
 
@@ -116,7 +124,7 @@ export const getFolder = async (req: Request, res: Response, next: NextFunction)
       data: {
         _id: f._id, title: f.title, slug: f.slug, runtime: f.runtime, icon: f.icon ?? '', summary: f.summary,
         // Signed in: how many questions can still be opened early in this path (3 per 24 hours).
-        earlyUnlock: req.user ? ((await earlyUnlockState(req.user._id, [f._id])).get(String(f._id)) ?? null) : null,
+        earlyUnlock: unlockState?.get(String(f._id)) ?? null,
         levels: EXERCISE_LEVELS.map(level => {
           const l = f.levels?.find((x: any) => x.level === level) ?? {};
           return {

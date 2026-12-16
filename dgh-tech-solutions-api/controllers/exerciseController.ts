@@ -8,7 +8,7 @@ import Enrollment from '../models/Enrollment';
 import { audit } from '../services/auditLog';
 import ExerciseFolder, { folderAcceptsRuntime } from '../models/ExerciseFolder';
 import { isValidShare, shareToken } from '../services/shareLinks';
-import { EarlyUnlockState, MAX_EARLY_UNLOCKS, PRACTISE_ATTEMPTS, earlyQuestionsFor, earlyUnlockDeadline, earlyUnlockExpired, earlyUnlockState, folderLockFor, folderLocks, folderRefs, hiddenFolderIds } from '../services/exerciseFolders';
+import { BIG_BATCH, EarlyUnlockState, MAX_EARLY_UNLOCKS, PRACTISE_ATTEMPTS, earlyQuestionsFor, earlyUnlockDeadline, earlyUnlockExpired, earlyUnlockState, folderLockFor, folderLocks, folderRefs, hiddenFolderIds } from '../services/exerciseFolders';
 
 /** Failed checks needed before the solution can be revealed (passing unlocks it too). */
 export const SOLUTION_UNLOCK_ATTEMPTS = 3;
@@ -79,17 +79,17 @@ export const getExercises = async (req: Request, res: Response, next: NextFuncti
     const hidden = await hiddenFolderIds();
     if (hidden.length) filter.folderId = { $nin: hidden };
 
-    const exercises: any[] = await Exercise.find(filter).select(LIST_FIELDS).sort({ sortOrder: 1, createdAt: 1 }).lean();
-    const courses = await courseRefs(exercises.map(e => e.courseId));
-    const folders = await folderRefs(exercises.map(e => e.folderId));
-    const locks = await folderLocks(exercises.map(e => e.folderId), req.user?._id);
-
-    let statuses = new Map<string, string>();
-    if (req.user && exercises.length) {
-      const rows = await ExerciseProgress.find({ userId: req.user._id, exerciseId: { $in: exercises.map(e => e._id) } })
-        .select('exerciseId status').lean();
-      statuses = new Map(rows.map((r: any) => [String(r.exerciseId), r.status]));
-    }
+    const exercises: any[] = await Exercise.find(filter).select(LIST_FIELDS).sort({ sortOrder: 1, createdAt: 1 }).batchSize(BIG_BATCH).lean();
+    // Independent lookups run together: each is a round trip to the database.
+    const [courses, folders, locks, statuses] = await Promise.all([
+      courseRefs(exercises.map(e => e.courseId)),
+      folderRefs(exercises.map(e => e.folderId)),
+      folderLocks(exercises.map(e => e.folderId), req.user?._id),
+      req.user && exercises.length
+        ? ExerciseProgress.find({ userId: req.user._id, exerciseId: { $in: exercises.map(e => e._id) } }).select('exerciseId status').batchSize(BIG_BATCH).lean()
+          .then(rows => new Map<string, string>(rows.map((r: any) => [String(r.exerciseId), r.status])))
+        : Promise.resolve(new Map<string, string>()),
+    ]);
 
     res.json({
       success: true,
@@ -339,17 +339,22 @@ export const getMySummary = async (req: Request, res: Response, next: NextFuncti
     const today = learnerDay(req.query.today);
 
     // Exercises this learner can open: free ones plus those in courses they're enrolled in.
-    const courseIds = await Enrollment.find({ userId, status: 'ACTIVE' }).distinct('courseId');
-    const hidden = await hiddenFolderIds();
+    const days = Array.from({ length: 7 }, (_, i) => shiftDay(today, i - 6));
+    // Independent lookups run together: each is a round trip to the database.
+    const [courseIds, hidden, activity] = await Promise.all([
+      Enrollment.find({ userId, status: 'ACTIVE' }).distinct('courseId'),
+      hiddenFolderIds(),
+      ExerciseActivity.find({ userId, day: { $in: days } }).select('day checks passes').lean() as Promise<any[]>,
+    ]);
     const exercises: any[] = await Exercise.find({
       isPublished: true,
       $or: [{ access: 'free' }, { courseId: { $in: courseIds } }],
       ...(hidden.length ? { folderId: { $nin: hidden } } : {}),
-    }).select('title slug runtime level estimatedMinutes courseId').sort({ sortOrder: 1, createdAt: 1 }).lean();
+    }).select('title slug runtime level estimatedMinutes courseId').sort({ sortOrder: 1, createdAt: 1 }).batchSize(BIG_BATCH).lean();
 
     // A question opened early that locked again (not practised in time) counts as not started.
     const progress: any[] = (await ExerciseProgress.find({ userId, exerciseId: { $in: exercises.map(e => e._id) } })
-      .select('exerciseId status lastResult updatedAt attempts unlockedEarly unlockedEarlyAt createdAt').sort({ updatedAt: -1 }).lean())
+      .select('exerciseId status lastResult updatedAt attempts unlockedEarly unlockedEarlyAt createdAt').sort({ updatedAt: -1 }).batchSize(BIG_BATCH).lean())
       .filter(p => !earlyUnlockExpired(p));
     const byId = new Map(progress.map(p => [String(p.exerciseId), p]));
     const view = (e: any) => ({ slug: e.slug, title: e.title, runtime: e.runtime, level: e.level, estimatedMinutes: e.estimatedMinutes });
@@ -372,8 +377,6 @@ export const getMySummary = async (req: Request, res: Response, next: NextFuncti
       ?? fresh.find(e => used.has(e.runtime))
       ?? fresh[0] ?? null;
 
-    const days = Array.from({ length: 7 }, (_, i) => shiftDay(today, i - 6));
-    const activity: any[] = await ExerciseActivity.find({ userId, day: { $in: days } }).select('day checks passes').lean();
     const week = days.map(day => {
       const a = activity.find(x => x.day === day);
       return { day, checks: a?.checks ?? 0, passes: a?.passes ?? 0 };

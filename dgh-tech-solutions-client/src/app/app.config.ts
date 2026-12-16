@@ -9,6 +9,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { routes } from './app.routes';
 import { jwtInterceptor } from './core/interceptors/jwt.interceptor';
 import { dueAlertsInterceptor } from './core/interceptors/due-alerts.interceptor';
+import { recentReadsInterceptor } from './core/interceptors/recent-reads.interceptor';
 import { SelectivePreloadingStrategy } from './core/routing/selective-preloading.strategy';
 import { ReportingErrorHandler } from './core/errors/reporting-error-handler';
 
@@ -21,7 +22,7 @@ export const appConfig: ApplicationConfig = {
       withPreloading(SelectivePreloadingStrategy),
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' })
     ),
-    provideHttpClient(withInterceptors([jwtInterceptor, dueAlertsInterceptor])),
+    provideHttpClient(withInterceptors([recentReadsInterceptor, jwtInterceptor, dueAlertsInterceptor])),
     { provide: ErrorHandler, useClass: ReportingErrorHandler },
   ],
 };

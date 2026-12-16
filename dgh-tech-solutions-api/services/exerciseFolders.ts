@@ -9,6 +9,12 @@ export async function hiddenFolderIds(): Promise<any[]> {
   return ExerciseFolder.find({ isPublished: false }).distinct('_id');
 }
 
+/**
+ * Batch size for reads of the whole question list (about 900 small documents). MongoDB's first
+ * batch is 101 documents, so the rest would cost another round trip to the database.
+ */
+export const BIG_BATCH = 5000;
+
 /** Folder title/slug by id, for exercise lists and breadcrumbs. */
 export async function folderRefs(ids: any[]): Promise<Map<string, FolderRef>> {
   const unique = [...new Set(ids.filter(Boolean).map(String))];
@@ -45,11 +51,11 @@ export async function folderLocks(folderIds: any[], userId?: any): Promise<Map<s
   const out = new Map<string, FolderLock>();
   if (!ids.length) return out;
   const exercises: any[] = await Exercise.find({ isPublished: true, folderId: { $in: ids } })
-    .select('_id slug title level folderId sortOrder createdAt').sort({ sortOrder: 1, createdAt: 1 }).lean();
+    .select('_id slug title level folderId sortOrder createdAt').sort({ sortOrder: 1, createdAt: 1 }).batchSize(BIG_BATCH).lean();
   const statuses = new Map<string, string>();
   if (userId && exercises.length) {
     const rows = await ExerciseProgress.find({ userId, exerciseId: { $in: exercises.map(e => e._id) } })
-      .select('exerciseId status attempts unlockedEarly unlockedEarlyAt createdAt').lean();
+      .select('exerciseId status attempts unlockedEarly unlockedEarlyAt createdAt').batchSize(BIG_BATCH).lean();
     const now = Date.now();
     // A question opened early and not practised within its 24 hours locks again (its work is kept).
     rows.filter((r: any) => !earlyUnlockExpired(r, now)).forEach((r: any) => statuses.set(String(r.exerciseId), r.status));

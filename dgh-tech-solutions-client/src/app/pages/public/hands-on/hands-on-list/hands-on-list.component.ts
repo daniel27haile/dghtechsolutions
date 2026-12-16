@@ -49,10 +49,23 @@ export class HandsOnListComponent {
   /** The open track (?runtime=…), or null on the overview. */
   readonly track = computed<Track | null>(() => this.tracks().find(t => t.runtime === this.runtime()) ?? null);
   readonly minutes = formatMinutes;
-  readonly passed = computed(() => this.all().filter(e => e.status === 'PASSED').length);
+  /** Questions outside any path (paths count their own). */
+  private readonly loose = computed(() => this.all().filter(e => !e.folder));
+  readonly passed = computed(() =>
+    this.folders().reduce((n, f) => n + f.passed, 0) + this.loose().filter(e => e.status === 'PASSED').length);
+  readonly total = computed(() => this.folders().reduce((n, f) => n + f.total, 0) + this.loose().length);
   readonly levelLabels = LEVEL_LABELS;
   /** Published folders: step-by-step Easy → Medium → Advanced paths. */
   readonly folders = signal<ExerciseFolderSummary[]>([]);
+  readonly foldersLoaded = signal(false);
+  /**
+   * The overview only needs the paths (a small response), so it shows them without waiting
+   * for the full question list; that list is for language tracks and questions outside a path.
+   */
+  readonly waiting = computed(() => this.runtime()
+    ? this.loading()
+    : !this.foldersLoaded() || (this.loading() && !this.folders().length));
+  readonly failed = computed(() => this.error() && (!!this.runtime() || (this.foldersLoaded() && !this.folders().length)));
   /** Languages for "Choose a language": those with a step-by-step path are reached through the path card instead. */
   readonly languageTracks = computed(() => this.tracks().filter(t => !this.folders().some(f => f.runtime === t.runtime)));
   /** Folders for the open language track. */
@@ -76,7 +89,10 @@ export class HandsOnListComponent {
       next: res => { this.all.set(res.data ?? []); this.loading.set(false); },
       error: () => { this.error.set(true); this.loading.set(false); },
     });
-    this.api.folders().subscribe({ next: res => this.folders.set(res.data ?? []), error: () => { /* paths are optional */ } });
+    this.api.folders().subscribe({
+      next: res => { this.folders.set(res.data ?? []); this.foldersLoaded.set(true); },
+      error: () => this.foldersLoaded.set(true), // paths are optional
+    });
   }
 
   /** The level a folder card points to and its button label: Start Easy, Continue Medium, Review. */

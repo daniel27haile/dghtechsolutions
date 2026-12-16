@@ -1,6 +1,6 @@
 import { Component, OnInit, signal, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
+import { combineLatest, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { WorkspaceService } from '../../../../core/services/workspace.service';
 import { StudyTrackService } from '../../../../core/services/study-track.service';
@@ -1170,7 +1170,8 @@ export class WorkspaceOverviewComponent implements OnInit {
   load(): void {
     this.loading.set(true);
     this.errorMsg.set('');
-    forkJoin({
+    // combineLatest, not forkJoin: a remembered answer shows at once, and the fresh one replaces it.
+    combineLatest({
       tasks:  this.workspaceSvc.getTasks(),
       apps:   this.workspaceSvc.getApplications(),
       tracks: this.studyTrackSvc.list().pipe(catchError(() => of({ data: [] as StudyTrack[], success: true }))),
