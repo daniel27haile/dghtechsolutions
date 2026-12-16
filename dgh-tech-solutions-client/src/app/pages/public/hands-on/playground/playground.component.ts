@@ -1,4 +1,6 @@
 import { RunConsoleComponent } from '../run-console/run-console.component';
+import { RunErrorComponent } from '../run-error/run-error.component';
+import type { CodeLocation } from '../runtime/run-error';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, NgZone, OnDestroy, ViewChild, computed, inject, signal, viewChild,
 } from '@angular/core';
@@ -97,7 +99,7 @@ function readDesignView(): DesignView {
 @Component({
   selector: 'app-playground',
   standalone: true,
-  imports: [RunConsoleComponent, RouterLink, SqlResultsComponent, LangIconComponent, LangPickerComponent, PlaygroundPickerComponent, QuestionListComponent, DesignCanvasComponent, SplitHandleDirective, CoachCardsComponent, WriteUpHtmlDirective],
+  imports: [RunConsoleComponent, RunErrorComponent, RouterLink, SqlResultsComponent, LangIconComponent, LangPickerComponent, PlaygroundPickerComponent, QuestionListComponent, DesignCanvasComponent, SplitHandleDirective, CoachCardsComponent, WriteUpHtmlDirective],
   templateUrl: './playground.component.html',
   styleUrl: './playground.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -383,6 +385,16 @@ export class PlaygroundComponent implements OnDestroy {
     this.editorState.set('loading');
     this.pending = { runtime: this.runtime(), files: mergeFiles(PLAYGROUND_TEMPLATES[this.runtime()], this.activeQuestion()?.files) };
     this.applyPending();
+  }
+
+  /** Moves the editor to a line named in the output (an error's location), opening its file first. */
+  goToLine(loc: CodeLocation): void {
+    if (!this.editor || !this.fileNames().includes(loc.file)) return;
+    if (loc.file !== this.activeFile()) this.openFile(loc.file);
+    const column = loc.column ?? 1;
+    this.editor.revealLineInCenter(loc.line);
+    this.editor.setSelection({ startLineNumber: loc.line, startColumn: column, endLineNumber: loc.line, endColumn: column });
+    this.editor.focus();
   }
 
   openFile(name: string): void {

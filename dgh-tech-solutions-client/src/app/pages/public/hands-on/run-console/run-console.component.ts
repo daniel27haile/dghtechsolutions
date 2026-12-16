@@ -1,10 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { LogLine, LogTable } from '../runtime/program';
 import { countLabel, guessNumeric, toTsv } from '../runtime/result-table';
+import { CodeLocation, LOCATION_LINE } from '../runtime/run-error';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
 type TableBlock = { kind: 'table'; id: number; table: LogTable; numeric: boolean[]; label: string; size: string; foot: string };
-type Block = { kind: 'text'; lines: LogLine[] } | TableBlock | { kind: 'image'; id: number; src: string; alt: string; title: string };
+/** A line of a warning or error, split off a location at its start ("main.ts:3:7 message") when it has one. */
+type NoteLine = { text: string; loc?: CodeLocation & { label: string } };
+/** Consecutive lines of one level: plain output, or a warning or error note. */
+type Run = { level: 'log' | 'info'; lines: LogLine[] } | { level: 'warn' | 'error'; lines: NoteLine[] };
+type Block = { kind: 'text'; runs: Run[] } | TableBlock | { kind: 'image'; id: number; src: string; alt: string; title: string };
 
 /**
  * Output of a run, in the order it was produced: lines of text, plus the tables (pandas
@@ -20,7 +25,23 @@ type Block = { kind: 'text'; lines: LogLine[] } | TableBlock | { kind: 'image'; 
     @for (b of blocks(); track $index) {
       @switch (b.kind) {
         @case ('text') {
-          <pre class="ex-console">@for (l of b.lines; track $index) {<span [class]="'ex-log ex-log--' + l.level">{{ l.text }}</span>}</pre>
+          <div class="ex-console">
+            @for (run of b.runs; track $index) {
+              @if (run.level === 'warn' || run.level === 'error') {
+                <div class="rc-note" [class]="'rc-note rc-note--' + run.level" [attr.role]="run.level === 'error' ? 'alert' : null">
+                  <app-icon [name]="run.level === 'error' ? 'circle-x' : 'triangle-alert'" [size]="14" class="rc-note__icon" />
+                  <span class="sr-only">{{ run.level === 'error' ? 'Error:' : 'Warning:' }}</span>
+                  <div class="rc-note__text">
+                    @for (l of run.lines; track $index) {
+                      <span class="ex-log" [class]="'ex-log ex-log--' + run.level">@if (l.loc; as loc) {@if (files().includes(loc.file)) {<button type="button" class="rc-loc" (click)="goTo.emit(loc)" [attr.aria-label]="'Go to ' + loc.file + ', line ' + loc.line + ' in the editor'">{{ loc.label }}</button>} @else {<span class="rc-loc rc-loc--static">{{ loc.label }}</span>} }{{ l.text }}</span>
+                    }
+                  </div>
+                </div>
+              } @else {
+                @for (l of run.lines; track $index) {<span [class]="'ex-log ex-log--' + run.level">{{ l.text }}</span>}
+              }
+            }
+          </div>
         }
         @case ('table') {
           <section class="rc-card rc-table" [attr.aria-label]="b.label + ', ' + b.size">
@@ -86,13 +107,30 @@ type Block = { kind: 'text'; lines: LogLine[] } | TableBlock | { kind: 'image'; 
     :host { display: block; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .ex-console {
-      margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8125rem; line-height: 1.55;
-      white-space: pre-wrap; word-break: break-word;
+      margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8125rem; line-height: 1.6;
+      white-space: pre-wrap; word-break: break-word; color: var(--ink);
     }
-    .ex-log { display: block; padding: .1rem 0; color: var(--ink-2); }
+    .ex-log { display: block; padding: .05rem 0; }
     .ex-log--info { color: var(--muted); }
-    .ex-log--warn { color: var(--warning); background: #fdf8ee; }
-    .ex-log--error { color: var(--danger); background: #fdf3f3; }
+
+    /* Warnings and errors the code logs: a tinted note with an icon; a run of them shares one note. */
+    .rc-note {
+      display: flex; gap: .55rem; align-items: flex-start; margin: .35rem 0; padding: .4rem .7rem;
+      border: 1px solid; border-radius: 8px;
+    }
+    .rc-note--warn { background: #fffaeb; border-color: #f5e1a4; color: #8a4b08; }
+    .rc-note--error { background: #fdf3f3; border-color: #f1c7c7; color: #991b1b; }
+    .rc-note__icon { display: inline-flex; flex-shrink: 0; margin-top: .2rem; }
+    .rc-note--warn .rc-note__icon { color: #b45309; }
+    .rc-note--error .rc-note__icon { color: #c62828; }
+    .rc-note__text { min-width: 0; flex: 1; }
+    .rc-loc {
+      margin-right: .5rem; padding: 0 .3rem; border: 1px solid currentColor; border-radius: 4px; background: #fff;
+      font: inherit; font-size: .75rem; color: inherit; cursor: pointer; opacity: .9;
+      &:hover { opacity: 1; text-decoration: underline; }
+      &:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+    }
+    .rc-loc--static, .rc-loc--static:hover { cursor: default; text-decoration: none; }
 
     /* Tables and charts: cards as wide as their content, up to the width of the panel. */
     .rc-card {
@@ -155,6 +193,10 @@ type Block = { kind: 'text'; lines: LogLine[] } | TableBlock | { kind: 'image'; 
 })
 export class RunConsoleComponent {
   readonly logs = input<LogLine[]>([]);
+  /** Files in the editor: locations in these can be opened. */
+  readonly files = input<readonly string[]>([]);
+  /** Asks the page to move the editor to a file and line. */
+  readonly goTo = output<CodeLocation>();
   /** Id of the table just copied, for the "Copied" confirmation. */
   readonly copied = signal<number | null>(null);
   private copiedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -168,9 +210,9 @@ export class RunConsoleComponent {
         const alt = l.alt || 'Chart drawn by your code';
         out.push({ kind: 'image', id: ++id, src: l.image, alt, title: alt.startsWith('Chart: ') ? alt.slice(7) : 'Chart' });
       } else {
-        const last = out[out.length - 1];
-        if (last?.kind === 'text') last.lines.push(l);
-        else out.push({ kind: 'text', lines: [l] });
+        let last = out[out.length - 1];
+        if (last?.kind !== 'text') out.push(last = { kind: 'text', runs: [] });
+        addLine(last.runs, l);
       }
     }
     return out;
@@ -188,6 +230,23 @@ export class RunConsoleComponent {
       this.copiedTimer = setTimeout(() => this.copied.set(null), 1600);
     }).catch(() => { /* clipboard blocked: nothing to confirm */ });
   }
+}
+
+function addLine(runs: Run[], l: LogLine): void {
+  const last = runs[runs.length - 1];
+  if (l.level === 'warn' || l.level === 'error') {
+    const lines = l.text.split('\n').map(noteLine);
+    if (last?.level === l.level) (last.lines as NoteLine[]).push(...lines);
+    else runs.push({ level: l.level, lines });
+  } else if (last?.level === l.level) (last.lines as LogLine[]).push(l);
+  else runs.push({ level: l.level, lines: [l] });
+}
+
+function noteLine(text: string): NoteLine {
+  const m = LOCATION_LINE.exec(text);
+  if (!m) return { text };
+  const [, file, line, column, rest] = m;
+  return { text: rest, loc: { file, line: +line, column: column ? +column : undefined, label: `${file}:${line}${column ? ':' + column : ''}` } };
 }
 
 function tableBlock(id: number, t: LogTable): TableBlock {

@@ -4,7 +4,7 @@ import {
   ChevronUp, CircleCheck, CircleX, Code, Copy, Download, ExternalLink, Eye, EyeOff, FileText, FolderKanban, Gauge,
   GraduationCap, Handshake, Inbox, LayoutDashboard, LayoutTemplate, Link, Lock, LogOut, Mail, Megaphone, Menu, Pencil,
   Phone, Plus, QrCode, RefreshCw, Search, Settings, ShoppingCart, SlidersHorizontal, Star, Trash2, TrendingUp, Upload,
-  Users, Wallet, Wrench, X, Archive, ArrowDown, ArrowUp, Clock, Play, Reply, RotateCcw, Share2,
+  Users, Wallet, Wrench, X, Archive, ArrowDown, ArrowUp, Clock, Play, Reply, RotateCcw, Share2, TriangleAlert, Info,
 } from 'lucide';
 
 /** Lucide's format: a list of [svg tag, attributes] drawn in a 24 × 24 box. */
@@ -25,7 +25,7 @@ const ICONS = {
   'link': Link, 'lock': Lock, 'log-out': LogOut, 'mail': Mail, 'megaphone': Megaphone, 'menu': Menu, 'pencil': Pencil,
   'phone': Phone, 'plus': Plus, 'qr-code': QrCode, 'refresh': RefreshCw, 'search': Search, 'settings': Settings, 'share': Share2,
   'shopping-cart': ShoppingCart, 'sliders': SlidersHorizontal, 'star': Star, 'trash': Trash2, 'trending-up': TrendingUp,
-  'upload': Upload, 'users': Users, 'wallet': Wallet, 'wrench': Wrench, 'x': X,
+  'upload': Upload, 'users': Users, 'wallet': Wallet, 'wrench': Wrench, 'x': X, 'triangle-alert': TriangleAlert, 'info': Info,
 } as const;
 
 export type IconName = keyof typeof ICONS;

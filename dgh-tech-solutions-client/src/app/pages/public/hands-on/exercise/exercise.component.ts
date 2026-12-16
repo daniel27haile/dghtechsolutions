@@ -1,4 +1,6 @@
 import { RunConsoleComponent } from '../run-console/run-console.component';
+import { RunErrorComponent } from '../run-error/run-error.component';
+import type { CodeLocation } from '../runtime/run-error';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, OnDestroy, ViewChild,
   computed, inject, signal, viewChild,
@@ -74,7 +76,7 @@ function readDesignView(): DesignView {
 @Component({
   selector: 'app-exercise',
   standalone: true,
-  imports: [RunConsoleComponent, RouterLink, SqlResultsComponent, LangIconComponent, IconComponent, DesignCanvasComponent, SplitHandleDirective, CoachCardsComponent, WriteUpHtmlDirective, ShareMenuComponent],
+  imports: [RunConsoleComponent, RunErrorComponent, RouterLink, SqlResultsComponent, LangIconComponent, IconComponent, DesignCanvasComponent, SplitHandleDirective, CoachCardsComponent, WriteUpHtmlDirective, ShareMenuComponent],
   templateUrl: './exercise.component.html',
   styleUrl: './exercise.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -389,6 +391,17 @@ export class ExerciseComponent implements OnDestroy {
     } catch {
       if (seq === this.loadSeq) { this.editorState.set('error'); this.initSeq = -1; }
     }
+  }
+
+  /** Moves the editor to a line named in the output (an error's location), opening its file first. */
+  goToLine(loc: CodeLocation): void {
+    if (this.viewingSolution()) return;
+    if (!this.editor || !this.fileNames().includes(loc.file)) return;
+    if (loc.file !== this.activeFile()) this.openFile(loc.file);
+    const column = loc.column ?? 1;
+    this.editor.revealLineInCenter(loc.line);
+    this.editor.setSelection({ startLineNumber: loc.line, startColumn: column, endLineNumber: loc.line, endColumn: column });
+    this.editor.focus();
   }
 
   openFile(name: string): void {

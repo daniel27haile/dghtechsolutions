@@ -259,17 +259,7 @@
   kbd { font-family: inherit; font-size: var(--fs-xs); padding: .05rem .35rem; border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; background: var(--surface); }
 }
 
-.ex-console, .ex-error {
-  margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8125rem; line-height: 1.55;
-  white-space: pre-wrap; word-break: break-word;
-}
-.ex-log {
-  display: block; padding: .1rem 0; color: var(--ink-2);
-  &--info { color: var(--muted); }
-  &--warn { color: var(--warning); background: #fdf8ee; }
-  &--error { color: var(--danger); background: #fdf3f3; }
-}
-.ex-error { margin-top: .6rem; padding: .6rem .75rem; border-radius: var(--radius-sm); background: #fdecec; color: #991b1b; }
+.ex-test-error { margin: 0 0 .75rem; }
 .ex-trunc { margin-top: .5rem; }
 
 .ex-summary { margin: 0 0 .75rem; font-size: var(--fs-md); color: var(--body); font-weight: var(--fw-medium); }

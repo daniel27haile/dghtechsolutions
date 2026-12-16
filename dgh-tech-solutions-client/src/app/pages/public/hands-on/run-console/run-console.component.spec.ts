@@ -19,8 +19,9 @@ describe('RunConsoleComponent', () => {
       { level: 'log', text: 'last' },
     ]);
     const kinds = Array.from(el.children).map(c => c.tagName.toLowerCase() + (c.className ? '.' + c.className : ''));
-    expect(kinds).toEqual(['pre.ex-console', 'section.rc-card rc-table', 'figure.rc-card rc-chart', 'pre.ex-console']);
-    expect(el.querySelectorAll('pre')[0].querySelectorAll('.ex-log').length).toBe(2);
+    expect(kinds).toEqual(['div.ex-console', 'section.rc-card rc-table', 'figure.rc-card rc-chart', 'div.ex-console']);
+    expect(el.querySelectorAll('.ex-console')[0].querySelectorAll('.ex-log').length).toBe(2);
+    expect(el.querySelector('.rc-note--warn')?.textContent).toContain('careful');
     expect(el.querySelector('.rc-meta')?.textContent).toContain('2 rows · 1 column');
     expect(el.querySelector('tbody th')?.textContent).toBe('0');
     const missing = el.querySelector('td.is-null');
@@ -55,6 +56,29 @@ describe('RunConsoleComponent', () => {
     expect(vector.querySelector('thead th')?.classList).toContain('rc-pos');
     expect(matrix.querySelector('.rc-meta')?.textContent).toContain('300 × 80 · int64');
     expect(matrix.querySelector('.rc-foot')?.textContent).toContain('Showing the first 2 of 300 rows and the first 2 of 80 columns');
+  });
+
+  it('groups warnings into one note and links their locations to the editor', () => {
+    const fixture = TestBed.createComponent(RunConsoleComponent);
+    fixture.componentRef.setInput('logs', [
+      { level: 'log', text: 'ok' },
+      { level: 'warn', text: 'Type errors (the code still runs):\nmain.ts:3:7 Type string is not assignable to type number.' },
+      { level: 'warn', text: 'other.ts:1:1 Not in the editor' },
+      { level: 'error', text: 'Could not save' },
+    ]);
+    fixture.componentRef.setInput('files', ['main.ts']);
+    const went: unknown[] = [];
+    fixture.componentInstance.goTo.subscribe(l => went.push(l));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('.rc-note').length).toBe(2);
+    expect(el.querySelector('.rc-note--warn')?.querySelectorAll('.ex-log').length).toBe(3);
+    const link = el.querySelector('button.rc-loc') as HTMLButtonElement;
+    expect(link.textContent).toBe('main.ts:3:7');
+    expect(el.querySelector('span.rc-loc')?.textContent).toBe('other.ts:1:1');
+    link.click();
+    expect(went).toEqual([jasmine.objectContaining({ file: 'main.ts', line: 3, column: 7 })]);
+    expect(el.querySelector('.rc-note--error')?.getAttribute('role')).toBe('alert');
   });
 
   it('works out number columns when the table has no column types', () => {

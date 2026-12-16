@@ -277,11 +277,11 @@
                 </p>
               }
               @if (logs().length) {
-                <app-run-console [logs]="logs()" />
+                <app-run-console [logs]="logs()" [files]="fileNames()" (goTo)="goToLine($event)" />
               }
               @if (sqlOutput(); as out) { <app-sql-results [output]="out" /> }
               @if (logsTruncated()) { <p class="ex-muted ex-trunc">Output was cut off after {{ logs().length }} lines.</p> }
-              @if (runError()) { <pre class="ex-error" role="alert">{{ runError() }}</pre> }
+              @if (runError(); as err) { <app-run-error [text]="err" [language]="labels[runtime()]" [files]="fileNames()" (goTo)="goToLine($event)" /> }
             </div>
           </div>
         </div>
