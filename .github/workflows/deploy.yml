@@ -31,7 +31,7 @@ jobs:
       SHA: ${{ github.event.workflow_run.head_sha }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
@@ -59,7 +59,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Cache the vulnerability database
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/trivy
           key: trivy-db-${{ github.run_id }}
@@ -114,14 +114,14 @@ jobs:
     environment: production
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
       # The new compose/Caddy config goes to a staging folder first. The script below backs up the
       # running config before applying it, so a rollback restores config and images together.
       - name: Upload stack config to the droplet
-        uses: appleboy/scp-action@v0.1.7
+        uses: appleboy/scp-action@v1.0.0
         with:
           host:     ${{ secrets.DO_HOST }}
           username: ${{ secrets.DO_USER }}
