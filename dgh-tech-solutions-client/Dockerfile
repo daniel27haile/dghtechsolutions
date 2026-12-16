@@ -3,7 +3,7 @@
 # ── Stage 1: Build Angular app ────────────────────────────────────────────────
 # Builder stage is never shipped — vulnerabilities here don't affect the final image.
 # Node 22 LTS (Node 20 reached end-of-life in April 2026; Angular 18 supports 18.19+/20/22).
-FROM node:22-alpine3.21 AS builder
+FROM node:25-alpine3.21 AS builder
 
 WORKDIR /app
 
