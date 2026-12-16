@@ -5,6 +5,12 @@ import { IconComponent } from '../icon/icon.component';
  * "Share" button with a small menu: the device's share sheet (where available), copy link,
  * LinkedIn, X, WhatsApp and email. Plain links to each site's public share URL: no scripts,
  * no tracking pixels. `url` may be a path ("/hands-on/x"); it is made absolute with this origin.
+ *
+ * On a phone with a share sheet (iOS, Android), the button opens that sheet straight away: it has
+ * copy, messages and every app the person uses. Otherwise phones get the menu as a bottom sheet over
+ * a dimmed page, and larger screens a menu under the button that follows it when the page scrolls.
+ * (It used to close on scroll and resize, which phones fire when the address bar moves: the menu
+ * closed as soon as it opened.)
  */
 @Component({
   selector: 'app-share-menu',
@@ -17,8 +23,12 @@ import { IconComponent } from '../icon/icon.component';
       <app-icon name="share" [size]="15" />{{ label() }}
     </button>
     @if (open()) {
-      <div class="sm-menu" [id]="menuId" [attr.aria-label]="label()" [style.top.px]="pos()?.top" [style.left.px]="pos()?.left">
-        <p class="sm-menu__title">{{ heading() }}</p>
+      <div class="sm-backdrop" (click)="close()" aria-hidden="true"></div>
+      <div class="sm-menu" [id]="menuId" role="dialog" [attr.aria-label]="heading()" [style.top.px]="pos()?.top" [style.left.px]="pos()?.left">
+        <div class="sm-menu__head">
+          <p class="sm-menu__title">{{ heading() }}</p>
+          <button type="button" class="sm-close" (click)="close(true)" aria-label="Close"><app-icon name="x" [size]="18" /></button>
+        </div>
         @if (canNativeShare) {
           <button type="button" class="sm-item" (click)="nativeShare()"><app-icon name="share" [size]="16" />Share via…</button>
         }
@@ -54,7 +64,9 @@ import { IconComponent } from '../icon/icon.component';
       position: fixed; z-index: 1000; width: 15rem; padding: .4rem;
       background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: 0 12px 32px rgba(15, 23, 42, .14);
     }
+    .sm-menu__head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
     .sm-menu__title { margin: .3rem .5rem .4rem; font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--muted); }
+    .sm-close, .sm-backdrop { display: none; }
     .sm-menu__note { margin: .4rem .5rem .3rem; padding-top: .45rem; border-top: 1px solid var(--line); font-size: var(--fs-xs); color: var(--muted); line-height: 1.45; }
     .sm-item {
       display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 38px; padding: 0 .55rem;
@@ -69,7 +81,22 @@ import { IconComponent } from '../icon/icon.component';
     }
     .sm-btn--primary { background: var(--brand); border-color: var(--brand); color: #fff; }
     .sm-btn--primary:hover { background: var(--brand-hover); color: #fff; }
-    @media (max-width: 640px) { .sm-menu { left: .75rem !important; right: .75rem; top: auto !important; bottom: .75rem; width: auto; } }
+    /* Phones: a bottom sheet over a dimmed page, with a close button and larger rows. */
+    @media (max-width: 640px) {
+      .sm-backdrop { display: block; position: fixed; inset: 0; z-index: 999; background: rgba(15, 23, 42, .4); }
+      .sm-menu {
+        left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-height: 85vh; overflow-y: auto;
+        padding: .5rem .75rem calc(.75rem + env(safe-area-inset-bottom)); border: 0; border-radius: 16px 16px 0 0;
+        box-shadow: 0 -8px 32px rgba(15, 23, 42, .18);
+      }
+      .sm-menu__title { margin: .25rem .5rem; font-size: var(--fs-md); color: var(--ink); }
+      .sm-close {
+        display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+        background: none; border: 0; border-radius: 50%; color: var(--ink-2); cursor: pointer;
+      }
+      .sm-close:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+      .sm-item { min-height: 48px; font-size: var(--fs-md); }
+    }
   `],
 })
 export class ShareMenuComponent {
@@ -103,7 +130,13 @@ export class ShareMenuComponent {
     };
   });
 
+  /** Phones and tablets with a share sheet use it directly. */
+  private get preferNativeSheet(): boolean {
+    return this.canNativeShare && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  }
+
   toggle(): void {
+    if (!this.open() && this.preferNativeSheet) { void this.nativeShare(true); return; }
     if (!this.open()) this.place();
     this.open.update(o => !o);
     this.copied.set(false);
@@ -118,10 +151,15 @@ export class ShareMenuComponent {
     this.pos.set({ left, top: below ? r.bottom + gap : Math.max(8, r.top - gap - H) });
   }
 
+  /** Keeps the menu next to its button when the page scrolls or resizes (phones use a bottom sheet and ignore this). */
   @HostListener('window:resize')
   @HostListener('window:scroll')
-  onViewportChange(): void { if (this.open()) this.close(); }
-  close(): void { this.open.set(false); }
+  onViewportChange(): void { if (this.open()) this.place(); }
+
+  close(returnFocus = false): void {
+    this.open.set(false);
+    if (returnFocus) this.host.nativeElement.querySelector('button')?.focus();
+  }
 
   async copy(): Promise<void> {
     try {
@@ -138,14 +176,20 @@ export class ShareMenuComponent {
     this.copied.set(true);
   }
 
-  async nativeShare(): Promise<void> {
-    try { await navigator.share({ title: this.text() || document.title, text: this.text(), url: this.absUrl() }); this.close(); }
-    catch { /* cancelled */ }
+  /** Opens the device's share sheet. From the button, a sheet that can't open falls back to the menu. */
+  async nativeShare(fromButton = false): Promise<void> {
+    try {
+      await navigator.share({ title: this.text() || document.title, text: this.text(), url: this.absUrl() });
+      this.close();
+    } catch (e) {
+      // Closing the sheet without sharing is an AbortError: nothing to do. Anything else: show the menu.
+      if (fromButton && (e as DOMException)?.name !== 'AbortError') { this.place(); this.open.set(true); }
+    }
   }
 
   @HostListener('document:click', ['$event'])
   onDocClick(e: MouseEvent): void { if (this.open() && !this.host.nativeElement.contains(e.target as Node)) this.close(); }
 
   @HostListener('document:keydown.escape')
-  onEscape(): void { if (this.open()) { this.close(); this.host.nativeElement.querySelector('button')?.focus(); } }
+  onEscape(): void { if (this.open()) this.close(true); }
 }

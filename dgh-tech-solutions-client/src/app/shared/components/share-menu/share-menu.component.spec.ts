@@ -36,4 +36,23 @@ describe('ShareMenuComponent', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); f.detectChanges();
     expect(f.componentInstance.open()).toBeFalse();
   });
+
+  it('stays open when the page scrolls or resizes (phones fire these when the address bar moves)', () => {
+    const f = make();
+    f.nativeElement.querySelector('button').click(); f.detectChanges();
+    window.dispatchEvent(new Event('scroll')); window.dispatchEvent(new Event('resize')); f.detectChanges();
+    expect(f.componentInstance.open()).toBeTrue();
+    expect(f.nativeElement.querySelector('.sm-menu')).not.toBeNull();
+  });
+
+  it('closes from the close button and the backdrop', () => {
+    const f = make();
+    const el: HTMLElement = f.nativeElement;
+    el.querySelector('button')!.click(); f.detectChanges();
+    (el.querySelector('.sm-close') as HTMLButtonElement).click(); f.detectChanges();
+    expect(f.componentInstance.open()).toBeFalse();
+    el.querySelector('button')!.click(); f.detectChanges();
+    (el.querySelector('.sm-backdrop') as HTMLElement).click(); f.detectChanges();
+    expect(f.componentInstance.open()).toBeFalse();
+  });
 });
