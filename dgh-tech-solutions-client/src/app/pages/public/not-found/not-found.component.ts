@@ -28,7 +28,7 @@ import { Router, RouterLink } from '@angular/router';
     </section>
   `,
   styles: [`
-    // Fills the layout's main area (at least 100vh - 110px), so no white band shows above the footer.
+    /* Fills the main area of the layout (at least 100vh - 110px), so no white band shows above the footer. */
     :host { display: block; }
     .nf { min-height: calc(100vh - 110px); display: flex; align-items: center; padding: 4rem 1.25rem; background: var(--surface); }
     .nf__inner { width: 100%; max-width: 560px; margin: 0 auto; }
