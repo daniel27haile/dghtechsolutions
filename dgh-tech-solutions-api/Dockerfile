@@ -1,7 +1,7 @@
 # ── Backend Dockerfile ────────────────────────────────────────────────────────
 # Node 22 LTS (Node 20 reached end-of-life in April 2026). Alpine 3.21 pinned for
 # reproducible builds; apk upgrade patches OS CVEs.
-FROM node:22-alpine3.21
+FROM node:25-alpine3.21
 
 # Upgrade all Alpine packages to latest patch versions (fixes OS-level CVEs)
 # Install wget for the HEALTHCHECK — lighter than curl on Alpine
