@@ -3,12 +3,12 @@ import { LogLine, LogTable } from '../runtime/program';
 import { countLabel, guessNumeric, toTsv } from '../runtime/result-table';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
-type TableBlock = { kind: 'table'; id: number; table: LogTable; numeric: boolean[]; label: string; size: string };
+type TableBlock = { kind: 'table'; id: number; table: LogTable; numeric: boolean[]; label: string; size: string; foot: string };
 type Block = { kind: 'text'; lines: LogLine[] } | TableBlock | { kind: 'image'; id: number; src: string; alt: string; title: string };
 
 /**
  * Output of a run, in the order it was produced: lines of text, plus the tables (pandas
- * `display(df)` or `print(df)`) and charts (matplotlib `plt.show()`) a Python run can send.
+ * `display(df)` or `print(df)`), NumPy array grids and charts (matplotlib `plt.show()`) a Python run can send.
  * Tables and charts are cards: a header saying what they are, then the table or the picture.
  */
 @Component({
@@ -42,7 +42,7 @@ type Block = { kind: 'text'; lines: LogLine[] } | TableBlock | { kind: 'image'; 
                       @if (first && b.table.index) {
                         <th scope="col" class="rc-idx">@if (c) { {{ c }} } @else { <span class="sr-only">Index</span> }</th>
                       } @else {
-                        <th scope="col" [class.is-num]="b.numeric[$index]">{{ c }}</th>
+                        <th scope="col" [class.is-num]="b.numeric[$index]" [class.rc-pos]="b.table.headerIsIndex">{{ c }}</th>
                       }
                     }
                   </tr>
@@ -65,9 +65,7 @@ type Block = { kind: 'text'; lines: LogLine[] } | TableBlock | { kind: 'image'; 
                 </tbody>
               </table>
             </div>
-            @if (b.table.rowCount > b.table.rows.length) {
-              <p class="rc-foot">Showing the first {{ b.table.rows.length }} of {{ b.table.rowCount.toLocaleString('en-US') }} rows. Use .head(), .tail() or a filter to see other rows.</p>
-            }
+            @if (b.foot) { <p class="rc-foot">{{ b.foot }}</p> }
           </section>
         }
         @case ('image') {
@@ -138,6 +136,8 @@ type Block = { kind: 'text'; lines: LogLine[] } | TableBlock | { kind: 'image'; 
       font-variant-numeric: tabular-nums;
     }
     thead .rc-idx { color: var(--muted); font-weight: 500; }
+    /* NumPy arrays: the header and index are positions, so they stay quiet next to the values. */
+    thead th.rc-pos { color: var(--muted); font-weight: 500; font-size: .72rem; font-variant-numeric: tabular-nums; }
     .rc-null {
       display: inline-block; padding: 0 .35rem; border-radius: 4px; background: #eef1f5; color: var(--muted);
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .68rem; line-height: 1.6;
@@ -177,7 +177,12 @@ export class RunConsoleComponent {
   });
 
   copy(b: TableBlock): void {
-    navigator.clipboard?.writeText(toTsv(b.table.columns, b.table.rows)).then(() => {
+    const t = b.table;
+    /* An array copies as its values alone: the positions are not data. */
+    const text = t.headerIsIndex
+      ? toTsv([], t.rows.map(r => (t.index ? r.slice(1) : r))).replace(/^\n/, '')
+      : toTsv(t.columns, t.rows);
+    navigator.clipboard?.writeText(text).then(() => {
       this.copied.set(b.id);
       clearTimeout(this.copiedTimer);
       this.copiedTimer = setTimeout(() => this.copied.set(null), 1600);
@@ -189,8 +194,22 @@ function tableBlock(id: number, t: LogTable): TableBlock {
   const numeric = (t.numeric ?? guessNumeric(t.columns, t.rows)).slice();
   if (t.index) numeric[0] = false;
   const cols = t.columns.length - (t.index ? 1 : 0);
-  const size = t.kind === 'Series'
-    ? countLabel(t.rowCount, 'value') + (t.dtype ? ` · ${t.dtype}` : '')
-    : `${countLabel(t.rowCount, 'row')} · ${countLabel(cols, 'column')}`;
-  return { kind: 'table', id, table: t, numeric, label: t.kind ?? 'Table', size };
+  const shown = t.rows.length;
+  let size: string;
+  let foot = '';
+  if (t.kind === 'ndarray' && t.shape) {
+    const [n, m] = t.shape;
+    size = (t.shape.length === 1 ? countLabel(n, 'value') : `${n.toLocaleString('en-US')} × ${m.toLocaleString('en-US')}`) + (t.dtype ? ` · ${t.dtype}` : '');
+    const parts: string[] = [];
+    if (t.shape.length === 1 && n > cols) parts.push(`the first ${cols} of ${countLabel(n, 'value')}`);
+    if (t.shape.length === 2 && n > shown) parts.push(`the first ${shown} of ${countLabel(n, 'row')}`);
+    if (t.shape.length === 2 && m > cols) parts.push(`the first ${cols} of ${countLabel(m, 'column')}`);
+    if (parts.length) foot = `Showing ${parts.join(' and ')}. Slice the array, like arr[:10], to see other parts.`;
+  } else {
+    size = t.kind === 'Series'
+      ? countLabel(t.rowCount, 'value') + (t.dtype ? ` · ${t.dtype}` : '')
+      : `${countLabel(t.rowCount, 'row')} · ${countLabel(cols, 'column')}`;
+    if (t.rowCount > shown) foot = `Showing the first ${shown} of ${t.rowCount.toLocaleString('en-US')} rows. Use .head(), .tail() or a filter to see other rows.`;
+  }
+  return { kind: 'table', id, table: t, numeric, label: t.kind === 'ndarray' ? 'Array' : t.kind ?? 'Table', size, foot };
 }

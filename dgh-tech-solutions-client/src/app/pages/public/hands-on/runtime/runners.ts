@@ -127,7 +127,7 @@ os.chdir(_dir)
 for _m in [k for k, v in list(sys.modules.items()) if getattr(v, '__file__', '') and str(v.__file__).startswith(_dir)]:
     del sys.modules[_m]
 
-# Data libraries. display(df) shows a pandas table and plt.show() a chart in the console. Charts
+# Data libraries. display(df) shows a pandas table (or a NumPy array grid) and plt.show() a chart in the console. Charts
 # are drawn with matplotlib's Agg backend (no screen in a worker) and sent to the page as PNG.
 # Tests run quietly (no tables or charts); shown figures stay inspectable in _ns['__figures__'].
 import _dgh_out
@@ -136,6 +136,42 @@ _figures = []
 _MAX_FIGURES = 12
 def _is_frame(o):
     return type(o).__module__.split('.')[0] == 'pandas' and type(o).__name__ in ('DataFrame', 'Series')
+def _fmt_float(v):
+    # Floats keep a decimal point (3.0, not 3), as NumPy and pandas print them; very big or small ones use e-notation.
+    import numpy as _np
+    f = float(v)
+    if f != 0 and _np.isfinite(f) and (abs(f) >= 1e16 or abs(f) < 1e-4):
+        return format(f, '.6g')
+    return _np.format_float_positional(f, precision=6, trim='0')
+def _is_array(o):
+    # 1-D and 2-D NumPy arrays show as a grid; 0-D and 3-D or more print as text.
+    return type(o).__module__ == 'numpy' and type(o).__name__ == 'ndarray' and o.ndim in (1, 2) and o.size > 0
+def _array_table(a):
+    import numpy as _np
+    def _cell(v):
+        if isinstance(v, (float, _np.floating)):
+            if _np.isnan(v):
+                return None
+            return _fmt_float(v)
+        if isinstance(v, (bool, _np.bool_)):
+            return str(bool(v))
+        return str(v)
+    _num = a.dtype.kind in 'iufc'
+    if a.ndim == 1:
+        _n = min(len(a), 100)
+        _cols = [str(j) for j in range(_n)]
+        _rows = [[_cell(v) for v in a[:_n]]]
+        _numeric = [_num] * _n
+        _index = False
+    else:
+        _r, _c = min(a.shape[0], 200), min(a.shape[1], 50)
+        _cols = [''] + [str(j) for j in range(_c)]
+        _rows = [[str(i)] + [_cell(v) for v in a[i, :_c]] for i in range(_r)]
+        _numeric = [False] + [_num] * _c
+        _index = True
+    return {'columns': _cols, 'rows': _rows, 'rowCount': int(a.shape[0]) if a.ndim == 2 else 1, 'index': _index,
+            'nullText': 'nan', 'kind': 'ndarray', 'dtype': str(a.dtype), 'numeric': _numeric,
+            'shape': [int(d) for d in a.shape], 'headerIsIndex': True}
 def _table_of(obj):
     import pandas as _pd, numpy as _np
     _kind, _dtype = type(obj).__name__, None
@@ -151,7 +187,7 @@ def _table_of(obj):
         except (TypeError, ValueError):
             pass
         if isinstance(v, (float, _np.floating)):
-            return format(float(v), '.6g')
+            return _fmt_float(v)
         return str(v)
     _head = obj.head(200)
     _cols = ['' if obj.index.name is None else str(obj.index.name)] + [str(c) for c in obj.columns]
@@ -188,18 +224,22 @@ def display(*objs):
             if not _quiet:
                 sys.stdout.flush()
                 _dgh_out.table(json.dumps(_table_of(_o)))
+        elif _is_array(_o):
+            if not _quiet:
+                sys.stdout.flush()
+                _dgh_out.table(json.dumps(_array_table(_o)))
         elif type(_o).__module__.split('.')[0] == 'matplotlib' and hasattr(_o, 'savefig'):
             if not _quiet:
                 _render(_o)
         else:
             print(_o if isinstance(_o, str) else repr(_o))
 builtins.display = display
-# print(df) on its own shows the same table as display(df): easier to read than the text layout.
+# print(df) or print(array) on its own shows the same table as display(): easier to read than the text layout.
 # Anything else (several values, sep=, file=...) prints as usual.
 _real_print = getattr(builtins, '_dgh_real_print', builtins.print)
 builtins._dgh_real_print = _real_print
 def _print(*args, **kwargs):
-    if len(args) == 1 and not kwargs and not _quiet and _is_frame(args[0]):
+    if len(args) == 1 and not kwargs and not _quiet and (_is_frame(args[0]) or _is_array(args[0])):
         display(args[0])
     else:
         _real_print(*args, **kwargs)

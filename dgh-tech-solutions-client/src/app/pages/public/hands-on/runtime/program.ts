@@ -23,11 +23,13 @@ export const absoluteUrl = (path: string, base = document.baseURI): string => ne
 
 /**
  * A table shown in the console (Python `display(df)` or `print(df)`): values already formatted as text; null = missing.
- * `kind` is DataFrame or Series, `dtype` the type of a Series, `numeric[i]` whether column i holds numbers.
+ * `kind` is DataFrame, Series or ndarray (a NumPy array); `dtype` the type of a Series or array; `numeric[i]`
+ * whether column i holds numbers. An array has its `shape`, and its header and index are positions (`headerIsIndex`).
  */
 export interface LogTable {
   columns: string[]; rows: (string | null)[][]; rowCount: number; index: boolean; nullText: string;
-  kind?: 'DataFrame' | 'Series'; dtype?: string | null; numeric?: boolean[];
+  kind?: 'DataFrame' | 'Series' | 'ndarray'; dtype?: string | null; numeric?: boolean[];
+  shape?: number[]; headerIsIndex?: boolean;
 }
 
 /**

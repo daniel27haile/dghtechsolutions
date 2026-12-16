@@ -44,6 +44,19 @@ describe('RunConsoleComponent', () => {
     expect(series.querySelector('.rc-meta')?.textContent).toContain('1 value · int64');
   });
 
+  it('shows NumPy arrays with their shape and dtype', () => {
+    const el = render([
+      { level: 'log', text: '', table: { columns: ['0', '1', '2'], rows: [['1', '2', null]], rowCount: 1, index: false, nullText: 'nan', kind: 'ndarray', dtype: 'float64', numeric: [true, true, true], shape: [3], headerIsIndex: true } },
+      { level: 'log', text: '', table: { columns: ['', '0', '1'], rows: [['0', '1', '2'], ['1', '3', '4']], rowCount: 300, index: true, nullText: 'nan', kind: 'ndarray', dtype: 'int64', numeric: [false, true, true], shape: [300, 80], headerIsIndex: true } },
+    ]);
+    const [vector, matrix] = Array.from(el.querySelectorAll('.rc-table'));
+    expect(vector.querySelector('.rc-meta')?.textContent).toContain('3 values · float64');
+    expect(vector.querySelector('td.is-null')?.textContent).toBe('nan');
+    expect(vector.querySelector('thead th')?.classList).toContain('rc-pos');
+    expect(matrix.querySelector('.rc-meta')?.textContent).toContain('300 × 80 · int64');
+    expect(matrix.querySelector('.rc-foot')?.textContent).toContain('Showing the first 2 of 300 rows and the first 2 of 80 columns');
+  });
+
   it('works out number columns when the table has no column types', () => {
     const el = render([{ level: 'log', text: '', table: { columns: ['', 'a', 'b'], rows: [['0', '1.5', 'x'], ['1', null, 'y']], rowCount: 2, index: true, nullText: 'NaN' } }]);
     expect(Array.from(el.querySelectorAll('thead th')).map(th => th.classList.contains('is-num'))).toEqual([false, true, false]);
