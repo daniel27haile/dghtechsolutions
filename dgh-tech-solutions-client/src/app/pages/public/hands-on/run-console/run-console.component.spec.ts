@@ -19,12 +19,33 @@ describe('RunConsoleComponent', () => {
       { level: 'log', text: 'last' },
     ]);
     const kinds = Array.from(el.children).map(c => c.tagName.toLowerCase() + (c.className ? '.' + c.className : ''));
-    expect(kinds).toEqual(['pre.ex-console', 'div.rc-table', 'figure.rc-chart', 'pre.ex-console']);
+    expect(kinds).toEqual(['pre.ex-console', 'section.rc-card rc-table', 'figure.rc-card rc-chart', 'pre.ex-console']);
     expect(el.querySelectorAll('pre')[0].querySelectorAll('.ex-log').length).toBe(2);
-    expect(el.querySelector('.rc-meta')?.textContent).toContain('2 rows × 1 column');
+    expect(el.querySelector('.rc-meta')?.textContent).toContain('2 rows · 1 column');
     expect(el.querySelector('tbody th')?.textContent).toBe('0');
     const missing = el.querySelector('td.is-null');
     expect(missing?.textContent).toBe('NaN');
     expect(el.querySelector('img')?.getAttribute('alt')).toBe('Chart: Sales');
+    expect(el.querySelector('.rc-chart .rc-meta')?.textContent?.trim()).toBe('Sales');
+    expect(el.querySelector('.rc-chart a[download]')?.getAttribute('href')).toBe('data:image/png;base64,AAAA');
+  });
+
+  it('labels pandas tables and right-aligns their number columns', () => {
+    const el = render([
+      { level: 'log', text: '', table: { columns: ['', 'name', 'score'], rows: [['0', 'Abel', '72'], ['1', 'Hana', null]], rowCount: 500, index: true, nullText: 'NaN', kind: 'DataFrame', dtype: null, numeric: [false, false, true] } },
+      { level: 'log', text: '', table: { columns: ['', 'visitors'], rows: [['Mon', '120']], rowCount: 1, index: true, nullText: 'NaN', kind: 'Series', dtype: 'int64', numeric: [false, true] } },
+    ]);
+    const [frame, series] = Array.from(el.querySelectorAll('.rc-table'));
+    expect(frame.querySelector('.rc-meta')?.textContent).toContain('DataFrame');
+    expect(frame.querySelector('.rc-meta')?.textContent).toContain('500 rows · 2 columns');
+    expect(Array.from(frame.querySelectorAll('thead th')).map(th => th.classList.contains('is-num'))).toEqual([false, false, true]);
+    expect(frame.querySelector('.rc-foot')?.textContent).toContain('Showing the first 2 of 500 rows');
+    expect(series.querySelector('.rc-meta')?.textContent).toContain('Series');
+    expect(series.querySelector('.rc-meta')?.textContent).toContain('1 value · int64');
+  });
+
+  it('works out number columns when the table has no column types', () => {
+    const el = render([{ level: 'log', text: '', table: { columns: ['', 'a', 'b'], rows: [['0', '1.5', 'x'], ['1', null, 'y']], rowCount: 2, index: true, nullText: 'NaN' } }]);
+    expect(Array.from(el.querySelectorAll('thead th')).map(th => th.classList.contains('is-num'))).toEqual([false, true, false]);
   });
 });

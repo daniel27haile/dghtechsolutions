@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { SqlOutput, SqlStatement } from '../runtime/runners';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { countLabel, guessNumeric, toTsv } from '../runtime/result-table';
 
 type TableBlock = { kind: 'table'; s: SqlStatement; index: number; numeric: boolean[] };
 type Block = TableBlock | { kind: 'done'; statements: number; affected: number };
-
-const NUMBER = /^-?\d+(\.\d+)?(e[+-]?\d+)?$/i;
 
 /**
  * Results of a SQL run: a card with a table for each statement that returns rows; statements
@@ -137,7 +136,7 @@ export class SqlResultsComponent {
     const out: Block[] = [];
     let n = 0;
     for (const s of this.output()?.statements ?? []) {
-      if (s.columns.length) { out.push({ kind: 'table', s, index: ++n, numeric: s.numeric ?? guessNumeric(s) }); continue; }
+      if (s.columns.length) { out.push({ kind: 'table', s, index: ++n, numeric: s.numeric ?? guessNumeric(s.columns, s.rows) }); continue; }
       const last = out[out.length - 1];
       if (last?.kind === 'done') { last.statements++; last.affected += s.affectedRows; }
       else out.push({ kind: 'done', statements: 1, affected: s.affectedRows });
@@ -146,12 +145,11 @@ export class SqlResultsComponent {
   });
   readonly tableCount = computed(() => this.blocks().filter(b => b.kind === 'table').length);
 
-  rowsLabel(n: number): string { return `${n.toLocaleString('en-US')} ${n === 1 ? 'row' : 'rows'}`; }
+  rowsLabel(n: number): string { return countLabel(n, 'row'); }
 
   /** Tab-separated, so it pastes into a spreadsheet as columns. NULL becomes an empty cell. */
   copy(b: TableBlock): void {
-    const clean = (v: string | null) => (v ?? '').replace(/[\t\n\r]+/g, ' ');
-    const text = [b.s.columns.map(clean), ...b.s.rows.map(r => r.map(clean))].map(r => r.join('\t')).join('\n');
+    const text = toTsv(b.s.columns, b.s.rows);
     navigator.clipboard?.writeText(text).then(() => {
       this.copied.set(b.index);
       clearTimeout(this.copiedTimer);
@@ -160,16 +158,3 @@ export class SqlResultsComponent {
   }
 }
 
-/** Without column types: a column is numeric when every non-NULL value shown is a number (and there is one). */
-function guessNumeric(s: SqlStatement): boolean[] {
-  return s.columns.map((_, i) => {
-    let seen = false;
-    for (const r of s.rows) {
-      const v = r[i];
-      if (v === null) continue;
-      if (!NUMBER.test(v)) return false;
-      seen = true;
-    }
-    return seen;
-  });
-}

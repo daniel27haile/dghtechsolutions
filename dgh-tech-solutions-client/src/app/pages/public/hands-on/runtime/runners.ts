@@ -134,10 +134,16 @@ import _dgh_out
 _quiet = False
 _figures = []
 _MAX_FIGURES = 12
+def _is_frame(o):
+    return type(o).__module__.split('.')[0] == 'pandas' and type(o).__name__ in ('DataFrame', 'Series')
 def _table_of(obj):
     import pandas as _pd, numpy as _np
+    _kind, _dtype = type(obj).__name__, None
     if isinstance(obj, _pd.Series):
+        _dtype = str(obj.dtype)
         obj = obj.to_frame(name=obj.name if obj.name is not None else 'value')
+    def _num(dt):
+        return bool(_pd.api.types.is_numeric_dtype(dt) and not _pd.api.types.is_bool_dtype(dt))
     def _cell(v):
         try:
             if _pd.isna(v):
@@ -150,7 +156,9 @@ def _table_of(obj):
     _head = obj.head(200)
     _cols = ['' if obj.index.name is None else str(obj.index.name)] + [str(c) for c in obj.columns]
     _rows = [[str(i)] + [_cell(v) for v in row] for i, row in zip(_head.index, _head.itertuples(index=False, name=None))]
-    return {'columns': _cols, 'rows': _rows, 'rowCount': int(len(obj)), 'index': True, 'nullText': 'NaN'}
+    _numeric = [False] + [_num(obj.dtypes.iloc[j]) for j in range(obj.shape[1])]
+    return {'columns': _cols, 'rows': _rows, 'rowCount': int(len(obj)), 'index': True, 'nullText': 'NaN',
+            'kind': _kind, 'dtype': _dtype, 'numeric': _numeric}
 def _render(fig):
     import io as _io2, base64 as _b64
     if len(_figures) >= _MAX_FIGURES:
@@ -176,17 +184,26 @@ def _show(*args, **kwargs):
     _plt.close('all')
 def display(*objs):
     for _o in objs:
-        _kind = type(_o).__module__.split('.')[0], type(_o).__name__
-        if _kind[0] == 'pandas' and _kind[1] in ('DataFrame', 'Series'):
+        if _is_frame(_o):
             if not _quiet:
                 sys.stdout.flush()
                 _dgh_out.table(json.dumps(_table_of(_o)))
-        elif _kind[0] == 'matplotlib' and hasattr(_o, 'savefig'):
+        elif type(_o).__module__.split('.')[0] == 'matplotlib' and hasattr(_o, 'savefig'):
             if not _quiet:
                 _render(_o)
         else:
             print(_o if isinstance(_o, str) else repr(_o))
 builtins.display = display
+# print(df) on its own shows the same table as display(df): easier to read than the text layout.
+# Anything else (several values, sep=, file=...) prints as usual.
+_real_print = getattr(builtins, '_dgh_real_print', builtins.print)
+builtins._dgh_real_print = _real_print
+def _print(*args, **kwargs):
+    if len(args) == 1 and not kwargs and not _quiet and _is_frame(args[0]):
+        display(args[0])
+    else:
+        _real_print(*args, **kwargs)
+builtins.print = _print
 _plt = sys.modules.get('matplotlib.pyplot')
 if _plt is not None:
     _plt.close('all')
@@ -250,8 +267,9 @@ if _error is None and 'matplotlib.pyplot' in sys.modules:
     _show()
 _quiet = True
 
-# Tests run with the real input() restored, so they can replace it with their own typed answers.
+# Tests run with the real input() and print() restored, so they can replace input() with their own typed answers.
 builtins.input = _real_input
+builtins.print = _real_print
 _results = []
 if _p['check']:
     for _i, _t in enumerate(_p['tests']):
@@ -456,7 +474,7 @@ export class PythonRunner {
       }, PY_LOAD_TIMEOUT_MS);
       this.listener = m => {
         if (m.t === 'loading') {
-          onLog({ level: 'info', text: `Loading ${m.libs.map(libraryLabel).join(', ')}… the first time takes a few seconds, then your browser keeps a copy.` });
+          onLog({ level: 'info', text: `Loading ${m.libs.map(libraryLabel).join(', ')}… the first time takes a few seconds, then your browser keeps a copy.`, transient: true });
         } else if (m.t === 'prepared') {
           clearTimeout(hard);
           this.listener = null;

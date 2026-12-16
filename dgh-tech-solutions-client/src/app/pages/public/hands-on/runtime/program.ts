@@ -21,8 +21,14 @@ export function mergeFiles(starter: ExerciseFile[], saved: ExerciseFile[] | null
 
 export const absoluteUrl = (path: string, base = document.baseURI): string => new URL(path, base).href;
 
-/** A table shown in the console (Python `display(df)`): values already formatted as text; null = missing. */
-export interface LogTable { columns: string[]; rows: (string | null)[][]; rowCount: number; index: boolean; nullText: string; }
+/**
+ * A table shown in the console (Python `display(df)` or `print(df)`): values already formatted as text; null = missing.
+ * `kind` is DataFrame or Series, `dtype` the type of a Series, `numeric[i]` whether column i holds numbers.
+ */
+export interface LogTable {
+  columns: string[]; rows: (string | null)[][]; rowCount: number; index: boolean; nullText: string;
+  kind?: 'DataFrame' | 'Series'; dtype?: string | null; numeric?: boolean[];
+}
 
 /**
  * One console entry: a line of text, or (Python data libraries) a table or a chart.

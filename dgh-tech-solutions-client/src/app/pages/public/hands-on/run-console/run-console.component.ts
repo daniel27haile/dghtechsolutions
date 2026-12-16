@@ -1,55 +1,92 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { LogLine, LogTable } from '../runtime/program';
+import { countLabel, guessNumeric, toTsv } from '../runtime/result-table';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
-type Block = { kind: 'text'; lines: LogLine[] } | { kind: 'table'; table: LogTable } | { kind: 'image'; src: string; alt: string };
+type TableBlock = { kind: 'table'; id: number; table: LogTable; numeric: boolean[]; label: string; size: string };
+type Block = { kind: 'text'; lines: LogLine[] } | TableBlock | { kind: 'image'; id: number; src: string; alt: string; title: string };
 
 /**
  * Output of a run, in the order it was produced: lines of text, plus the tables (pandas
- * `display(df)`) and charts (matplotlib `plt.show()`) a Python run can send.
+ * `display(df)` or `print(df)`) and charts (matplotlib `plt.show()`) a Python run can send.
+ * Tables and charts are cards: a header saying what they are, then the table or the picture.
  */
 @Component({
   selector: 'app-run-console',
   standalone: true,
+  imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @for (b of blocks(); track $index) {
       @switch (b.kind) {
         @case ('text') {
-          <pre class="ex-console">@for (l of b.lines; track $index) {<span [class]="'ex-log ex-log--' + l.level">{{ l.text }}</span>
-}</pre>
+          <pre class="ex-console">@for (l of b.lines; track $index) {<span [class]="'ex-log ex-log--' + l.level">{{ l.text }}</span>}</pre>
         }
         @case ('table') {
-          <div class="rc-table">
-            <p class="rc-meta">
-              {{ b.table.rowCount }} {{ b.table.rowCount === 1 ? 'row' : 'rows' }} × {{ b.table.columns.length - (b.table.index ? 1 : 0) }} {{ b.table.columns.length - (b.table.index ? 1 : 0) === 1 ? 'column' : 'columns' }}
-              @if (b.table.rowCount > b.table.rows.length) { · showing the first {{ b.table.rows.length }} }
-            </p>
-            <div class="rc-scroll" tabindex="0" [attr.aria-label]="'Table with ' + b.table.rowCount + ' rows'">
+          <section class="rc-card rc-table" [attr.aria-label]="b.label + ', ' + b.size">
+            <header class="rc-head">
+              <p class="rc-meta">
+                @if (b.table.kind) { <strong>{{ b.table.kind }}</strong><span class="rc-sep" aria-hidden="true">·</span> }{{ b.size }}
+              </p>
+              @if (b.table.rows.length) {
+                <button type="button" class="rc-btn" (click)="copy(b)" [attr.aria-label]="'Copy the ' + b.label + ' as a table'">
+                  @if (copied() === b.id) { <app-icon name="check" [size]="13" [stroke]="2.5" /> Copied } @else { <app-icon name="copy" [size]="13" /> Copy }
+                </button>
+              }
+            </header>
+            <div class="rc-scroll" tabindex="0" [attr.aria-label]="b.label + ' with ' + b.size + '. Scroll to see more.'">
               <table>
-                <thead><tr>@for (c of b.table.columns; track $index) { <th scope="col">{{ c }}</th> }</tr></thead>
+                <thead>
+                  <tr>
+                    @for (c of b.table.columns; track $index; let first = $first) {
+                      @if (first && b.table.index) {
+                        <th scope="col" class="rc-idx">@if (c) { {{ c }} } @else { <span class="sr-only">Index</span> }</th>
+                      } @else {
+                        <th scope="col" [class.is-num]="b.numeric[$index]">{{ c }}</th>
+                      }
+                    }
+                  </tr>
+                </thead>
                 <tbody>
                   @for (r of b.table.rows; track $index) {
                     <tr>
                       @for (v of r; track $index; let first = $first) {
-                        @if (first && b.table.index) { <th scope="row">{{ v }}</th> }
-                        @else { <td [class.is-null]="v === null">{{ v ?? b.table.nullText }}</td> }
+                        @if (first && b.table.index) {
+                          <th scope="row" class="rc-idx">{{ v }}</th>
+                        } @else if (v === null) {
+                          <td class="is-null" [class.is-num]="b.numeric[$index]"><span class="rc-null">{{ b.table.nullText }}</span></td>
+                        } @else {
+                          <td [class.is-num]="b.numeric[$index]" [attr.title]="v.length > 40 ? v : null">{{ v }}</td>
+                        }
                       }
                     </tr>
                   }
-                  @if (!b.table.rows.length) { <tr><td class="rc-none" [attr.colspan]="b.table.columns.length">No rows</td></tr> }
+                  @if (!b.table.rows.length) { <tr><td class="rc-none" [attr.colspan]="b.table.columns.length || 1">The table has no rows.</td></tr> }
                 </tbody>
               </table>
             </div>
-          </div>
+            @if (b.table.rowCount > b.table.rows.length) {
+              <p class="rc-foot">Showing the first {{ b.table.rows.length }} of {{ b.table.rowCount.toLocaleString('en-US') }} rows. Use .head(), .tail() or a filter to see other rows.</p>
+            }
+          </section>
         }
         @case ('image') {
-          <figure class="rc-chart"><img [src]="b.src" [alt]="b.alt" /></figure>
+          <figure class="rc-card rc-chart">
+            <figcaption class="rc-head">
+              <p class="rc-meta"><strong>{{ b.title }}</strong></p>
+              <a class="rc-btn" [href]="b.src" [attr.download]="'chart-' + b.id + '.png'" [attr.aria-label]="'Download ' + b.title + ' as a PNG image'">
+                <app-icon name="download" [size]="13" /> Download
+              </a>
+            </figcaption>
+            <div class="rc-chart__body"><img [src]="b.src" [alt]="b.alt" /></div>
+          </figure>
         }
       }
     }
   `,
   styles: [`
     :host { display: block; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .ex-console {
       margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8125rem; line-height: 1.55;
       white-space: pre-wrap; word-break: break-word;
@@ -58,32 +95,79 @@ type Block = { kind: 'text'; lines: LogLine[] } | { kind: 'table'; table: LogTab
     .ex-log--info { color: var(--muted); }
     .ex-log--warn { color: var(--warning); background: #fdf8ee; }
     .ex-log--error { color: var(--danger); background: #fdf3f3; }
-    .rc-table, .rc-chart { margin: .5rem 0 .75rem; }
-    .rc-table .rc-meta { display: block; }
-    .rc-meta { margin: 0 0 .35rem; font-size: var(--fs-xs); color: var(--muted); }
-    .rc-scroll { display: inline-block; vertical-align: top; max-width: 100%; overflow: auto; max-height: 340px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
-    .rc-scroll:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
-    table { border-collapse: collapse; width: max-content; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8125rem; }
-    th, td { padding: .35rem .7rem; text-align: right; border-bottom: 1px solid var(--line); white-space: pre; vertical-align: top; }
-    thead th { position: sticky; top: 0; background: var(--surface); font-weight: 600; color: var(--ink); border-bottom-color: var(--line-2); }
-    tbody th { font-weight: 600; color: var(--muted); text-align: left; }
+
+    /* Tables and charts: cards as wide as their content, up to the width of the panel. */
+    .rc-card {
+      display: flex; flex-direction: column; width: fit-content; min-width: min(100%, 18rem); max-width: 100%;
+      margin: .6rem 0 .9rem; background: #fff; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+    }
+    .rc-head {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 40px;
+      padding: .3rem .4rem .3rem .85rem; background: var(--surface); border-bottom: 1px solid var(--line);
+    }
+    .rc-meta {
+      margin: 0; min-width: 0; font-family: var(--font-sans, inherit); font-size: var(--fs-sm); color: var(--muted);
+      font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      strong { color: var(--ink); font-weight: 600; }
+    }
+    .rc-sep { margin: 0 .4rem; color: var(--line-2); }
+    .rc-btn {
+      display: inline-flex; align-items: center; gap: .3rem; flex-shrink: 0; min-height: 30px; padding: 0 .65rem;
+      border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ink-2);
+      font: inherit; font-size: var(--fs-sm); font-weight: 500; text-decoration: none; cursor: pointer;
+      &:hover { background: #fff; border-color: var(--line-2); color: var(--ink); }
+      &:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+    }
+
+    .rc-scroll {
+      overflow: auto; max-height: 360px;
+      &:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+    }
+    table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: .8125rem; line-height: 1.45; }
+    th, td { padding: .45rem .9rem; text-align: left; white-space: pre; border-bottom: 1px solid var(--line); }
+    thead th { position: sticky; top: 0; z-index: 1; background: #fff; color: var(--ink); font-weight: 600; border-bottom-color: var(--line-2); }
+    td { color: var(--ink-2); max-width: 22rem; overflow: hidden; text-overflow: ellipsis; }
+    tbody tr:nth-child(even) > * { background: #fafbfd; }
+    tbody tr:hover > * { background: #f1f6ff; }
     tbody tr:last-child > * { border-bottom: none; }
-    td { color: var(--ink-2); }
-    td.is-null { color: var(--muted); font-style: italic; }
-    .rc-none { color: var(--muted); font-family: var(--font-sans); text-align: left; }
-    .rc-chart { display: inline-block; max-width: 100%; padding: .5rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-sm); }
-    .rc-chart img { display: block; max-width: 100%; height: auto; }
+    .is-num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.is-num:not(.is-null) { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .78rem; color: var(--ink); }
+    .rc-idx {
+      color: var(--muted); font-weight: 500; border-right: 1px solid var(--line);
+      font-variant-numeric: tabular-nums;
+    }
+    thead .rc-idx { color: var(--muted); font-weight: 500; }
+    .rc-null {
+      display: inline-block; padding: 0 .35rem; border-radius: 4px; background: #eef1f5; color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .68rem; line-height: 1.6;
+    }
+    .rc-none { padding: 1.25rem; text-align: center; color: var(--muted); white-space: normal; }
+    .rc-foot {
+      margin: 0; padding: .45rem .85rem; border-top: 1px solid var(--line); background: var(--surface);
+      font-size: var(--fs-sm); color: var(--muted);
+    }
+
+    .rc-chart { margin-left: 0; margin-right: 0; }
+    .rc-chart__body { padding: .75rem; background: #fff; }
+    .rc-chart img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
   `],
 })
 export class RunConsoleComponent {
   readonly logs = input<LogLine[]>([]);
+  /** Id of the table just copied, for the "Copied" confirmation. */
+  readonly copied = signal<number | null>(null);
+  private copiedTimer: ReturnType<typeof setTimeout> | undefined;
 
   readonly blocks = computed<Block[]>(() => {
     const out: Block[] = [];
+    let id = 0;
     for (const l of this.logs()) {
-      if (l.table) out.push({ kind: 'table', table: l.table });
-      else if (l.image) out.push({ kind: 'image', src: l.image, alt: l.alt || 'Chart drawn by your code' });
-      else {
+      if (l.table) out.push(tableBlock(++id, l.table));
+      else if (l.image) {
+        const alt = l.alt || 'Chart drawn by your code';
+        out.push({ kind: 'image', id: ++id, src: l.image, alt, title: alt.startsWith('Chart: ') ? alt.slice(7) : 'Chart' });
+      } else {
         const last = out[out.length - 1];
         if (last?.kind === 'text') last.lines.push(l);
         else out.push({ kind: 'text', lines: [l] });
@@ -91,4 +175,22 @@ export class RunConsoleComponent {
     }
     return out;
   });
+
+  copy(b: TableBlock): void {
+    navigator.clipboard?.writeText(toTsv(b.table.columns, b.table.rows)).then(() => {
+      this.copied.set(b.id);
+      clearTimeout(this.copiedTimer);
+      this.copiedTimer = setTimeout(() => this.copied.set(null), 1600);
+    }).catch(() => { /* clipboard blocked: nothing to confirm */ });
+  }
+}
+
+function tableBlock(id: number, t: LogTable): TableBlock {
+  const numeric = (t.numeric ?? guessNumeric(t.columns, t.rows)).slice();
+  if (t.index) numeric[0] = false;
+  const cols = t.columns.length - (t.index ? 1 : 0);
+  const size = t.kind === 'Series'
+    ? countLabel(t.rowCount, 'value') + (t.dtype ? ` · ${t.dtype}` : '')
+    : `${countLabel(t.rowCount, 'row')} · ${countLabel(cols, 'column')}`;
+  return { kind: 'table', id, table: t, numeric, label: t.kind ?? 'Table', size };
 }
