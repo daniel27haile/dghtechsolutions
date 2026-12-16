@@ -3,12 +3,13 @@ import {
   signal, computed, ChangeDetectionStrategy,
 } from '@angular/core';
 
+import { IconComponent } from '../icon/icon.component';
 type StarType = { n: number; fill: number };
 
 @Component({
   selector: 'app-star-rating',
   standalone: true,
-  imports: [],
+  imports: [IconComponent, ],
   templateUrl: './star-rating.component.html',
   styleUrls: ['./star-rating.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -17,6 +18,9 @@ export class StarRatingComponent {
   @Input() set rating(v: number) { this._rating.set(v ?? 0); }
   @Input() mode: 'display' | 'input' = 'display';
   @Input() size: 'sm' | 'md' | 'lg' = 'md';
+
+  /** Icon size in px for each size variant. */
+  px(): number { return this.size === 'sm' ? 13 : this.size === 'lg' ? 21 : 16; }
   @Input() count = 0;
   @Input() muted = false;
   @Output() ratingChange = new EventEmitter<number>();

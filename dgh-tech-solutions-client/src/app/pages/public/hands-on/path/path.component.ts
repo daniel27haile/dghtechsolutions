@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ShareMenuComponent } from '../../../../shared/components/share-menu/share-menu.component';
+import { NgTemplateOutlet } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ExerciseService } from '../../../../core/services/exercise.service';
 import { UserAuthService } from '../../../../core/services/user-auth.service';
+import { ToastService } from '../../../../core/services/toast.service';
 import { LangIconComponent } from '../../../../shared/components/lang-icon/lang-icon.component';
-import { ExerciseFolderDetail, ExerciseLevel, FolderLevelDetail, RUNTIME_LABELS } from '../../../../core/models/exercise';
+import { ExerciseFolderDetail, ExerciseLevel, ExerciseSummary, FolderLevelDetail, MAX_EARLY_UNLOCKS, RUNTIME_LABELS } from '../../../../core/models/exercise';
 import { LevelState, currentLevel, levelFromKey, levelState, levelStates, nextQuestion } from '../runtime/folders';
 import { renderInstructions } from '../runtime/instructions';
 import { QUESTIONS_PER_PAGE, pageCount, pageItems, pageOf } from '../runtime/pagination';
@@ -19,10 +22,12 @@ type LevelTab = 'notes' | 'questions' | 'checklist';
  * questions and "before you move on" checklist. Levels are recommended in order,
  * never locked.
  */
+import { QuestionSearchComponent } from '../question-search/question-search.component';
+
 @Component({
   selector: 'app-hands-on-path',
   standalone: true,
-  imports: [RouterLink, LangIconComponent],
+  imports: [RouterLink, NgTemplateOutlet, LangIconComponent, QuestionSearchComponent, ShareMenuComponent],
   templateUrl: './path.component.html',
   styleUrl: './path.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +36,8 @@ export class PathComponent {
   private api = inject(ExerciseService);
   private route = inject(ActivatedRoute);
   private title = inject(Title);
+  private router = inject(Router);
+  private toast = inject(ToastService);
   readonly userAuth = inject(UserAuthService);
   readonly labels = RUNTIME_LABELS;
 
@@ -176,5 +183,57 @@ export class PathComponent {
     if (s.state === 'locked') return 'Locked';
     if (s.state === 'done') return `Review ${s.label}`;
     return s.state === 'started' ? `Continue ${s.label}` : `Start ${s.label}`;
+  }
+
+  /** A locked level's questions the learner opened early (open now, any time). */
+  openEarly(lv: { exercises: ExerciseSummary[] }): ExerciseSummary[] {
+    return lv.exercises.filter(e => !e.locked);
+  }
+
+  /** Questions the learner can still open early in this path (signed in); 3 every 24 hours. */
+  readonly canUnlock = computed(() => (this.folder()?.earlyUnlock?.left ?? MAX_EARLY_UNLOCKS) > 0);
+
+  /** One line about early unlocks for the level page. */
+  unlockNote(): string {
+    if (!this.userAuth.isLoggedIn()) return 'Sign in to open a question early.';
+    const s = this.folder()?.earlyUnlock;
+    const left = s?.left ?? MAX_EARLY_UNLOCKS;
+    if (left > 0) return `You can open ${left} more ${left === 1 ? 'question' : 'questions'} early in the next 24 hours: use "Unlock early" on any locked question.`;
+    const when = s?.windowEndsAt ? new Date(s.windowEndsAt).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : null;
+    return `You've used your ${MAX_EARLY_UNLOCKS} early unlocks for now.${when ? ` You can open more from ${when}.` : ''}`;
+  }
+
+  /** Whether a locked level's question list is expanded, per level (opens by itself when it has early questions). */
+  private readonly listOpen = signal<Readonly<Record<string, boolean>>>({});
+  isListOpen(key: string, lv: { exercises: ExerciseSummary[] }): boolean {
+    return this.listOpen()[key] ?? this.openEarly(lv).length > 0;
+  }
+  toggleList(key: string, lv: { exercises: ExerciseSummary[] }, ev: Event): void {
+    ev.preventDefault();
+    const open = !this.isListOpen(key, lv);
+    this.listOpen.update(m => ({ ...m, [key]: open }));
+  }
+
+  hasLockedQuestions(lv: { exercises: ExerciseSummary[] }): boolean { return lv.exercises.some(e => e.locked); }
+
+  /** Slug of the question being opened early, to disable its button. */
+  readonly unlocking = signal<string | null>(null);
+
+  /**
+   * Opens a locked question early (one of the learner's 3 requests per 24 hours, the same as from
+   * search) and goes to it. A refusal (no requests left) is explained in a toast.
+   */
+  unlockEarly(e: ExerciseSummary): void {
+    if (this.unlocking() || !e.slug) return;
+    this.unlocking.set(e.slug);
+    this.api.unlock(e.slug).subscribe({
+      next: () => { this.unlocking.set(null); this.router.navigate(['/hands-on', e.slug]); },
+      error: err => {
+        this.unlocking.set(null);
+        // Running out of requests isn't an error: say so calmly, and refresh what's left.
+        this.toast.show(err?.error?.message || 'This question could not be opened. Try again.', err?.status === 409 ? 'info' : 'error', 7000);
+        if (err?.status === 409) this.load();
+      },
+    });
   }
 }

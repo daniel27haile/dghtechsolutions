@@ -42,11 +42,11 @@ export interface HtmlExercise extends ReactExercise { runtime: 'web' }
  *  _css(el, prop, pseudo?) computed value, e.g. _css(btn, 'background-color'), _css(label, 'content', '::after')
  *  _px(el, prop, pseudo?) computed value as a number of pixels
  *  _r(el)                 getBoundingClientRect()
- *  _rgb(d, color)         any CSS colour as the browser computes it: _rgb(d, '#fff') → 'rgb(255, 255, 255)'
- *  _contrast(a, b)        contrast ratio of two computed colours (WCAG)
- *  _pix(d, color)         any colour (also color-mix(), oklch() …) as the [r, g, b] it paints in sRGB
+ *  _rgb(d, color)         any CSS color as the browser computes it: _rgb(d, '#fff') → 'rgb(255, 255, 255)'
+ *  _contrast(a, b)        contrast ratio of two computed colors (WCAG)
+ *  _pix(d, color)         any color (also color-mix(), oklch() …) as the [r, g, b] it paints in sRGB
  *  _lum([r, g, b])        relative luminance, 0 (black) to 1 (white)
- *  _bg(el)                the colour actually behind an element (first non-transparent background up the tree)
+ *  _bg(el)                the color actually behind an element (first non-transparent background up the tree)
  *  _state(el, ...states)  add 'hover' / 'focus' / 'focus-visible' / 'focus-within' / 'active'; returns undo()
  *  _settle(d)             finish running transitions, so computed styles show end values
  *  _rules(d)              every style rule, flattened: { selector, rule, at: ['Media (min-width: 600px)', …] }.

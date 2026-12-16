@@ -201,6 +201,12 @@
 
 // ── Primary button ────────────────────────────────────────────────────────────
 
+.am-opt-in {
+  display: flex; gap: .6rem; align-items: flex-start; cursor: pointer;
+  font-size: var(--fs-sm); line-height: 1.45; color: var(--muted);
+  input { margin: .15rem 0 0; width: 16px; height: 16px; accent-color: var(--brand); flex-shrink: 0; cursor: pointer; }
+}
+
 .am-btn-primary {
   width: 100%;
   padding: 0.75rem;

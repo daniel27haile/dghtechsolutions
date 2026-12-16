@@ -108,6 +108,10 @@ export interface User {
   name: string;
   email: string;
   createdAt?: string;
+  /** Opted in to announcement emails (new courses, live classes). */
+  announcements?: boolean;
+  /** Has answered the one-time announcements prompt. */
+  announcementsAsked?: boolean;
 }
 
 export interface UserAuthResponse {
@@ -457,7 +461,7 @@ export interface QrAnalytics {
   lastScannedAt: string | null;
 }
 
-// ─── Workspace — Tasks & Job Applications ────────────────────────────────────
+// ─── Workspace — Tasks & Job applications ────────────────────────────────────
 
 export interface UserTask {
   _id?: string;
@@ -590,6 +594,22 @@ export interface AnalyticsSummary {
   topPages: { path: string; count: number }[];
   daily: { date: string; count: number }[];
   devices: { device: string; count: number }[];
+}
+
+/** Learner sign-ups for the admin dashboard (GET /api/analytics/users). Days are local to timeZone. */
+export interface UserGrowth {
+  timeZone: string;
+  /** Learners who opted in to announcement emails. */
+  subscribers: number;
+  today: string;              // YYYY-MM-DD in timeZone
+  total: number;
+  thisWeek: number;  lastWeek: number;    // weeks start on Monday
+  thisMonth: number; lastMonth: number;
+  thisYear: number;  lastYear: number;
+  firstYear: number;
+  year: number;               // the year `days` covers
+  totalBeforeYear: number;    // learners who joined before Jan 1 of `year`
+  days: Record<string, number>;   // YYYY-MM-DD → sign-ups that day (days with none are absent)
 }
 
 // ── Courses & enrollment ─────────────────────────────────────────────────────
@@ -859,4 +879,26 @@ export interface AffiliateProduct {
 export interface AffiliatePromotion {
   mode: 'none' | 'all' | 'selected';
   affiliateIds: string[];
+}
+
+export interface Announcement {
+  _id: string;
+  subject: string;
+  body: string;
+  status: 'sending' | 'sent' | 'failed';
+  recipientCount: number;
+  sentCount: number;
+  failedCount: number;
+  lastError?: string;
+  createdByName?: string;
+  startedAt: string;
+  finishedAt?: string;
+  createdAt: string;
+}
+
+export interface AnnouncementsOverview {
+  mail: { enabled: boolean; mode: 'ses' | 'console' | 'file' | 'off'; reason?: string };
+  subscribers: number;
+  learners: number;
+  items: Announcement[];
 }

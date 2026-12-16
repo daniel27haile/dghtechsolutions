@@ -8,7 +8,7 @@ import { SlicePipe } from '@angular/common';
   template: `
     <div class="panel">
       <div class="panel-header">
-        <h3>Daily Visits</h3>
+        <h3>Daily visits</h3>
         <span class="sub">Last 7 days</span>
       </div>
       @if (daily.length === 0) {

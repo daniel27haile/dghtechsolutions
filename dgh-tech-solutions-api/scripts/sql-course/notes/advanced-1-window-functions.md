@@ -2,7 +2,7 @@
 
 Welcome to the Advanced level. You can already join tables, group rows and use subqueries. This level adds the tools used in real reporting and analysis work:
 
-- **window functions**, which compute rankings, running totals and comparisons with neighbouring rows while keeping every row;
+- **window functions**, which compute rankings, running totals and comparisons with neighboring rows while keeping every row;
 - **CTEs** (`WITH`), which break a complicated query into named steps;
 - **CASE** and **FILTER**, for conditional values and conditional counts;
 - **ordered-set aggregates** such as the median;

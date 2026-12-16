@@ -76,10 +76,10 @@ export const mediumPart1: HtmlExercise[] = [
   padding: 0;
 }`),
     tests: [
-      test('Logo, nav and button share one row, centred', js`await _at(1000, d => {
+      test('Logo, nav and button share one row, centered', js`await _at(1000, d => {
   const els = [_q(d, '.logo'), _q(d, 'nav'), _q(d, '.cta')].map(_r);
   const mid = r => (r.top + r.bottom) / 2;
-  els.forEach((r, i) => _near(mid(r), mid(els[0]), 1.5, 'Vertical centre of item ' + (i + 1) + ' compared with the logo (px)'));
+  els.forEach((r, i) => _near(mid(r), mid(els[0]), 1.5, 'Vertical center of item ' + (i + 1) + ' compared with the logo (px)'));
   assert(els[0].right <= els[1].left && els[1].right <= els[2].left, 'The order should be logo, links, button, left to right');
 });`),
       test('The logo and the button sit at the two ends', js`await _at(1000, d => {
@@ -228,11 +228,11 @@ export const mediumPart1: HtmlExercise[] = [
   flex: 1;
 }`),
     tests: [
-      test('Icon, text and button share a row, centred', js`await _at(1000, d => {
+      test('Icon, text and button share a row, centered', js`await _at(1000, d => {
   const item = _q(d, '.item'), icon = _r(_q(item, '.item__icon')), body = _r(_q(item, '.item__body')), btn = _r(_q(item, '.item__action'));
   assert(icon.right <= body.left && body.right <= btn.left, 'The icon, the text and the button should sit side by side');
   const mid = r => (r.top + r.bottom) / 2;
-  _near(mid(btn), mid(_r(item)), 1.5, 'The button should be centred vertically in the row (px)');
+  _near(mid(btn), mid(_r(item)), 1.5, 'The button should be centered vertically in the row (px)');
 });`),
       test('The button sits at the far right', js`await _at(1000, d => {
   _qa(d, '.item').forEach(item => {
@@ -854,7 +854,7 @@ input {
   const req = _q(d, 'label.required');
   const c = _css(req, 'content', '::after');
   assert(/^["']\s*\*\s*["']$/.test(c), 'Give .required::after content: " *", got ' + c);
-  assertEqual(_css(req, 'color', '::after'), _rgb(d, '#b91c1c'), 'Asterisk colour');
+  assertEqual(_css(req, 'color', '::after'), _rgb(d, '#b91c1c'), 'Asterisk color');
   const other = _q(d, 'label:not(.required)');
   assert(['none', 'normal'].includes(_css(other, 'content', '::after')), 'Only labels with the required class get an asterisk');
 });`),
@@ -928,13 +928,13 @@ tbody tr:nth-child(even) {
     tests: [
       test('Even body rows are striped', js`await _at(800, d => {
   const rows = _qa(d, 'tbody tr').map(r => _css(r, 'background-color'));
-  const grey = _rgb(d, '#f3f4f6');
-  assertEqual(rows.map(c => c === grey), [false, true, false, true], 'Which rows are #f3f4f6 (rows 2 and 4)');
+  const gray = _rgb(d, '#f3f4f6');
+  assertEqual(rows.map(c => c === gray), [false, true, false, true], 'Which rows are #f3f4f6 (rows 2 and 4)');
 });`),
       test('Every step but the last has a bottom border', js`await _at(800, d => {
   const lis = _qa(d, '.steps li');
   assertEqual(lis.map(li => _px(li, 'border-bottom-width')), [1, 1, 0], 'Bottom border widths of the steps (px)');
-  assertEqual(_css(lis[0], 'border-bottom-color'), _rgb(d, '#e5e7eb'), 'Border colour');
+  assertEqual(_css(lis[0], 'border-bottom-color'), _rgb(d, '#e5e7eb'), 'Border color');
 });`),
       test('The first step is bold', js`await _at(800, d => {
   const lis = _qa(d, '.steps li');

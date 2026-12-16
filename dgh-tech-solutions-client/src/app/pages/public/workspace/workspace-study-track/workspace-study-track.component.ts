@@ -26,7 +26,7 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
   @if (view() === 'list') {
     <div class="st-header">
       <div>
-        <h1 class="st-title">Study Tracks</h1>
+        <h1 class="st-title">Study tracks</h1>
         <p class="st-subtitle">{{ tracks().length }} track{{ tracks().length !== 1 ? 's' : '' }}
           @if (activeTrack()) { · <span class="active-label">Active: {{ activeTrack()!.name }}</span> }
         </p>
@@ -40,7 +40,7 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
       <div class="st-form-card">
         <h3 class="form-heading">{{ formType() === 'edit-track' ? 'Edit Track' : 'New Learning Track' }}</h3>
         <div class="form-field">
-          <label class="form-label">Track Name <span class="req">*</span></label>
+          <label class="form-label">Track name <span class="req">*</span></label>
           <input class="form-input" type="text" placeholder="e.g. AWS Solutions Architect"
                  [value]="formTitle()" (input)="formTitle.set($any($event.target).value)" maxlength="200" />
         </div>
@@ -53,7 +53,7 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
         <div class="form-actions">
           <button class="btn-cancel" (click)="closeForm()" [disabled]="saving()">Cancel</button>
           <button class="btn-save" (click)="submitTrackForm()" [disabled]="saving()">
-            {{ saving() ? 'Saving…' : formType() === 'edit-track' ? 'Save Changes' : 'Create Track' }}
+            {{ saving() ? 'Saving…' : formType() === 'edit-track' ? 'Save changes' : 'Create Track' }}
           </button>
         </div>
       </div>
@@ -95,7 +95,7 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
             </div>
             <div class="track-card__footer">
               @if (!track.isActive) {
-                <button class="btn-activate" (click)="activateTrack($event, track)">Set Active</button>
+                <button class="btn-activate" (click)="activateTrack($event, track)">Set active</button>
               }
               <button class="btn-icon btn-icon--edit" title="Edit track"
                       (click)="openEditTrack($event, track)">
@@ -143,7 +143,7 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
           @if (detailTrack()!.isActive) {
             <span class="detail-active-badge">Active</span>
           } @else {
-            <button class="btn-activate-sm" (click)="activateTrackDirect(detailTrack()!)">Set Active</button>
+            <button class="btn-activate-sm" (click)="activateTrackDirect(detailTrack()!)">Set active</button>
           }
         </div>
         @if (detailTrack()!.description) {
@@ -172,9 +172,9 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
     <!-- Edit track inline form (shown at top of detail) -->
     @if (formType() === 'edit-track' && formCtx().trackId === detailTrack()!._id) {
       <div class="st-form-card">
-        <h3 class="form-heading">Edit Track</h3>
+        <h3 class="form-heading">Edit track</h3>
         <div class="form-field">
-          <label class="form-label">Track Name <span class="req">*</span></label>
+          <label class="form-label">Track name <span class="req">*</span></label>
           <input class="form-input" type="text" [value]="formTitle()"
                  (input)="formTitle.set($any($event.target).value)" maxlength="200" />
         </div>
@@ -187,7 +187,7 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
         <div class="form-actions">
           <button class="btn-cancel" (click)="closeForm()" [disabled]="saving()">Cancel</button>
           <button class="btn-save" (click)="submitTrackForm()" [disabled]="saving()">
-            {{ saving() ? 'Saving…' : 'Save Changes' }}
+            {{ saving() ? 'Saving…' : 'Save changes' }}
           </button>
         </div>
       </div>
@@ -229,7 +229,7 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
           @if (formType() === 'edit-topic' && formCtx().topicId === topic._id) {
             <div class="inline-form">
               <div class="form-field">
-                <label class="form-label">Topic Title <span class="req">*</span></label>
+                <label class="form-label">Topic title <span class="req">*</span></label>
                 <input class="form-input" type="text" [value]="formTitle()"
                        (input)="formTitle.set($any($event.target).value)" maxlength="200" />
               </div>
@@ -338,7 +338,7 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
                                  (input)="formDesc.set($any($event.target).value)" maxlength="2000" placeholder="Optional" />
                         </div>
                         <div class="form-field">
-                          <label class="form-label">Due Date</label>
+                          <label class="form-label">Due date</label>
                           <input class="form-input" type="date" [value]="formDue()"
                                  (input)="formDue.set($any($event.target).value)" />
                         </div>
@@ -417,7 +417,7 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
               <div class="inline-form inline-form--task">
                 <div class="form-row">
                   <div class="form-field form-field--grow">
-                    <label class="form-label">Task Title <span class="req">*</span></label>
+                    <label class="form-label">Task title <span class="req">*</span></label>
                     <input class="form-input" type="text" placeholder="What to study?"
                            [value]="formTitle()"
                            (input)="formTitle.set($any($event.target).value)" maxlength="300" />
@@ -440,7 +440,7 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
                            (input)="formDesc.set($any($event.target).value)" maxlength="2000" placeholder="Optional notes" />
                   </div>
                   <div class="form-field">
-                    <label class="form-label">Due Date</label>
+                    <label class="form-label">Due date</label>
                     <input class="form-input" type="date" [value]="formDue()"
                            (input)="formDue.set($any($event.target).value)" />
                   </div>
@@ -455,14 +455,14 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
                 <div class="form-actions">
                   <button class="btn-cancel" (click)="closeForm()" [disabled]="saving()">Cancel</button>
                   <button class="btn-save" (click)="submitTaskForm()" [disabled]="saving()">
-                    {{ saving() ? 'Adding…' : 'Add Task' }}
+                    {{ saving() ? 'Adding…' : 'Add task' }}
                   </button>
                 </div>
               </div>
             } @else {
               <button class="btn-add-row" (click)="openAddTask(topic._id!)">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                Add Task
+                Add task
               </button>
             }
           }
@@ -473,7 +473,7 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
       @if (formType() === 'new-topic') {
         <div class="inline-form inline-form--topic">
           <div class="form-field">
-            <label class="form-label">Topic Title <span class="req">*</span></label>
+            <label class="form-label">Topic title <span class="req">*</span></label>
             <input class="form-input" type="text" placeholder="e.g. Chapter 3: Databases"
                    [value]="formTitle()"
                    (input)="formTitle.set($any($event.target).value)" maxlength="200" />
@@ -596,7 +596,6 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
       font-weight: 700;
       padding: 0.2rem 0.6rem;
       border-radius: 20px;
-      text-transform: uppercase;
       letter-spacing: 0.04em;
     }
 
@@ -941,7 +940,6 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
       font-weight: 700;
       padding: 0.2rem 0.65rem;
       border-radius: 20px;
-      text-transform: uppercase;
       letter-spacing: 0.04em;
     }
 
@@ -1173,7 +1171,6 @@ interface FormCtx { trackId?: string; topicId?: string; taskId?: string; subId?:
     .priority-badge {
       font-size: var(--fs-xs);
       font-weight: 700;
-      text-transform: uppercase;
       letter-spacing: 0.04em;
       padding: 0.15rem 0.45rem;
       border-radius: 4px;

@@ -26,8 +26,9 @@
   padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
   font-size: .9375rem; line-height: var(--lh-body); color: var(--body);
   ::ng-deep {
-    :is(p, ul, pre) { margin: 0 0 .75rem; }
+    :is(p, ul, ol, pre) { margin: 0 0 .75rem; }
     ul { padding-left: 1.2rem; list-style: disc; }
+    ol { padding-left: 1.5rem; list-style: decimal; }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85em; background: #fff; padding: .1em .35em; border-radius: 4px; }
     pre { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .8rem; overflow-x: auto; }
     pre code { padding: 0; }

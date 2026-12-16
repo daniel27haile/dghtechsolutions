@@ -13,19 +13,26 @@
  *                                    Publish state is kept unless DESIGN_PRACTICE_PUBLISH is set.
  *   DESIGN_PRACTICE_PUBLISH=yes      publish the folder and its exercises
  *   DESIGN_PRACTICE_ALLOW_REMOTE=yes required to run against a non-local MONGO_URI
+ *   DESIGN_PRACTICE_COURSE=ai        the AI System Design path (scripts/ai-design-course) instead
  */
 import 'dotenv/config';
 import mongoose, { Types } from 'mongoose';
 import connectDB from '../config/db';
 import Exercise from '../models/Exercise';
 import ExerciseFolder from '../models/ExerciseFolder';
-import { FOLDER_FIELDS, FOLDER_SLUG, LEVELS, QUESTIONS, exerciseSortOrder } from './design-course/folder';
+import * as systemDesign from './design-course/folder';
+import * as aiDesign from './ai-design-course/folder';
 import type { DesignExercise } from './design-course/build';
 
 const yes = (name: string) => process.env[name] === 'yes';
 const DRY_RUN = yes('DESIGN_PRACTICE_DRY_RUN');
 const UPDATE = yes('DESIGN_PRACTICE_UPDATE');
 const PUBLISH = yes('DESIGN_PRACTICE_PUBLISH');
+/** Which path: "design" (System Design, default) or "ai" (AI System Design). */
+const COURSE = process.env.DESIGN_PRACTICE_COURSE ?? 'design';
+const PATHS = { design: systemDesign, ai: aiDesign } as const;
+if (!(COURSE in PATHS)) throw new Error(`DESIGN_PRACTICE_COURSE must be "design" or "ai", not "${COURSE}".`);
+const { FOLDER_FIELDS, FOLDER_SLUG, LEVELS, QUESTIONS, exerciseSortOrder } = PATHS[COURSE as keyof typeof PATHS];
 
 const folderDoc = () => ({ ...FOLDER_FIELDS, levels: LEVELS });
 const exerciseDocs = LEVELS.flatMap(l => QUESTIONS.filter(ex => ex.level === l.level).map((ex, i) => ({ ex, sortOrder: exerciseSortOrder(i) })));

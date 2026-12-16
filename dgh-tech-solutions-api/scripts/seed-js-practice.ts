@@ -43,17 +43,16 @@ function isLocal(uri: string): boolean {
 }
 
 /** Validates every document with the real models without touching a database. */
-function dryRun(): void {
+async function dryRun(): Promise<void> {
   const errors: string[] = [];
   const folder = new ExerciseFolder({ ...folderDoc(), isPublished: false });
-  const fe = folder.validateSync();
-  if (fe) errors.push(`folder: ${fe.message}`);
+  await folder.validate().catch((e: Error) => errors.push(`folder: ${e.message}`));
   const slugs = new Set<string>();
   for (const { ex, sortOrder } of exerciseDocs) {
     if (slugs.has(ex.slug)) errors.push(`${ex.slug}: duplicate slug`);
     slugs.add(ex.slug);
-    const err = new Exercise({ ...exerciseDoc(ex, sortOrder, folder._id as Types.ObjectId), isPublished: false }).validateSync();
-    if (err) errors.push(`${ex.slug}: ${err.message}`);
+    await new Exercise({ ...exerciseDoc(ex, sortOrder, folder._id as Types.ObjectId), isPublished: false })
+      .validate().catch((e: Error) => errors.push(`${ex.slug}: ${e.message}`));
   }
   for (const l of LEVELS) {
     const count = exerciseDocs.filter(d => d.ex.level === l.level).length;

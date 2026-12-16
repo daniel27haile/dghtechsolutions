@@ -14,7 +14,7 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
     <div class="wc">
       <header class="wc__head">
         <div>
-          <h1>My Courses</h1>
+          <h1>My courses</h1>
           <p>Your live classes and self-paced courses in one place.</p>
         </div>
         <a routerLink="/resources" class="btn btn--secondary btn--sm">Browse courses</a>
@@ -42,7 +42,7 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
       } @else {
         @if (live().length) {
           <section class="wc__group">
-            <h2><span class="fmt fmt--live">Live classes</span></h2>
+            <h2>Live classes</h2>
             <div class="wc__list">
               @for (e of live(); track e._id) {
                 <article class="row">
@@ -50,8 +50,7 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
                   <div class="row__main">
                     <h3><a [routerLink]="['/learn', e.courseSlug]">{{ e.courseTitle }}</a></h3>
                     <p class="row__meta">
-                      {{ e.cohort?.label || e.cohortLabel }}
-                      @if (e.cohort?.schedule) { · {{ e.cohort?.schedule }} {{ e.cohort?.timezone }} }
+                      {{ e.cohort?.label || e.cohortLabel }}@if (e.cohort?.schedule) {, {{ e.cohort?.schedule }} {{ e.cohort?.timezone }}}
                     </p>
                     @if (startsIn(e); as s) { <p class="row__when" [class.is-soon]="s.soon">{{ s.text }}</p> }
                   </div>
@@ -73,7 +72,7 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
 
         @if (selfPaced().length) {
           <section class="wc__group">
-            <h2><span class="fmt fmt--self">Self-paced</span></h2>
+            <h2>Self-paced courses</h2>
             <div class="wc__list">
               @for (e of selfPaced(); track e._id) {
                 <article class="row">
@@ -81,8 +80,7 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
                   <div class="row__main">
                     <h3><a [routerLink]="['/learn', e.courseSlug]">{{ e.courseTitle }}</a></h3>
                     <p class="row__meta">
-                      @if (e.lastAccessedAt) { Last studied {{ e.lastAccessedAt | date:'MMM d' }} } @else { Enrolled {{ e.activatedAt | date:'MMM d, y' }} }
-                      @if (e.course?.selfPaced?.durationHours) { · {{ e.course?.selfPaced?.durationHours }} hours }
+                      @if (e.lastAccessedAt) {Last studied {{ e.lastAccessedAt | date:'MMM d' }}} @else {Enrolled {{ e.activatedAt | date:'MMM d, y' }}}
                     </p>
                     <div class="row__progress" [attr.data-status]="e.progressPercent === 100 ? 'done' : e.progressPercent ? 'going' : 'new'"
                          role="progressbar" [attr.aria-valuenow]="e.progressPercent || 0" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="e.courseTitle + ' progress'">
@@ -104,7 +102,7 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
     </div>
   `,
   styles: [`
-    .wc { padding: 1.25rem 1.75rem 3rem; }   /* same frame as My Library */
+    .wc { padding: 1.25rem 1.75rem 3rem; }   /* same frame as My library */
     @media (max-width: 640px) { .wc { padding: 1.25rem 1rem 2rem; } }
     .wc__head {
       display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.75rem; flex-wrap: wrap;
@@ -119,7 +117,7 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
       p { margin: 0 auto 1.25rem; color: var(--muted); max-width: 44ch; }
     }
     .wc__empty-actions { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; }
-    .wc__group { margin-bottom: 2rem; h2 { margin: 0 0 .75rem; font-size: var(--fs-lg); } }
+    .wc__group { margin-bottom: 2rem; h2 { margin: 0 0 .75rem; font-size: var(--fs-base); font-weight: 600; color: var(--ink); } }
     .wc__list { display: flex; flex-direction: column; gap: .75rem; }
     .wc__note { margin: .75rem 0 0; font-size: var(--fs-md); color: var(--muted); }
     .row {
@@ -131,8 +129,8 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
     .row__side { display: flex; align-items: center; gap: .75rem; }
     .row__progress { display: flex; align-items: center; gap: .6rem; margin-top: .5rem; font-size: var(--fs-sm); font-weight: 500; color: var(--body); }
     .row__progress[data-status='new']  { color: var(--muted); }
-    .row__progress[data-status='done'] { color: var(--success); font-weight: 600; .row__bar span { background: var(--success); } }
-    .row__bar { width: 180px; max-width: 50%; height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; span { display: block; height: 100%; background: var(--brand); } }
+    .row__progress[data-status='done'] { color: var(--ink); font-weight: 600; }
+    .row__bar { width: 180px; max-width: 50%; height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; span { display: block; height: 100%; background: var(--brand); } }
     .row__main h3 { font-size: var(--fs-lg); margin: 0 0 .25rem; a:hover { color: var(--brand); } }
     .row__meta { margin: 0; font-size: var(--fs-md); color: var(--muted); }
     .row__when { margin: .35rem 0 0; font-size: var(--fs-md); font-weight: 600; color: var(--body); &.is-soon { color: var(--live); } }
@@ -156,7 +154,7 @@ export class WorkspaceCoursesComponent implements OnInit {
   selfPaced = computed(() => this.rows().filter(e => e.format === 'SELF_PACED'));
 
   ngOnInit(): void {
-    this.learning.refresh(); // always show fresh progress when visiting My Courses
+    this.learning.refresh(); // always show fresh progress when visiting My courses
   }
 
   retry(): void {

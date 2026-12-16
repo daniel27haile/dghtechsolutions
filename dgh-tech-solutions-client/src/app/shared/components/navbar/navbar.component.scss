@@ -75,7 +75,7 @@
 @keyframes megaIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .mega__col { padding: 1.75rem; border-right: 1px solid var(--line); &:last-child { border-right: none; } }
 .mega__col--featured { background: var(--surface); border-radius: 0 0 var(--radius-lg) 0; }
-.mega__label { margin: 0 0 1rem; font-size: .72rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.mega__label { margin: 0 0 1rem; font-size: .72rem; font-weight: 600; color: var(--muted); }
 
 .mega__fmt {
   display: flex; gap: .9rem; align-items: flex-start;

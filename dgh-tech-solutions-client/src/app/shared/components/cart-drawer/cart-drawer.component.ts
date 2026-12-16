@@ -6,10 +6,11 @@ import { ToastService }     from '../../../core/services/toast.service';
 import { UserAuthService }  from '../../../core/services/user-auth.service';
 import { AuthModalService } from '../../../core/services/auth-modal.service';
 
+import { IconComponent } from '../icon/icon.component';
 @Component({
   selector: 'app-cart-drawer',
   standalone: true,
-  imports: [RouterLink, FormsModule],
+  imports: [IconComponent, RouterLink, FormsModule],
   templateUrl: './cart-drawer.component.html',
   styleUrls: ['./cart-drawer.component.scss'],
 })

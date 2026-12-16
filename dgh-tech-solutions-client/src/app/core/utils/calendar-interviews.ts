@@ -3,7 +3,7 @@ import { calendarDay } from './dates';
 import { isEndedStage } from './application-stages';
 
 /**
- * Interview rounds from Job Applications, shaped for the My Tasks calendar.
+ * Interview rounds from Job applications, shaped for the My tasks calendar.
  * Pure (callers pass "today") so it is easy to test.
  *
  *  - Cancelled rounds are left out.

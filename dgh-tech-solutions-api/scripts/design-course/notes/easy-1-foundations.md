@@ -10,11 +10,11 @@ Every question is a short scenario with **requirements**: how many reads and wri
 
 You build the design on the **canvas**. Add blocks such as Client, Load balancer, App server and SQL database, connect them, and change their settings (how many instances, cache hit rate, read replicas…). The **Analysis** tab estimates the load on every block, the latency, the availability and any single points of failure, using simple, published numbers (see the next note).
 
-**Run tests** checks your diagram: that every block is connected, nothing is overloaded, the targets are met, and the question's own checks pass. Each question also has a **write-up** (answer.md) with seven headings. It isn't graded, but writing it is how you practise explaining a design, which is half of every system design interview. The model answer shows the key points to compare with.
+**Run tests** checks your diagram: that every block is connected, nothing is overloaded, the targets are met, and the question's own checks pass. Each question also has a **write-up** (answer.md) with ten headings, one per step. It isn't graded, but writing it is how you practice explaining a design, which is half of every system design interview. The model answer shows the key points to compare with.
 
 ## What you will learn
 
-- What system design is, and the seven steps for any design question
+- What system design is, and the ten steps for any design question
 - Functional and non-functional requirements
 - Latency and throughput, and why p99 matters
 - Designing a simple API
@@ -22,17 +22,30 @@ You build the design on the **canvas**. Add blocks such as Client, Load balancer
 - Vertical and horizontal scaling, load balancers and stateless servers
 - Databases, indexes, caches, queues and availability (in the next note)
 
-## The seven steps
+## The ten steps
 
-Use the same steps for every question, from a guestbook to a global payment system. The write-up template follows them.
+Use the same steps for every question, from a guestbook to a global payment system. The write-up template and every model answer follow them, so after you try a question you can compare your answer with the model one step by step.
 
-- **Requirements.** What must it do (features)? How big, fast and reliable must it be?
-- **Estimates.** Requests per second, data size, read/write ratio. Rough numbers are fine.
-- **API.** The main endpoints or operations, with their inputs and outputs.
-- **Data model.** The main tables or records and their keys.
-- **High-level design.** The blocks and connections: what you draw on the canvas.
-- **Deep dive.** The one or two hardest parts: the bottleneck, the tricky consistency rule.
-- **Trade-offs and failures.** What you chose, what you gave up, and what happens when each part fails.
+The steps fall into three stages: understand the problem, design the system, then check the design.
+
+### Understand the problem (steps 1 to 3)
+
+1. **Clarify the problem and scope.** Who uses the system, and for what? Say what is in scope and what is out. Keep the facts in the question apart from the assumptions you make.
+2. **Define requirements.** Functional: what must it do? Non-functional: how well must it work (scale, latency, availability, consistency, durability, security, cost)? Use the question's numbers as targets and label your own as assumptions.
+3. **Estimate the scale.** Only the numbers that could change the design: peak requests per second, read/write ratio, storage, bandwidth and growth. Show the rough calculation and what it means.
+
+### Design the system (steps 4 to 7)
+
+4. **Identify the main flows.** The most important user actions, and how data moves through the system for each. Include edge cases such as duplicate requests or missing data.
+5. **Define APIs or interfaces.** The main endpoints, events or operations, with their inputs, outputs and important errors. Not every system needs REST.
+6. **Define the data model.** The main records, their keys and indexes, and how they are read and written.
+7. **Draw the high-level design.** The blocks and connections you build on the canvas. Walk through the read, write or event paths, and start with the simplest design that meets the requirements.
+
+### Check the design (steps 8 to 10)
+
+8. **Deep-dive into the hardest parts.** One or two risks or bottlenecks: how your approach works, what else you considered, and why you chose it.
+9. **Review trade-offs, failures and protections.** What each choice costs and gives you. What happens when parts fail (retries, timeouts, recovery, degraded operation). Security, privacy and abuse protections.
+10. **Cover operations and validate.** Metrics and alerts (latency, errors, saturation, lag). Check each requirement against the design, then summarize, name the limitations and say what you'd change if requirements grow.
 
 ## Requirements
 
@@ -59,7 +72,7 @@ Latency adds up along a path: a request that passes a load balancer (2 ms), an a
 
 An API is the contract between the client and the server. For most questions a few REST endpoints are enough:
 
-```text
+```http
 POST /links            { long_url }         → 201 { code, short_url }
 GET  /{code}                                → 301 redirect to long_url
 GET  /links?owner=me&cursor=…               → 200 { items, next_cursor }

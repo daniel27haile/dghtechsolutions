@@ -72,6 +72,13 @@ describe('hands-on: folder levels', () => {
     expect(folderPosition(f, 'e2')!.next!.locked).toBeTrue();
     expect(folderPosition(f, 'e2')!.firstOpen).toBeNull();
   });
+
+  it('keeps a level "locked" when a question in it was opened early and started or passed', () => {
+    const f = folder([q('e1', 'Beginner')], [{ ...q('m1', 'Intermediate', 'PASSED'), unlockedEarly: true }, { ...q('m2', 'Intermediate'), slug: '', locked: true }]);
+    f.levels[1].locked = true;
+    expect(levelStates(f).map(s => s.state)).toEqual(['new', 'locked', 'empty']);
+    expect(currentLevel(f)!.label).toBe('Easy');
+  });
 });
 
 describe('folderAcceptsRuntime', () => {

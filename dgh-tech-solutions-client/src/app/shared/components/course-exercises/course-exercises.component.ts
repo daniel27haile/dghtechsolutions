@@ -19,7 +19,7 @@ import { LangIconComponent } from '../lang-icon/lang-icon.component';
       @if (variant() === 'learn') {
         <!-- Course player sidebar: compact rows that match the lesson list -->
         <div class="cxn" role="group" aria-labelledby="cxn-title">
-          <p class="cxn__title" id="cxn-title"><span>Practice</span>Hands-on exercises</p>
+          <p class="cxn__title" id="cxn-title">Hands-on exercises</p>
           <ul>
             @for (e of items(); track e._id) {
               <li>
@@ -27,9 +27,9 @@ import { LangIconComponent } from '../lang-icon/lang-icon.component';
                   <app-lang-icon [runtime]="e.runtime" size="sm" />
                   <span class="cxn__name">{{ e.title }}</span>
                   @if (e.status === 'PASSED') {
-                    <span class="cxn__done" title="Passed"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Passed</span></span>
+                    <span class="cxn__state">Passed</span>
                   } @else if (e.status === 'IN_PROGRESS') {
-                    <span class="cxn__wip" title="In progress"><span class="sr-only">In progress</span></span>
+                    <span class="cxn__state">In progress</span>
                   }
                 </a>
               </li>
@@ -47,7 +47,7 @@ import { LangIconComponent } from '../lang-icon/lang-icon.component';
                   <app-lang-icon [runtime]="e.runtime" size="lg" />
                   <span class="cx__main">
                     <strong>{{ e.title }}</strong>
-                    <span>{{ labels[e.runtime] }} · {{ e.level }} · About {{ e.estimatedMinutes }} min</span>
+                    <span>{{ labels[e.runtime] }}, {{ e.level }}, about {{ e.estimatedMinutes }} min</span>
                   </span>
                   @if (e.status === 'PASSED') { <span class="badge badge--success">Passed</span> }
                   @else if (e.status === 'IN_PROGRESS') { <span class="badge badge--primary">In progress</span> }
@@ -89,7 +89,7 @@ import { LangIconComponent } from '../lang-icon/lang-icon.component';
     /* Course player sidebar: same rhythm as the lesson list (.lx-mod / .lx-les) */
     .cxn { margin: 1.5rem 0 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); ul { list-style: none; margin: 0; padding: 0; } }
     .cxn__title { margin: 0 0 .4rem; padding: 0 .5rem; font-size: .875rem; font-weight: 600; color: var(--ink); line-height: 1.35;
-      span { display: block; font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: .1rem; } }
+      span { display: block; font-size: .7rem; font-weight: 600; color: var(--muted); margin-bottom: .1rem; } }
     .cxn__row {
       display: flex; align-items: center; gap: .6rem; padding: .55rem .5rem; border-radius: var(--radius-sm);
       font-size: .875rem; color: var(--body);
@@ -97,8 +97,7 @@ import { LangIconComponent } from '../lang-icon/lang-icon.component';
       &:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
     }
     .cxn__name { flex: 1; min-width: 0; line-height: 1.35; }
-    .cxn__done { width: 18px; height: 18px; flex-shrink: 0; border-radius: 50%; background: var(--self); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
-    .cxn__wip { width: 9px; height: 9px; margin: 0 4px; flex-shrink: 0; border-radius: 50%; background: var(--brand); }
+    .cxn__state { flex-shrink: 0; font-size: .75rem; color: var(--subtle); white-space: nowrap; }
   `],
 })
 export class CourseExercisesComponent implements OnChanges {

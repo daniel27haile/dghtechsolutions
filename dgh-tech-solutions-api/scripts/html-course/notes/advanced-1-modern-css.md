@@ -130,7 +130,7 @@ It updates live as state changes. Keep the selectors scoped (`.field:has(…)` r
 ```figure logical
 ```
 
-## Themes and colour
+## Themes and color
 
 ```css
 :root {
@@ -147,17 +147,17 @@ body { background: var(--bg); color: var(--text); }
 
 - Only the variables change between themes; components use **semantic** names (`--surface`, `--text-muted`), never `--blue-500`.
 - `color-scheme` makes browser parts (scrollbars, form controls, the default canvas) match.
-- Re-check contrast in each theme. Dark themes use dark blue-greys and light greys rather than pure black and white, and lighter, less saturated accent colours.
+- Re-check contrast in each theme. Dark themes use dark blue-grays and light grays rather than pure black and white, and lighter, less saturated accent colors.
 - `light-dark(#fff, #0f172a)` picks a value from `color-scheme` in one declaration (newer browsers).
 
-**`color-mix()`** derives a palette from one colour:
+**`color-mix()`** derives a palette from one color:
 
 ```css
 .btn:hover { background: color-mix(in srgb, var(--brand), black 20%); }
 .badge { background: color-mix(in srgb, var(--brand) 12%, white); }
 ```
 
-`in oklch` mixes perceptually (more even results); `oklch()` colours are good for building scales by changing only the lightness.
+`in oklch` mixes perceptually (more even results); `oklch()` colors are good for building scales by changing only the lightness.
 
 ## User preferences
 
@@ -172,9 +172,9 @@ body { background: var(--bg); color: var(--text); }
 }
 ```
 
-- Motion can cause dizziness and nausea for people with vestibular disorders (WCAG 2.3.3). Reduce or remove parallax, zooms and large movement. Keep useful feedback such as fades and colour changes, or slow it down.
+- Motion can cause dizziness and nausea for people with vestibular disorders (WCAG 2.3.3). Reduce or remove parallax, zooms and large movement. Keep useful feedback such as fades and color changes, or slow it down.
 - The alternative is opt-in: put motion inside `@media (prefers-reduced-motion: no-preference)`.
-- Other preferences: `prefers-contrast: more`, `forced-colors: active` (Windows High Contrast: test that borders and focus rings still show; use `CanvasText` and other system colours), `prefers-reduced-transparency`.
+- Other preferences: `prefers-contrast: more`, `forced-colors: active` (Windows High Contrast: test that borders and focus rings still show; use `CanvasText` and other system colors), `prefers-reduced-transparency`.
 
 ## Print
 

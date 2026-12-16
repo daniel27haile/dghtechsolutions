@@ -3,15 +3,16 @@ import { DatePipe, SlicePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ContactMessage } from '../../../../core/models';
 
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 @Component({
   selector: 'app-recent-messages',
   standalone: true,
-  imports: [DatePipe, SlicePipe, RouterLink],
+  imports: [IconComponent, DatePipe, SlicePipe, RouterLink],
   template: `
     <div class="panel">
       <div class="panel-header">
-        <h3>Recent Messages</h3>
-        <a routerLink="/admin/messages" class="view-all">View all →</a>
+        <h3>Recent messages</h3>
+        <a routerLink="/admin/messages" class="view-all">View all <app-icon name="arrow-right" [size]="14" /></a>
       </div>
       @if (messages.length === 0) {
         <p class="empty">No messages yet.</p>
@@ -63,8 +64,8 @@ import { ContactMessage } from '../../../../core/models';
     .company { font-size:var(--fs-xs); color:var(--clr-text-muted); }
     .msg-right { display:flex; align-items:center; gap:.5rem; flex-shrink:0; }
     .status-dot {
-      font-size:var(--fs-xs); font-weight:700; text-transform:uppercase;
-      padding:.15rem .5rem; border-radius:999px; letter-spacing:.04em; white-space:nowrap;
+      font-size:var(--fs-xs); font-weight:700;
+      padding:.15rem .5rem; border-radius:999px; text-transform:capitalize; white-space:nowrap;
     }
     .status-new      { background:rgba(var(--clr-primary-rgb),.12); color:var(--clr-primary); }
     .status-read     { background:rgba(16,185,129,.1);  color:#065f46; }

@@ -218,7 +218,6 @@ DOTENV_CONFIG_PATH=/dev/null SEED_CONFIRM_WIPE=yes ADMIN_SEED_PASSWORD='<12+ cha
 
 # These add sample content and change nothing if the content already exists
 DOTENV_CONFIG_PATH=/dev/null MONGO_URI=mongodb://127.0.0.1:27017/dgh_dev npx ts-node scripts/seed-courses.ts
-DOTENV_CONFIG_PATH=/dev/null MONGO_URI=mongodb://127.0.0.1:27017/dgh_dev npx ts-node scripts/seed-exercises.ts
 ```
 
 The seed script refuses to run against a non-local database or when `NODE_ENV=production`. To change an admin's password later, run `npx ts-node scripts/reset-admin-password.ts <email>`. It uses the database in `.env`.
@@ -244,7 +243,9 @@ The API reads `dgh-tech-solutions-api/.env`. **Never commit this file.**
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_S3_BUCKET` | For uploads | S3 storage. Without them, uploads return 503 and the rest of the site still works. |
 | `AWS_S3_ENDPOINT`, `AWS_S3_FORCE_PATH_STYLE` | No | For S3-compatible storage other than AWS |
 | `PUBLIC_API_URL` | No | Use when the API runs on a different domain from the site |
-| `TRUST_PROXY` | No | Number of proxies in front of the API (default `1`) |
+| `TRUST_PROXY` | No | Number of proxies in front of the API (default `1`; the Docker stack sets `3`: Cloudflare → Caddy → nginx) |
+| `PUBLIC_CACHE_TTL_MS` | No | How long anonymous public reads are cached in memory (default `30000`; `0` turns it off) |
+| `API_RATE_LIMIT_MAX` | No | Only for load tests on a staging copy; leave unset in production (default 1000 requests per 15 min per IP) |
 
 In production the API checks these at startup and refuses to start if something essential is missing.
 

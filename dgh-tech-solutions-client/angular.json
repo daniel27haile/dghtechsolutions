@@ -39,11 +39,16 @@
               "src/sitemap.xml",
               { "glob": "**/*", "input": "node_modules/monaco-editor/min/vs", "output": "assets/vendor/monaco-0.52.2/vs" },
               { "glob": "{pyodide.mjs,pyodide.asm.mjs,pyodide.asm.wasm,python_stdlib.zip,pyodide-lock.json}", "input": "node_modules/pyodide", "output": "assets/vendor/pyodide-314.0.8" },
+              { "glob": "*.whl", "input": "vendor/pyodide-packages", "output": "assets/vendor/pyodide-314.0.8" },
               { "glob": "react.development.js", "input": "node_modules/react/umd", "output": "assets/vendor/react-18.3.1" },
               { "glob": "react-dom.development.js", "input": "node_modules/react-dom/umd", "output": "assets/vendor/react-18.3.1" },
               { "glob": "*.{js,wasm,data}", "input": "node_modules/@electric-sql/pglite/dist", "output": "assets/vendor/pglite-0.5.16" }
             ],
             "styles": [
+              "node_modules/@fontsource/inter/400.css",
+              "node_modules/@fontsource/inter/500.css",
+              "node_modules/@fontsource/inter/600.css",
+              "node_modules/@fontsource/inter/700.css",
               "src/styles.scss"
             ],
             "scripts": []
@@ -103,6 +108,10 @@
               "src/assets"
             ],
             "styles": [
+              "node_modules/@fontsource/inter/400.css",
+              "node_modules/@fontsource/inter/500.css",
+              "node_modules/@fontsource/inter/600.css",
+              "node_modules/@fontsource/inter/700.css",
               "src/styles.scss"
             ],
             "scripts": []

@@ -1,6 +1,6 @@
 /**
  * Medium level, questions 26–50: more lists, API requests and effects, routing (a small hash
- * router: the preview can't load packages), context, custom hooks and memoisation.
+ * router: the preview can't load packages), context, custom hooks and memoization.
  */
 import { js, question } from './build';
 import { testPlus as t } from './tests';
@@ -108,7 +108,7 @@ assertEqual(all(v, 'li').length, 8, 'Everything shown again');`),
     details: [
       'A table with one row per item: name, unit price, a quantity input (`aria-label="Quantity for <name>"`, `min="0"`) and the line total',
       'Format money as **$59.97** (two decimals). A `<tfoot>` row shows **Total** and the overall total',
-      'Do the maths in cents (whole numbers) so totals like 3 × $0.10 come out exactly. Empty or negative quantities count as 0',
+      'Do the math in cents (whole numbers) so totals like 3 × $0.10 come out exactly. Empty or negative quantities count as 0',
     ],
     starter: js`import { useState } from 'react';
 
@@ -323,7 +323,7 @@ assertEqual(all(v, 'li').map(li => txt(li).replace(' Delete', '')), ['A', 'B'], 
     question: 'Add "Move up" and "Move down" controls to change the order of list items.',
     details: [
       'Show the items **Milk**, **Bread**, **Eggs**, **Butter** as `<li>`s. Each has a **Move up** and a **Move down** button with `aria-label`s like **Move Bread up** / **Move Bread down**',
-      'Moving swaps the item with its neighbour. Disable **Move up** on the first item and **Move down** on the last',
+      'Moving swaps the item with its neighbor. Disable **Move up** on the first item and **Move down** on the last',
       'After a move, show `<p role="status">` **Bread moved to position 1 of 4** for screen-reader users',
     ],
     starter: js`import { useState } from 'react';
@@ -1853,7 +1853,7 @@ assertEqual(message, 'useCart must be used inside CartProvider', 'Error message'
     question: 'Create and use a hook that manages a boolean value with toggle, set true, and set false actions.',
     details: [
       'Export `useToggle(initial = false)` returning `[value, { toggle, setTrue, setFalse }]`',
-      'The three actions must keep the **same identity** across renders (so they are safe in dependency arrays and for memoised children)',
+      'The three actions must keep the **same identity** across renders (so they are safe in dependency arrays and for memoized children)',
       '`App` uses it for a **Show details** / **Hide details** button that shows a `<p>` with some details, and a **Close** button that always hides them',
     ],
     exportsNote: 'Export `useToggle` as well as `App`.',
@@ -2094,7 +2094,7 @@ assert(texts(v, 'p').includes('Searching for: lamp'), 'After 300 ms: "Searching 
     hints: ['One effect: start a timeout that copies `value` into state, and clear it in the cleanup.', 'Because the cleanup runs before the next effect, only the last change\'s timer survives.'],
   }),
   q({
-    n: 49, title: 'Memoised filtered list', slug: 'use-memo-list', topic: 'performance',
+    n: 49, title: 'Memoized filtered list', slug: 'use-memo-list', topic: 'performance',
     summary: 'Use useMemo so a filtered, sorted list isn\'t recalculated when unrelated state changes.',
     question: 'Use useMemo to avoid recalculating a filtered and sorted list when unrelated state changes.',
     details: [
@@ -2176,7 +2176,7 @@ assert(prices.every((p, i) => i === 0 || prices[i - 1] <= p), 'Prices should go 
     hints: ['Wrap the filter and sort in `useMemo(() => ..., [search])`: it only re-runs when `search` changes.', 'Increment the ref **inside** the `useMemo` callback, so it counts calculations, not renders.', '`sort` changes the array it is called on; `filter` already made a new one, so sorting it is safe.'],
   }),
   q({
-    n: 50, title: 'Memoised child component', slug: 'react-memo-callback', topic: 'performance',
+    n: 50, title: 'Memoized child component', slug: 'react-memo-callback', topic: 'performance',
     summary: 'Use React.memo and useCallback so a child button doesn\'t re-render for unrelated state.',
     question: 'Use React.memo and useCallback to prevent a child button from rerendering when its parent\'s unrelated state changes.',
     details: [
@@ -2246,7 +2246,7 @@ await click(button(v, 'Add one'));
 assert(texts(v, 'p').includes('Count: 2'), 'Should say "Count: 2"');
 const renders = num(texts(v, 'p').find(p => p.startsWith('Rendered')) || 'none');
 assertEqual(renders, 1, 'Button renders after two clicks (a stable callback means its props never changed)');`),
-      t('CountButton is memoised', js`const CountButton = exported('CountButton');
+      t('CountButton is memoized', js`const CountButton = exported('CountButton');
 assert(CountButton && CountButton.$$typeof === Symbol.for('react.memo'), 'Wrap CountButton in memo(...)');`),
     ],
     hints: [

@@ -29,10 +29,16 @@ export interface IFolderLevel {
   doneMessage: string;
 }
 
+/** Library logos a path can show in place of its language logo (client: lang-icon LIBRARY_LOGOS). */
+export const FOLDER_ICONS = ['numpy', 'pandas', 'matplotlib', 'scikit-learn'] as const;
+export type FolderIcon = typeof FOLDER_ICONS[number];
+
 export interface IExerciseFolderDocument extends Document {
   title: string;
   slug: string;
   runtime: ExerciseRuntime;
+  /** Logo shown instead of the runtime's, for a path about one library (e.g. NumPy, run as Python). */
+  icon: FolderIcon | '';
   summary: string;
   levels: IFolderLevel[];
   isPublished: boolean;
@@ -76,6 +82,7 @@ const folderSchema = new Schema<IExerciseFolderDocument>(
     title:       { type: String, required: true, trim: true, maxlength: 140 },
     slug:        { type: String, unique: true, trim: true, lowercase: true },
     runtime:     { type: String, enum: EXERCISE_RUNTIMES, required: true },
+    icon:        { type: String, enum: ['', ...FOLDER_ICONS], default: '' },
     summary:     { type: String, default: '', trim: true, maxlength: 300 },
     levels:      { type: [levelSchema], default: [] },
     isPublished: { type: Boolean, default: false },
@@ -86,7 +93,7 @@ const folderSchema = new Schema<IExerciseFolderDocument>(
 
 folderSchema.index({ isPublished: 1, sortOrder: 1 });
 
-folderSchema.pre('validate', function (next) {
+folderSchema.pre('validate', function () {
   if (this.isModified('slug') && this.slug) this.slug = slugify(this.slug);
   if (!this.slug) this.slug = slugify(this.title) || `folder-${String(this._id).slice(-8)}`;
 
@@ -97,7 +104,6 @@ folderSchema.pre('validate', function (next) {
   this.levels = EXERCISE_LEVELS.map(level => given.get(level) ?? ({ level, intro: '', notes: [], checklist: '', doneMessage: '' } as IFolderLevel));
   if (duplicated) this.invalidate('levels', 'Each level can appear only once.');
   if (this.levels.some(l => (l.notes ?? []).length > MAX_FOLDER_NOTES)) this.invalidate('levels', `A level can have at most ${MAX_FOLDER_NOTES} notes.`);
-  next();
 });
 
 export default mongoose.model<IExerciseFolderDocument>('ExerciseFolder', folderSchema);

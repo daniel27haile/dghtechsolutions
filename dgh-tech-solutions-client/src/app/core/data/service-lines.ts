@@ -29,7 +29,7 @@ export const SERVICE_LINES: readonly ServiceLine[] = [
   {
     id: 'cloud', icon: 'cloud', title: 'Cloud & DevOps', contactType: 'project',
     summary: 'Infrastructure that is secure, observable and inexpensive to run, with releases you can ship with confidence.',
-    outcomes: ['AWS architecture and cost review', 'Containerisation with Docker', 'CI/CD pipelines with GitHub Actions', 'Backups, logging and alerting'],
+    outcomes: ['AWS architecture and cost review', 'Containerization with Docker', 'CI/CD pipelines with GitHub Actions', 'Backups, logging and alerting'],
     stack: ['AWS', 'Docker', 'GitHub Actions', 'Nginx', 'Terraform'],
   },
   {

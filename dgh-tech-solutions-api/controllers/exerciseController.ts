@@ -7,7 +7,8 @@ import Course from '../models/Course';
 import Enrollment from '../models/Enrollment';
 import { audit } from '../services/auditLog';
 import ExerciseFolder, { folderAcceptsRuntime } from '../models/ExerciseFolder';
-import { folderLockFor, folderLocks, folderRefs, hiddenFolderIds } from '../services/exerciseFolders';
+import { isValidShare, shareToken } from '../services/shareLinks';
+import { EarlyUnlockState, MAX_EARLY_UNLOCKS, PRACTISE_ATTEMPTS, earlyQuestionsFor, earlyUnlockDeadline, earlyUnlockExpired, earlyUnlockState, folderLockFor, folderLocks, folderRefs, hiddenFolderIds } from '../services/exerciseFolders';
 
 /** Failed checks needed before the solution can be revealed (passing unlocks it too). */
 export const SOLUTION_UNLOCK_ATTEMPTS = 3;
@@ -52,7 +53,8 @@ async function findPublished(slug: string) {
 
 const ORDER_LOCKED = { success: false, code: 'QUESTION_LOCKED', message: 'Pass the earlier questions in this path first.' };
 
-function progressView(p: any) {
+/** `early`: the question is still ahead of the learner's place in its path (so an early unlock can lock again). */
+function progressView(p: any, early = true) {
   if (!p) return null;
   return {
     files: p.files ?? [],
@@ -60,6 +62,9 @@ function progressView(p: any) {
     attempts: p.attempts ?? 0,
     lastResult: p.lastResult ?? null,
     passedAt: p.passedAt ?? null,
+    unlockedEarly: !!p.unlockedEarly,
+    /** Opened early and not practised yet: it locks again at this time unless practised. */
+    practiseBy: early ? earlyUnlockDeadline(p) : null,
     updatedAt: p.updatedAt,
   };
 }
@@ -88,9 +93,9 @@ export const getExercises = async (req: Request, res: Response, next: NextFuncti
 
     res.json({
       success: true,
-      // Locked folder questions keep their place but not their content.
+      // Locked folder questions keep their place and title, but not their content.
       data: exercises.map(e => locks.get(String(e._id))?.locked ? {
-        _id: e._id, title: '', slug: '', summary: '', runtime: e.runtime, level: e.level, estimatedMinutes: e.estimatedMinutes,
+        _id: e._id, title: e.title, slug: e.slug, summary: '', runtime: e.runtime, level: e.level, estimatedMinutes: e.estimatedMinutes,
         tags: [], access: e.access, course: null, folder: folders.get(String(e.folderId)) ?? null, status: null, locked: true,
       } : ({
         _id: e._id, title: e.title, slug: e.slug, summary: e.summary, runtime: e.runtime, level: e.level,
@@ -100,6 +105,93 @@ export const getExercises = async (req: Request, res: Response, next: NextFuncti
         status: statuses.get(String(e._id)) ?? null,
       })),
     });
+  } catch (err) { next(err); }
+};
+
+// ── Public: search (finds locked questions too, so a learner can open one early) ──
+const SEARCH_LIMIT = 20;
+const SEARCH_FILLER = new Set(['a', 'an', 'the', 'design', 'designing', 'build', 'building', 'how', 'to', 'for', 'of', 'and', 'with', 'system', 'systems', 'service', 'services', 'question', 'questions', 'interview']);
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export const searchExercises = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const q = String(req.query.q ?? '').trim().replace(/\s+/g, ' ');
+    if (q.length < 2 || q.length > 80) { res.status(400).json({ success: false, message: 'Search for 2 to 80 characters.' }); return; }
+    const filter: Record<string, unknown> = { isPublished: true };
+    const hidden = await hiddenFolderIds();
+    if (hidden.length) filter.folderId = { $nin: hidden };
+    const folder = String(req.query.folder ?? '');
+    if (folder) {
+      if (!mongoose.isValidObjectId(folder) || hidden.some(h => String(h) === folder)) { res.json({ success: true, data: [] }); return; }
+      filter.folderId = folder;
+    }
+    // Every meaningful word must appear in the title, summary or tags ("url short" finds "URL shortener").
+    // Filler words are dropped, so "design a news feed system" searches for "news feed".
+    const all = q.split(' ').slice(0, 8);
+    const meaningful = all.filter(w => !SEARCH_FILLER.has(w.toLowerCase()));
+    const words = (meaningful.length ? meaningful : all).map(w => new RegExp(escapeRegex(w), 'i'));
+    filter.$and = words.map(rx => ({ $or: [{ title: rx }, { summary: rx }, { tags: rx }] }));
+
+    const exercises: any[] = await Exercise.find(filter).select(LIST_FIELDS).sort({ sortOrder: 1, createdAt: 1 }).limit(SEARCH_LIMIT).lean();
+    const folderIds = exercises.map(e => e.folderId);
+    const folders = await folderRefs(folderIds);
+    const locks = await folderLocks(folderIds, req.user?._id);
+    const unlockState = await earlyUnlockState(req.user?._id, folderIds);
+    const statuses = new Map<string, string>();
+    if (req.user && exercises.length) {
+      const rows = await ExerciseProgress.find({ userId: req.user._id, exerciseId: { $in: exercises.map(e => e._id) } }).select('exerciseId status').lean();
+      rows.forEach((r: any) => statuses.set(String(r.exerciseId), r.status));
+    }
+
+    res.json({
+      success: true,
+      data: exercises.map(e => ({
+        _id: e._id, title: e.title, slug: e.slug, summary: e.summary, runtime: e.runtime, level: e.level,
+        estimatedMinutes: e.estimatedMinutes, tags: e.tags, access: e.access, course: null,
+        folder: e.folderId ? (folders.get(String(e.folderId)) ?? null) : null,
+        status: statuses.get(String(e._id)) ?? null,
+        locked: !!locks.get(String(e._id))?.locked,
+        earlyUnlocksLeft: e.folderId ? (unlockState.get(String(e.folderId))?.left ?? MAX_EARLY_UNLOCKS) : null,
+        earlyUnlock: e.folderId && req.user ? (unlockState.get(String(e.folderId)) ?? null) : null,
+      })),
+    });
+  } catch (err) { next(err); }
+};
+
+// ── Learner: questions opened early, for the workspace overview ─────────────
+export const getMyEarlyQuestions = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    res.json({ success: true, data: { ...(await earlyQuestionsFor(req.user!._id)), practiseAttempts: PRACTISE_ATTEMPTS } });
+  } catch (err) { next(err); }
+};
+
+// ── Learner: open one locked question ahead of its turn ──────────────────────
+/** Why no more questions can be opened early right now, in plain words. */
+function unlockLimitMessage(_s: EarlyUnlockState): string {
+  return `You've used your ${MAX_EARLY_UNLOCKS} early unlocks for the last 24 hours. You can request more when the 24 hours are up. `
+    + `Meanwhile, give each question you opened ${PRACTISE_ATTEMPTS} tries or a pass, or it locks again.`;
+}
+
+export const unlockExercise = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const e: any = await findPublished(req.params.slug);
+    if (!e) { res.status(404).json({ success: false, message: 'Exercise not found.' }); return; }
+    if (!(await canAccess(e, req.user))) { res.status(403).json({ success: false, code: 'NOT_ENROLLED', message: 'Enroll in the course to open this exercise.' }); return; }
+    if (!(await folderLockFor(e, req.user!._id)).locked) { res.json({ success: true, data: { slug: e.slug, unlocked: true, alreadyOpen: true } }); return; }
+
+    const state = (await earlyUnlockState(req.user!._id, [e.folderId])).get(String(e.folderId))!;
+    if (!state.left) {
+      res.status(409).json({ success: false, code: 'UNLOCK_LIMIT', ...state, open: state.toPractise, message: unlockLimitMessage(state) });
+      return;
+    }
+    await ExerciseProgress.updateOne(
+      { userId: req.user!._id, exerciseId: e._id },
+      // A question that locked again (not practised in its 24 hours) keeps its work and gets a fresh 24 hours.
+      { $set: { unlockedEarly: true, unlockedEarlyAt: new Date() }, $setOnInsert: { userId: req.user!._id, exerciseId: e._id } },
+      { upsert: true },
+    );
+    const after = (await earlyUnlockState(req.user!._id, [e.folderId])).get(String(e.folderId))!;
+    res.json({ success: true, data: { slug: e.slug, unlocked: true, alreadyOpen: false, earlyUnlocksLeft: after.left, earlyUnlock: after } });
   } catch (err) { next(err); }
 };
 
@@ -121,8 +213,11 @@ export const getExercise = async (req: Request, res: Response, next: NextFunctio
       return;
     }
     const order = await folderLockFor(e, req.user?._id);
-    if (order.locked) {
-      res.json({ success: true, data: { ...base, title: '', summary: '', locked: true, lockReason: 'order', blockedBy: order.blockedBy } });
+    // A share link opens this one question for whoever follows it.
+    const viaShare = order.locked && isValidShare(e._id, req.query.share);
+    if (order.locked && !viaShare) {
+      // The title stays visible (as in level lists and search); the content doesn't.
+      res.json({ success: true, data: { ...base, summary: '', locked: true, lockReason: 'order', blockedBy: order.blockedBy } });
       return;
     }
 
@@ -132,6 +227,10 @@ export const getExercise = async (req: Request, res: Response, next: NextFunctio
       data: {
         ...base,
         locked: false,
+        /** Opened through a share link (it is otherwise still locked for this visitor). */
+        shared: viaShare,
+        /** For "Share": a link with this token opens the question for anyone. */
+        shareToken: shareToken(e._id),
         instructions: e.instructions,
         starterFiles: e.starterFiles,
         tests: e.tests,
@@ -139,7 +238,7 @@ export const getExercise = async (req: Request, res: Response, next: NextFunctio
         setupSql: e.setupSql ?? '',
         hasSolution: (e.solutionFiles ?? []).length > 0,
         solutionUnlockAttempts: SOLUTION_UNLOCK_ATTEMPTS,
-        progress: progressView(progress),
+        progress: progressView(progress, !!order.ahead),
       },
     });
   } catch (err) { next(err); }
@@ -170,9 +269,11 @@ export const saveProgress = async (req: Request, res: Response, next: NextFuncti
     if (!e) { res.status(404).json({ success: false, message: 'Exercise not found.' }); return; }
     if (!(await canAccess(e, req.user))) { res.status(403).json({ success: false, code: 'NOT_ENROLLED', message: 'Enroll in the course to open this exercise.' }); return; }
 
-    if ((await folderLockFor(e, req.user!._id)).locked) { res.status(403).json(ORDER_LOCKED); return; }
+    const { files, result, day, share } = req.body as { files?: unknown; result?: unknown; day?: unknown; share?: unknown };
+    const lock = await folderLockFor(e, req.user!._id);
+    // A share link lets the learner save here; the saved progress then keeps the question open.
+    if (lock.locked && !isValidShare(e._id, share)) { res.status(403).json(ORDER_LOCKED); return; }
 
-    const { files, result, day } = req.body as { files?: unknown; result?: unknown; day?: unknown };
     const update: Record<string, any> = {};
     const inc: Record<string, number> = {};
 
@@ -227,7 +328,7 @@ export const saveProgress = async (req: Request, res: Response, next: NextFuncti
         { upsert: true },
       );
     }
-    res.json({ success: true, data: progressView(p) });
+    res.json({ success: true, data: progressView(p, !!lock.ahead) });
   } catch (err) { next(err); }
 };
 
@@ -246,8 +347,10 @@ export const getMySummary = async (req: Request, res: Response, next: NextFuncti
       ...(hidden.length ? { folderId: { $nin: hidden } } : {}),
     }).select('title slug runtime level estimatedMinutes courseId').sort({ sortOrder: 1, createdAt: 1 }).lean();
 
-    const progress: any[] = await ExerciseProgress.find({ userId, exerciseId: { $in: exercises.map(e => e._id) } })
-      .select('exerciseId status lastResult updatedAt').sort({ updatedAt: -1 }).lean();
+    // A question opened early that locked again (not practised in time) counts as not started.
+    const progress: any[] = (await ExerciseProgress.find({ userId, exerciseId: { $in: exercises.map(e => e._id) } })
+      .select('exerciseId status lastResult updatedAt attempts unlockedEarly unlockedEarlyAt createdAt').sort({ updatedAt: -1 }).lean())
+      .filter(p => !earlyUnlockExpired(p));
     const byId = new Map(progress.map(p => [String(p.exerciseId), p]));
     const view = (e: any) => ({ slug: e.slug, title: e.title, runtime: e.runtime, level: e.level, estimatedMinutes: e.estimatedMinutes });
 

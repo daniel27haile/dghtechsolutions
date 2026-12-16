@@ -8,10 +8,11 @@ import { UserAuthService }  from '../../../core/services/user-auth.service';
 import { CartService }      from '../../../core/services/cart.service';
 import { ToastService }     from '../../../core/services/toast.service';
 
+import { IconComponent } from '../icon/icon.component';
 @Component({
   selector: 'app-auth-modal',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [IconComponent, ReactiveFormsModule],
   templateUrl: './auth-modal.component.html',
   styleUrls: ['./auth-modal.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +35,7 @@ export class AuthModalComponent implements OnDestroy {
     name:     ['', [Validators.required, Validators.minLength(2)]],
     email:    ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(8)]],
+    announcements: [false],
   });
 
   loadingLogin  = signal(false);
@@ -98,8 +100,8 @@ export class AuthModalComponent implements OnDestroy {
     if (this.signupForm.invalid) { this.signupForm.markAllAsTouched(); return; }
     this.loadingSignup.set(true);
     this.signupError.set('');
-    const { name, email, password } = this.signupForm.value;
-    this.userAuth.register(name!, email!, password!).subscribe({
+    const { name, email, password, announcements } = this.signupForm.value;
+    this.userAuth.register(name!, email!, password!, !!announcements).subscribe({
       next: () => this.afterAuthSuccess(),
       error: (e: { error?: { message?: string } }) => {
         this.signupError.set(e?.error?.message || 'Registration failed. Please try again.');

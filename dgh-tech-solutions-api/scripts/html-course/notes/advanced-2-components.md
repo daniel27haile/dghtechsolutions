@@ -94,10 +94,10 @@ A switch keeps the real checkbox and restyles it:
 .switch__input:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
 ```
 
-- `appearance: none` removes the native look and keeps the behaviour: Space toggles it, forms submit it, the label clicks it.
+- `appearance: none` removes the native look and keeps the behavior: Space toggles it, forms submit it, the label clicks it.
 - `accent-color: #16a34a` restyles native checkboxes, radios, range sliders and progress bars in one line, often all you need.
 - Keep targets at least 24 × 24px (WCAG 2.5.8), ideally 44px on touch screens.
-- State is shown with more than colour: the knob moves.
+- State is shown with more than color: the knob moves.
 
 ## Forms browsers can fill
 
@@ -131,10 +131,10 @@ nav a[aria-current="page"] { font-weight: 700; border-bottom: 2px solid currentC
 
 Before shipping any page:
 
-- Valid, semantic HTML: one `<h1>`, landmarks, labelled forms, real buttons and links, `lang` set.
+- Valid, semantic HTML: one `<h1>`, landmarks, labeled forms, real buttons and links, `lang` set.
 - Keyboard: everything reachable with Tab in a logical order, a visible focus everywhere, a skip link, no keyboard traps.
 - Screen reader: meaningful `alt`, names for icon buttons, errors and status messages announced.
-- Visual: 4.5:1 text contrast, no information by colour alone, text resizable to 200%, nothing broken at 320px wide (WCAG 1.4.10 reflow).
-- Preferences: dark mode, reduced motion, forced colours and print checked.
+- Visual: 4.5:1 text contrast, no information by color alone, text resizable to 200%, nothing broken at 320px wide (WCAG 1.4.10 reflow).
+- Preferences: dark mode, reduced motion, forced colors and print checked.
 - Performance: images sized (`width`/`height` or `aspect-ratio`), `loading="lazy"` below the fold, modern formats, little unused CSS, animations on `transform` and `opacity`.
 - Tools: DevTools' Accessibility pane and Lighthouse, an axe browser extension, and 5 minutes with a real screen reader (VoiceOver: Cmd + F5; NVDA on Windows).

@@ -439,7 +439,7 @@ input:not([type]) {
 
   question(L, {
     n: 6, title: 'Cascade layers', slug: 'cascade-layers', topic: 'cascade',
-    summary: 'Organise CSS into @layer reset, base, components and utilities, so layer order beats specificity.',
+    summary: 'Organize CSS into @layer reset, base, components and utilities, so layer order beats specificity.',
     question: 'The `.mt-0` utility can\'t beat `.card h2`. Put the styles in cascade layers, so utilities always win.',
     details: [
       'Declare the order once at the top: `@layer reset, base, components, utilities;`. Later layers win over earlier ones, **whatever the specificity**.',
@@ -654,7 +654,7 @@ assert(!/text-align\s*:\s*left/.test(text), 'Use text-align: start');`),
       'Use the variables: `body` gets `background-color: var(--bg)` and `color: var(--text)`, `.card` gets `var(--surface)`, links get `var(--link)`.',
       'In `@media (prefers-color-scheme: dark)`, override them: `--bg: #0f172a; --text: #e5e7eb; --surface: #1e293b; --link: #93c5fd;`.',
       'A site switch would set `<html data-theme="dark">`: apply the same dark values for `:root[data-theme="dark"]`, even when the system is light.',
-      'Check contrast in both themes: pure white on pure black is harsh, so use soft dark blues and light greys.',
+      'Check contrast in both themes: pure white on pure black is harsh, so use soft dark blues and light grays.',
     ],
     html: `<main>
   <h1>Night reading</h1>
@@ -721,16 +721,16 @@ a {
 }`,
     },
     tests: [
-      test('The light theme uses the light colours', js`await _at(800, d => {
+      test('The light theme uses the light colors', js`await _at(800, d => {
   assertEqual(_css(d.body, 'background-color'), _rgb(d, '#ffffff'), 'Light background');
   assertEqual(_css(d.body, 'color'), _rgb(d, '#111827'), 'Light text');
   assert(/light/.test(_css(d.documentElement, 'color-scheme')) && /dark/.test(_css(d.documentElement, 'color-scheme')), 'Set color-scheme: light dark on :root');
 });`),
-      test('A dark system setting switches to the dark colours', js`const r = await _at(800, d => ({
+      test('A dark system setting switches to the dark colors', js`const r = await _at(800, d => ({
   bg: _css(d.body, 'background-color'), text: _css(d.body, 'color'), card: _css(_q(d, '.card'), 'background-color'), link: _css(_q(d, 'a'), 'color'),
   want: [_rgb(d, '#0f172a'), _rgb(d, '#e5e7eb'), _rgb(d, '#1e293b'), _rgb(d, '#93c5fd')],
 }), { dark: true });
-assertEqual([r.bg, r.text, r.card, r.link], r.want, 'Dark theme colours (background, text, card, link)');
+assertEqual([r.bg, r.text, r.card, r.link], r.want, 'Dark theme colors (background, text, card, link)');
 assert(_contrast(r.text, r.bg) >= 4.5 && _contrast(r.link, r.card) >= 4.5, 'Text and links need 4.5:1 contrast in the dark theme');`),
       test('data-theme="dark" forces the dark theme', js`await _at(800, d => {
   d.documentElement.setAttribute('data-theme', 'dark');
@@ -738,7 +738,7 @@ assert(_contrast(r.text, r.bg) >= 4.5 && _contrast(r.link, r.card) >= 4.5, 'Text
     assertEqual(_css(d.body, 'background-color'), _rgb(d, '#0f172a'), 'Background with data-theme="dark" on a light system');
   } finally { d.documentElement.removeAttribute('data-theme'); }
 });`),
-      test('Colours come from custom properties', js`await _at(800, d => {
+      test('Colors come from custom properties', js`await _at(800, d => {
   d.documentElement.style.setProperty('--bg', '#fef3c7');
   try { assertEqual(_css(d.body, 'background-color'), _rgb(d, '#fef3c7'), 'body background should use var(--bg)'); }
   finally { d.documentElement.style.removeProperty('--bg'); }
@@ -1053,20 +1053,20 @@ assert(!menu.classList.contains('hidden'), 'Remove the hidden class: the popover
   m.showPopover();
   try {
     assertEqual(_css(m, 'border-top-left-radius'), '8px', 'Menu corner radius');
-    assertEqual(_css(m, 'border-top-color'), _rgb(d, '#cbd5e1'), 'Menu border colour');
+    assertEqual(_css(m, 'border-top-color'), _rgb(d, '#cbd5e1'), 'Menu border color');
     assert(_css(m, 'background-color', '::backdrop') !== 'rgba(0, 0, 0, 0)', 'Give the ::backdrop a light tint');
   } finally { m.hidePopover(); }
 });`),
     ],
     hints: [
       'Two attributes and no script: `popover` on the menu, `popovertarget` on the button.',
-      'Popovers are centred by default; anchor positioning can place them next to their button in newer browsers.',
+      'Popovers are centered by default; anchor positioning can place them next to their button in newer browsers.',
     ],
   }),
 
   question(L, {
     n: 13, title: 'A wide table on a small screen', slug: 'responsive-table', topic: 'tables',
-    summary: 'Let a wide table scroll in a labelled, keyboard-focusable region, with a sticky first column.',
+    summary: 'Let a wide table scroll in a labeled, keyboard-focusable region, with a sticky first column.',
     question: 'This price table is too wide for phones. Let it scroll on its own, accessibly, with the product names always visible.',
     details: [
       'Wrap the table in `<div class="table-wrap" role="region" aria-labelledby="prices-caption" tabindex="0">`, and give the caption `id="prices-caption"`.',
@@ -1140,7 +1140,7 @@ thead th:first-child {
   assert(['auto', 'scroll'].includes(_css(w, 'overflow-x')), 'Give .table-wrap overflow-x: auto');
   assert(w.scrollWidth > w.clientWidth, 'At 360px the table should scroll inside .table-wrap');
 });`),
-      test('The scroll box is a labelled, focusable region', js`const w = document.querySelector('.table-wrap');
+      test('The scroll box is a labeled, focusable region', js`const w = document.querySelector('.table-wrap');
 assert(w && w.querySelector('table'), 'Wrap the table in <div class="table-wrap">');
 assertEqual(w.getAttribute('role'), 'region', 'role of .table-wrap');
 assertEqual(w.getAttribute('tabindex'), '0', 'tabindex of .table-wrap');
@@ -1166,7 +1166,7 @@ await _at(360, d => {
     ],
     hints: [
       'Only make scroll boxes focusable when they actually scroll; here they do on phones.',
-      'Sticky cells need a background colour, or the scrolling cells show through them.',
+      'Sticky cells need a background color, or the scrolling cells show through them.',
     ],
   }),
 ];

@@ -1,7 +1,7 @@
 <div class="cf">
   <header class="cf__head">
     <div>
-      <a routerLink="/admin/courses" class="cf__back">← All courses</a>
+      <a routerLink="/admin/courses" class="cf__back"><app-icon name="arrow-left" [size]="15" /> All courses</a>
       <h1>{{ id ? 'Edit course' : 'New course' }}</h1>
     </div>
     <div class="cf__head-actions">
@@ -104,7 +104,7 @@
       <section id="cf-curriculum" class="panel">
         <div class="panel__head">
           <h2>Curriculum</h2>
-          <button type="button" class="btn btn--secondary btn--sm" (click)="addModule()">+ Add module</button>
+          <button type="button" class="btn btn--secondary btn--sm" (click)="addModule()"><app-icon name="plus" [size]="15" /> Add module</button>
         </div>
         @if (curriculum.length === 0) { <p class="panel__hint">No modules yet. Add modules and lessons to show the course outline.</p> }
         @for (mod of curriculum; track $index; let mi = $index) {
@@ -112,9 +112,9 @@
             <div class="mod__head">
               <span class="mod__num">Module {{ mi + 1 }}</span>
               <div class="mod__tools">
-                <button type="button" class="icon-btn" (click)="moveModule(mi, -1)" [disabled]="mi === 0" aria-label="Move up">↑</button>
-                <button type="button" class="icon-btn" (click)="moveModule(mi, 1)" [disabled]="mi === curriculum.length - 1" aria-label="Move down">↓</button>
-                <button type="button" class="icon-btn icon-btn--danger" (click)="removeModule(mi)" aria-label="Remove module">✕</button>
+                <button type="button" class="icon-btn" (click)="moveModule(mi, -1)" [disabled]="mi === 0" aria-label="Move up"><app-icon name="arrow-up" [size]="15" /></button>
+                <button type="button" class="icon-btn" (click)="moveModule(mi, 1)" [disabled]="mi === curriculum.length - 1" aria-label="Move down"><app-icon name="arrow-down" [size]="15" /></button>
+                <button type="button" class="icon-btn icon-btn--danger" (click)="removeModule(mi)" aria-label="Remove module"><app-icon name="x" [size]="16" /></button>
               </div>
             </div>
             <input class="form-control" [(ngModel)]="mod.title" placeholder="Module title" [attr.aria-label]="'Module ' + (mi + 1) + ' title'" />
@@ -129,7 +129,7 @@
                       {{ openLesson() === lessonKey(mi, li) ? 'Hide content' : 'Content' }}
                       @if (l.videoUrl || l.content || l.resourceId) { <span class="lesson__dot" aria-label="has content"></span> }
                     </button>
-                    <button type="button" class="icon-btn icon-btn--danger" (click)="removeLesson(mi, li)" aria-label="Remove lesson">✕</button>
+                    <button type="button" class="icon-btn icon-btn--danger" (click)="removeLesson(mi, li)" aria-label="Remove lesson"><app-icon name="x" [size]="16" /></button>
                   </div>
                   @if (openLesson() === lessonKey(mi, li)) {
                     <div class="lesson__details">
@@ -160,7 +160,7 @@
                   }
                 </div>
               }
-              <button type="button" class="text-btn" (click)="addLesson(mi)">+ Add lesson</button>
+              <button type="button" class="text-btn" (click)="addLesson(mi)"><app-icon name="plus" [size]="15" /> Add lesson</button>
             </div>
           </div>
         }
@@ -226,7 +226,7 @@
 
               <div class="panel__head" style="margin-top:.5rem">
                 <h3>Class dates</h3>
-                <button type="button" class="btn btn--secondary btn--sm" (click)="addCohort()">+ Add class date</button>
+                <button type="button" class="btn btn--secondary btn--sm" (click)="addCohort()"><app-icon name="plus" [size]="15" /> Add class date</button>
               </div>
               @if (cohorts.length === 0) { <p class="panel__hint">Add at least one class date so learners can enroll in the live format.</p> }
               @for (ch of cohorts; track $index; let i = $index) {
@@ -273,7 +273,7 @@
 
         <div class="panel__head" style="margin-top:1.5rem">
           <h3>FAQ</h3>
-          <button type="button" class="btn btn--secondary btn--sm" (click)="addFaq()">+ Add question</button>
+          <button type="button" class="btn btn--secondary btn--sm" (click)="addFaq()"><app-icon name="plus" [size]="15" /> Add question</button>
         </div>
         @for (f of faqs; track $index; let i = $index) {
           <div class="faq">

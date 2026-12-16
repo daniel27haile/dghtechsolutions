@@ -13,13 +13,15 @@ import { StatCardComponent } from './components/stat-card.component';
 import { RecentMessagesComponent } from './components/recent-messages.component';
 import { TopPagesComponent } from './components/top-pages.component';
 import { RecentVisitsComponent } from './components/recent-visits.component';
+import { UserGrowthComponent } from './components/user-growth.component';
 
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 const REFRESH_INTERVAL_MS = 30_000;
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink, DatePipe, StatCardComponent, RecentMessagesComponent, TopPagesComponent, RecentVisitsComponent],
+  imports: [IconComponent, RouterLink, DatePipe, StatCardComponent, RecentMessagesComponent, TopPagesComponent, RecentVisitsComponent, UserGrowthComponent],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss'],
 })
@@ -29,6 +31,8 @@ export class DashboardComponent implements OnInit {
   messages     = signal<ContactMessage[]>([]);
   /** Inbox-wide totals from the API (the message list itself is only the latest page). */
   messageCounts = signal<MessageCounts | null>(null);
+  /** Bumped on every successful refresh so child panels with their own data reload too. */
+  refreshTick  = signal(0);
   loading      = signal(true);
   error        = signal(false);
   refreshing   = signal(false);
@@ -103,6 +107,7 @@ export class DashboardComponent implements OnInit {
       this.messages.set(messages.data ?? []);
       this.messageCounts.set(messages.counts ?? null);
       this.lastUpdated.set(new Date());
+      this.refreshTick.update(n => n + 1);
       this.loading.set(false);
       this.refreshing.set(false);
       this.isFirstLoad = false;

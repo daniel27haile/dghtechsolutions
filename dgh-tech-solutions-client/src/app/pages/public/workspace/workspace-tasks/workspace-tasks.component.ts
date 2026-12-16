@@ -20,7 +20,7 @@ interface CalendarDay {
   isToday: boolean;
   isCurrentMonth: boolean;
   tasks: UserTask[];
-  /** Interview rounds from Job Applications on this day. */
+  /** Interview rounds from Job applications on this day. */
   interviews: CalInterview[];
 }
 
@@ -59,10 +59,10 @@ const MONTH_NAMES = ['January','February','March','April','May','June',
       @if (viewMode() !== 'study') {
         <div class="tasks-header">
           <div>
-            <h1 class="tasks-title">My Tasks</h1>
+            <h1 class="tasks-title">My tasks</h1>
             <p class="tasks-subtitle">{{ pending() }} pending · {{ done() }} completed</p>
           </div>
-          <button class="btn-add" (click)="openCreate()" [disabled]="showForm()">+ New Task</button>
+          <button class="btn-add" (click)="openCreate()" [disabled]="showForm()">+ New task</button>
         </div>
       }
 
@@ -76,16 +76,16 @@ const MONTH_NAMES = ['January','February','March','April','May','June',
                 (click)="viewMode.set('calendar')">Calendar</button>
         <button class="view-tab" [class.view-tab--active]="viewMode() === 'study'"
                 role="tab" [attr.aria-selected]="viewMode() === 'study'"
-                (click)="viewMode.set('study')">Study Track</button>
+                (click)="viewMode.set('study')">Study track</button>
         <button class="view-tab" [class.view-tab--active]="viewMode() === 'all'"
                 role="tab" [attr.aria-selected]="viewMode() === 'all'"
-                (click)="viewMode.set('all')">All Tasks</button>
+                (click)="viewMode.set('all')">All tasks</button>
       </div>
 
       <!-- ── Task form ─────────────────────────────────────────────────────── -->
       @if (showForm() && viewMode() !== 'study') {
         <div class="task-form-card">
-          <h3 class="form-heading">{{ editingTask() ? 'Edit Task' : 'New Task' }}</h3>
+          <h3 class="form-heading">{{ editingTask() ? 'Edit Task' : 'New task' }}</h3>
           <div class="form-field">
             <label class="form-label">Title <span class="req">*</span></label>
             <input class="form-input" type="text" placeholder="What needs to be done?"
@@ -99,7 +99,7 @@ const MONTH_NAMES = ['January','February','March','April','May','June',
           </div>
           <div class="form-row">
             <div class="form-field">
-              <label class="form-label" for="task-due-date">Due Date</label>
+              <label class="form-label" for="task-due-date">Due date</label>
               <input id="task-due-date" class="form-input" type="date"
                      [value]="formDueDate()" (input)="formDueDate.set($any($event.target).value)"
                      [min]="editingTask() ? '' : minDate()" />
@@ -115,7 +115,7 @@ const MONTH_NAMES = ['January','February','March','April','May','June',
           <div class="form-actions">
             <button class="btn-cancel" (click)="closeForm()" [disabled]="saving()">Cancel</button>
             <button class="btn-save" (click)="submit()" [disabled]="saving()">
-              {{ saving() ? 'Saving...' : editingTask() ? 'Save Changes' : 'Create Task' }}
+              {{ saving() ? 'Saving...' : editingTask() ? 'Save changes' : 'Create Task' }}
             </button>
           </div>
         </div>
@@ -148,7 +148,7 @@ const MONTH_NAMES = ['January','February','March','April','May','June',
           </div>
 
           @if (!loading() && !errorMsg()) {
-            <ul class="cal-legend" aria-label="Colour key">
+            <ul class="cal-legend" aria-label="Color key">
               <li><span class="cal-key cal-key--overdue"></span>Overdue</li>
               <li><span class="cal-key cal-key--today"></span>Due today</li>
               <li><span class="cal-key cal-key--upcoming"></span>Upcoming</li>
@@ -210,7 +210,7 @@ const MONTH_NAMES = ['January','February','March','April','May','June',
           } @else if (errorMsg()) {
             <div class="tasks-state tasks-state--error">
               <p>{{ errorMsg() }}</p>
-              <button class="btn-retry" (click)="loadTasks()">Try Again</button>
+              <button class="btn-retry" (click)="loadTasks()">Try again</button>
             </div>
           } @else if (isCompact()) {
             <!-- Phone agenda: the month's tasks by day, in step with the grid above -->
@@ -277,7 +277,7 @@ const MONTH_NAMES = ['January','February','March','April','May','June',
         } @else if (errorMsg()) {
           <div class="tasks-state tasks-state--error">
             <p>{{ errorMsg() }}</p>
-            <button class="btn-retry" (click)="loadTasks()">Try Again</button>
+            <button class="btn-retry" (click)="loadTasks()">Try again</button>
           </div>
         } @else if (agendaGroups().length === 0) {
           <div class="view-card">
@@ -366,7 +366,7 @@ const MONTH_NAMES = ['January','February','March','April','May','June',
           } @else if (errorMsg()) {
             <div class="tasks-state tasks-state--error">
               <p>{{ errorMsg() }}</p>
-              <button class="btn-retry" (click)="loadTasks()">Try Again</button>
+              <button class="btn-retry" (click)="loadTasks()">Try again</button>
             </div>
           } @else if (tasks().length === 0) {
             <div class="tasks-state">
@@ -1002,7 +1002,6 @@ const MONTH_NAMES = ['January','February','March','April','May','June',
       font-size: var(--fs-xs);
       font-weight: 700;
       color: rgba(255,255,255,.9);
-      text-transform: uppercase;
       letter-spacing: 0.08em;
     }
 
@@ -1087,7 +1086,7 @@ const MONTH_NAMES = ['January','February','March','April','May','June',
     .cal-key--done, .dot-done         { background: #94a3b8; }
     .cal-key--interview, .dot-interview { background: #7c3aed; }
 
-    /* Interviews from Job Applications (same purple as the "Interview scheduled" stage) */
+    /* Interviews from Job applications (same purple as the "Interview scheduled" stage) */
     .pill-interview { background: #ede9fe; color: #5b21b6; font-weight: 600; }
     .pill-interview--needs-update { background: #f5f3ff; color: #5b21b6; font-style: italic; }
     .pill-interview--done { background: #f1f5f9; color: var(--muted); font-weight: 500; }
@@ -1160,7 +1159,6 @@ const MONTH_NAMES = ['January','February','March','April','May','June',
       gap: 0.35rem;
       font-size: var(--fs-xs);
       font-weight: 600;
-      text-transform: uppercase;
       letter-spacing: 0.06em;
       color: #f59e0b;
       svg { color: #f59e0b; }
@@ -2134,7 +2132,7 @@ export class WorkspaceTasksComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Interview rounds from Job Applications, shown alongside tasks on the calendar. */
+  /** Interview rounds from Job applications, shown alongside tasks on the calendar. */
   interviews = signal<CalInterview[]>([]);
 
   private loadInterviews(): void {

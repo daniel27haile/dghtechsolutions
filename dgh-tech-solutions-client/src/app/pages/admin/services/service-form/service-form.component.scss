@@ -40,8 +40,8 @@
   &:last-child { margin-bottom: 0; }
 }
 .card-title {
-  font-size: var(--fs-md); font-weight: 700; text-transform: uppercase;
-  letter-spacing: .06em; color: var(--clr-text-muted);
+  font-size: var(--fs-md); font-weight: 700;
+  color: var(--clr-text-muted);
   margin: 0 0 1.25rem; padding-bottom: .75rem; border-bottom: 1px solid var(--clr-border);
 }
 

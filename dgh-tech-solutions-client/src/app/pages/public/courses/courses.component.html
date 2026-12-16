@@ -14,8 +14,8 @@
     <fieldset class="facet">
       <legend>Learning format</legend>
       <label class="facet__opt"><input type="radio" name="fmt" [checked]="format() === ''" (change)="setFormat('')" /><span>Any format</span><span class="facet__n">{{ formatCounts().all }}</span></label>
-      <label class="facet__opt"><input type="radio" name="fmt" [checked]="format() === 'self-paced'" (change)="setFormat('self-paced')" /><span><i class="dot dot--self"></i>Self-paced</span><span class="facet__n">{{ formatCounts().self }}</span></label>
-      <label class="facet__opt"><input type="radio" name="fmt" [checked]="format() === 'live'" (change)="setFormat('live')" /><span><i class="dot dot--live"></i>Live online</span><span class="facet__n">{{ formatCounts().live }}</span></label>
+      <label class="facet__opt"><input type="radio" name="fmt" [checked]="format() === 'self-paced'" (change)="setFormat('self-paced')" /><span>Self-paced</span><span class="facet__n">{{ formatCounts().self }}</span></label>
+      <label class="facet__opt"><input type="radio" name="fmt" [checked]="format() === 'live'" (change)="setFormat('live')" /><span>Live online</span><span class="facet__n">{{ formatCounts().live }}</span></label>
     </fieldset>
 
     <fieldset class="facet">

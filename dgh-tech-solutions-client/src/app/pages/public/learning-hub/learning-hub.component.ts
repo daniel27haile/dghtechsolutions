@@ -64,7 +64,7 @@ type Tab = 'courses' | 'materials';
                 }
               </a>
             }
-            <a routerLink="/workspace/courses" class="link-arrow resume__all">My Courses
+            <a routerLink="/workspace/courses" class="link-arrow resume__all">My courses
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>
           </div>
@@ -122,7 +122,7 @@ type Tab = 'courses' | 'materials';
 
     .resume { border-bottom: 1px solid var(--line); background: #fff; }
     .resume__inner { display: flex; align-items: center; gap: 1.25rem; padding-top: .9rem; padding-bottom: .9rem; @media (max-width: 760px) { flex-direction: column; align-items: stretch; gap: .6rem; } }
-    .resume__label { margin: 0; font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+    .resume__label { margin: 0; font-size: .75rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
     .resume__list { display: flex; gap: .6rem; align-items: center; overflow-x: auto; scrollbar-width: none; flex: 1; &::-webkit-scrollbar { display: none; } }
     .resume__item {
       display: flex; flex-direction: column; gap: .3rem; min-width: 210px; max-width: 260px;

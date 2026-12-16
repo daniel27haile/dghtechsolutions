@@ -15,6 +15,7 @@ import { calendarDate, formatCalendarDate, formatTimestamp, startOfToday } from 
 import { endedStageNote, isEndedStage } from '../../../../core/utils/application-stages';
 import { localDay } from '../../../../core/utils/due-alerts';
 
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 const ALL_STATUSES: ApplicationStatus[] = [
   'Preparing', 'Applied', 'Interview scheduled', 'Interviewed', 'Offer', 'Rejected', 'Withdrawn', 'No Response',
 ];
@@ -25,7 +26,7 @@ type FilterDateField = 'application' | 'interview';
 @Component({
   selector: 'app-workspace-applications',
   standalone: true,
-  imports: [FormsModule, HighlightPipe, OfferCelebrationComponent, StatusPickerComponent],
+  imports: [IconComponent, FormsModule, HighlightPipe, OfferCelebrationComponent, StatusPickerComponent],
   template: `
     <div class="apps-page">
 
@@ -33,7 +34,7 @@ type FilterDateField = 'application' | 'interview';
       <div class="apps-list-panel" [class.apps-list-panel--hidden]="mobileShowDetail()">
         <div class="apps-list-header">
           <div>
-            <h1 class="apps-title">Job Applications</h1>
+            <h1 class="apps-title">Job applications</h1>
             <p class="apps-subtitle">
               {{ filteredApplications().length }}
               @if (isFiltered()) { of {{ applications().length }} }
@@ -89,7 +90,7 @@ type FilterDateField = 'application' | 'interview';
         } @else if (errorMsg()) {
           <div class="apps-state apps-state--error">
             <p>{{ errorMsg() }}</p>
-            <button class="btn-retry" (click)="loadApplications()">Try Again</button>
+            <button class="btn-retry" (click)="loadApplications()">Try again</button>
           </div>
         } @else if (applications().length === 0) {
           <div class="apps-state">
@@ -141,7 +142,7 @@ type FilterDateField = 'application' | 'interview';
         @if (appFormOpen()) {
           <!-- Application create/edit form -->
           <div class="detail-card">
-            <h2 class="detail-heading">{{ editingApp() ? 'Edit Application' : 'New Application' }}</h2>
+            <h2 class="detail-heading">{{ editingApp() ? 'Edit Application' : 'New application' }}</h2>
             <div class="form-grid">
               <div class="form-field">
                 <label class="form-label">Company <span class="req">*</span></label>
@@ -149,7 +150,7 @@ type FilterDateField = 'application' | 'interview';
                        [value]="fCompany()" (input)="fCompany.set($any($event.target).value)" maxlength="200" />
               </div>
               <div class="form-field">
-                <label class="form-label">Job Title <span class="req">*</span></label>
+                <label class="form-label">Job title <span class="req">*</span></label>
                 <input class="form-input" type="text" placeholder="Role you applied for"
                        [value]="fJobTitle()" (input)="fJobTitle.set($any($event.target).value)" maxlength="200" />
               </div>
@@ -169,7 +170,7 @@ type FilterDateField = 'application' | 'interview';
                 </select>
               </div>
               <div class="form-field">
-                <label class="form-label" for="f-applied">Application Date</label>
+                <label class="form-label" for="f-applied">Application date</label>
                 <input id="f-applied" class="form-input" type="date"
                        [value]="fApplicationDate()" (input)="fApplicationDate.set($any($event.target).value)" />
                 @if (fStatus() === 'Preparing') { <span class="form-hint">Add it when you send the application.</span> }
@@ -222,7 +223,7 @@ type FilterDateField = 'application' | 'interview';
           <div class="detail-scroll">
             <!-- Back button (mobile only) -->
             <button class="btn-back" (click)="mobileShowDetail.set(false)" aria-label="Back to list">
-              ← Back
+              <app-icon name="arrow-left" [size]="15" /> Back
             </button>
 
             <!-- Application header -->
@@ -288,7 +289,7 @@ type FilterDateField = 'application' | 'interview';
             <!-- Interview Rounds -->
             <div class="section-block">
               <div class="section-block-header">
-                <h3 class="section-block-title">Interview Rounds ({{ selected()!.interviewRounds.length }})</h3>
+                <h3 class="section-block-title">Interview rounds ({{ selected()!.interviewRounds.length }})</h3>
                 @if (!isEnded(selected()!.status)) {
                   <button class="btn-add-sm" (click)="openAddRound()">+ Schedule round</button>
                 }
@@ -318,7 +319,7 @@ type FilterDateField = 'application' | 'interview';
                       <select id="r-status" class="form-input form-select" [value]="rStatus()" (change)="rStatus.set($any($event.target).value)">
                         <option value="scheduled">Scheduled</option>
                         <option value="completed">Done</option>
-                        <option value="cancelled">Cancelled</option>
+                        <option value="cancelled">Canceled</option>
                       </select>
                     </div>
 
@@ -427,17 +428,17 @@ type FilterDateField = 'application' | 'interview';
                              [value]="fuDate()" (input)="fuDate.set($any($event.target).value)" />
                     </div>
                     <div class="form-field">
-                      <label class="form-label">Contact Method</label>
+                      <label class="form-label">Contact method</label>
                       <input class="form-input" type="text" placeholder="Email, LinkedIn, Phone..."
                              [value]="fuMethod()" (input)="fuMethod.set($any($event.target).value)" />
                     </div>
                     <div class="form-field">
-                      <label class="form-label">Recruiter Name</label>
+                      <label class="form-label">Recruiter name</label>
                       <input class="form-input" type="text"
                              [value]="fuName()" (input)="fuName.set($any($event.target).value)" />
                     </div>
                     <div class="form-field">
-                      <label class="form-label">Recruiter Email</label>
+                      <label class="form-label">Recruiter email</label>
                       <input class="form-input" type="email"
                              [value]="fuEmail()" (input)="fuEmail.set($any($event.target).value)" />
                     </div>
@@ -775,7 +776,6 @@ type FilterDateField = 'application' | 'interview';
     .app-notes { margin: 0.75rem 0 0; }
     .section-label {
       font-size: var(--fs-xs);
-      text-transform: uppercase;
       letter-spacing: 0.08em;
       color: #6b7280;
       font-weight: 700;
@@ -928,7 +928,6 @@ type FilterDateField = 'application' | 'interview';
       font-weight: 700;
       padding: 0.15rem 0.5rem;
       border-radius: 20px;
-      text-transform: uppercase;
       letter-spacing: 0.05em;
     }
     .diff-badge--easy   { background: #f0fdf4; color: #15803d; }
@@ -1599,7 +1598,7 @@ export class WorkspaceApplicationsComponent implements OnInit {
 
   roundStatusLabel(round: InterviewRound): string {
     if (round.status === 'completed') return 'Done';
-    if (round.status === 'cancelled') return 'Cancelled';
+    if (round.status === 'cancelled') return 'Canceled';
     return this.isPastRound(round) ? 'Needs update' : 'Scheduled';
   }
 

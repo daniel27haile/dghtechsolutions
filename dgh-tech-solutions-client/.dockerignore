@@ -12,3 +12,9 @@ README.md
 DOCKER.md
 netlify.toml
 vercel.json
+
+# Local marketing/review screenshots — not used by the site; keep them out of the public build.
+src/assets/screenshots
+
+# Python libraries: the build downloads and checks them itself.
+vendor

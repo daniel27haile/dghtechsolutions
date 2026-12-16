@@ -4,10 +4,11 @@ import { ResourceService } from '../../../core/services/resource.service';
 import { AdminProgressRecord, Resource } from '../../../core/models';
 import { ProgressBarComponent } from '../../../shared/components/progress-bar/progress-bar.component';
 
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 @Component({
   selector: 'app-admin-progress',
   standalone: true,
-  imports: [ProgressBarComponent],
+  imports: [IconComponent, ProgressBarComponent],
   templateUrl: './progress.component.html',
   styleUrls: ['./progress.component.scss'],
 })

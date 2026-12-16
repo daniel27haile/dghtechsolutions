@@ -45,7 +45,7 @@ async function getPublisherBalance(publisherId: any) {
 // ── GET /api/payouts/balance — publisher sees their own balance ───────────────
 export const getBalance = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const publisherId = isAdmin(req.admin) ? req.query.publisherId : req.admin!._id;
+    const publisherId = (isAdmin(req.admin) ? req.query.publisherId : req.admin!._id) as string | undefined;
     if (!publisherId) {
       res.status(400).json({ success: false, message: 'publisherId required.' }); return;
     }

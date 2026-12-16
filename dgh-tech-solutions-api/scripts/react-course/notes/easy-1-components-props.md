@@ -148,7 +148,7 @@ This is how layout components such as cards, panels and modals wrap any content.
 
 ## Props with TypeScript
 
-Every question uses **App.tsx**. Types describe what each prop must be, so whoever uses a component knows what to pass it. Questions 9 to 14 practise this in particular.
+Every question uses **App.tsx**. Types describe what each prop must be, so whoever uses a component knows what to pass it. Questions 9 to 14 practice this in particular.
 
 ```tsx
 type User = {

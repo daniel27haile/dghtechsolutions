@@ -1,5 +1,6 @@
+import { RunConsoleComponent } from '../run-console/run-console.component';
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, NgZone, OnDestroy, ViewChild, computed, inject, signal,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, NgZone, OnDestroy, ViewChild, computed, inject, signal, viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
@@ -21,6 +22,12 @@ import { PLAYGROUND_TEMPLATES } from '../runtime/templates';
 import { DesignDoc, analyseDesign, parseDesign } from '../runtime/design/model';
 import { serializeDesign } from '../runtime/design/editor';
 import { summaryLines } from '../runtime/design/summary';
+import { CoachFinding, coachFindings } from '../runtime/design/coach';
+import { mergeNotes, writeUpForPreview } from '../runtime/design/notes';
+import { renderWriteUp } from '../runtime/design/writeup-render';
+import { WriteUpHtmlDirective } from '../split-pane/write-up-html.directive';
+import { CoachCardsComponent } from '../design-canvas/coach-cards.component';
+import { BriefPanel } from '../split-pane/brief-panel';
 import { DesignCanvasComponent } from '../design-canvas/design-canvas.component';
 import { SplitHandleDirective } from '../split-pane/split-handle.directive';
 import { PlaygroundPickerComponent } from './playground-picker.component';
@@ -67,9 +74,9 @@ function lastRuntime(): ExerciseRuntime {
  */
 /** Example text for the notes and the save-name field, per language. */
 const PLAYGROUND_COPY: Record<ExerciseRuntime, { notes: string; notesHint: string; saveName: string }> = {
-  javascript: { notes: 'e.g. Write a function that reverses a string without using reverse().', notesHint: 'Write the question or task you\'re practising. It\'s saved with your code.', saveName: 'e.g. string-practice' },
-  typescript: { notes: 'e.g. Write a typed function that groups users by role and returns Record<Role, User[]>.', notesHint: 'Write the question or task you\'re practising. It\'s saved with your code.', saveName: 'e.g. typescript-generics' },
-  python: { notes: 'e.g. Read numbers from input and print their average, rounded to 2 places.', notesHint: 'Write the question or task you\'re practising. It\'s saved with your code.', saveName: 'e.g. python-basics' },
+  javascript: { notes: 'e.g. Write a function that reverses a string without using reverse().', notesHint: 'Write the question or task you\'re practicing. It\'s saved with your code.', saveName: 'e.g. string-practice' },
+  typescript: { notes: 'e.g. Write a typed function that groups users by role and returns Record<Role, User[]>.', notesHint: 'Write the question or task you\'re practicing. It\'s saved with your code.', saveName: 'e.g. typescript-generics' },
+  python: { notes: 'e.g. Read numbers from input and print their average, rounded to 2 places.', notesHint: 'Write the question or task you\'re practicing. It\'s saved with your code.', saveName: 'e.g. python-basics' },
   web: { notes: 'e.g. Build a pricing card that stacks on phones and has a hover state.', notesHint: 'Write the page or component you\'re building. It\'s saved with your code.', saveName: 'e.g. pricing-card' },
   react: { notes: 'e.g. Build a counter with + and − buttons, a reset, and no negative numbers.', notesHint: 'Write the component you\'re building. It\'s saved with your code.', saveName: 'e.g. react-counter' },
   sql: { notes: 'e.g. List each department with its average salary, highest first.', notesHint: 'Write the question you\'re answering with SQL. It\'s saved with your queries.', saveName: 'e.g. sql-joins' },
@@ -77,14 +84,20 @@ const PLAYGROUND_COPY: Record<ExerciseRuntime, { notes: string; notesHint: strin
 };
 
 /** Whether the design side panel (write-up) is open; remembered in this browser. */
-function readPaneOpen(): boolean {
-  try { return localStorage.getItem('dgh_design_pane_open') !== '0'; } catch { return true; }
+/** System design layout: the write-up only, both side by side, or the canvas only. */
+export type DesignView = 'doc' | 'both' | 'canvas';
+function readDesignView(): DesignView {
+  try {
+    const v = localStorage.getItem('dgh_design_view');
+    if (v === 'doc' || v === 'both' || v === 'canvas') return v;
+    return localStorage.getItem('dgh_design_pane_open') === '0' ? 'canvas' : 'both';
+  } catch { return 'both'; }
 }
 
 @Component({
   selector: 'app-playground',
   standalone: true,
-  imports: [RouterLink, SqlResultsComponent, LangIconComponent, LangPickerComponent, PlaygroundPickerComponent, QuestionListComponent, DesignCanvasComponent, SplitHandleDirective],
+  imports: [RunConsoleComponent, RouterLink, SqlResultsComponent, LangIconComponent, LangPickerComponent, PlaygroundPickerComponent, QuestionListComponent, DesignCanvasComponent, SplitHandleDirective, CoachCardsComponent, WriteUpHtmlDirective],
   templateUrl: './playground.component.html',
   styleUrl: './playground.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -158,19 +171,62 @@ export class PlaygroundComponent implements OnDestroy {
   readonly designSummary = computed(() => summaryLines(this.designAnalysis()));
   readonly showCanvas = computed(() => this.isDesign());
   private applyingCanvas = false;
+  private canvasRef = viewChild(DesignCanvasComponent);
+  readonly designFindings = computed(() => {
+    const d = this.designDoc();
+    return d ? coachFindings(d, this.designAnalysis()) : [];
+  });
+  showOnDiagram(f: CoachFinding): void { this.canvasRef()?.show(f.targets); }
+
+  /** Questions and notes on the left: resizable, and can be hidden to give the work more room. */
+  readonly brief = new BriefPanel();
+
+  // ── Write-up: Preview and "Add diagram notes" ──
+  readonly writeUpPreview = signal(false);
+  readonly writeUpHtml = signal('');
+  toggleWriteUpPreview(): void {
+    const on = !this.writeUpPreview();
+    if (on) this.writeUpHtml.set(renderWriteUp(writeUpForPreview(this.models.get('answer.md')?.getValue() ?? '')));
+    this.writeUpPreview.set(on);
+  }
+  /** Copies the reasoning written on the diagram into answer.md (only its "Design notes" section). */
+  addDiagramNotes(): void {
+    const model = this.models.get('answer.md'), d = this.designDoc();
+    if (!model || !d) return;
+    const r = mergeNotes(model.getValue(), d);
+    if (!r.count) { this.toast.show('No reasoning yet. Select a block on the diagram and fill in "Your reasoning".', 'info', 4500); return; }
+    model.pushEditOperations([], [{ range: model.getFullModelRange(), text: r.text }], () => null);
+    this.writeUpPreview.set(false);
+    this.showPane('answer.md');
+    this.toast.show(`Added the reasoning from ${r.count} ${r.count === 1 ? 'block or connection' : 'blocks and connections'} to your write-up.`, 'success');
+  }
 
   // ── Design side panel (write-up or JSON) beside the canvas ──
-  readonly paneOpen = signal(readPaneOpen());
+  readonly designView = signal<DesignView>(readDesignView());
+  readonly paneOpen = computed(() => this.designView() !== 'canvas');
+  readonly designViews: { key: DesignView; label: string; title: string }[] = [
+    { key: 'doc', label: 'Document', title: 'Only the write-up' },
+    { key: 'both', label: 'Both', title: 'The diagram and the write-up side by side' },
+    { key: 'canvas', label: 'Canvas', title: 'Only the diagram' },
+  ];
+  setDesignView(v: DesignView): void {
+    this.designView.set(v);
+    try { localStorage.setItem('dgh_design_view', v); } catch { /* storage unavailable */ }
+    if (v !== 'canvas') queueMicrotask(() => this.editor?.layout?.());
+  }
   readonly paneWidth = signal(360);
+  /** Height of the output panel under the editor in px, set by dragging its handle; 0 = the layout's default split. */
+  readonly outputHeight = signal(0);
   readonly workNoun = computed(() => this.isDesign() ? 'design' : 'code');
   /** Placeholders and hints that match the chosen language. */
   readonly copy = computed(() => PLAYGROUND_COPY[this.runtime()]);
   setPaneOpen(open: boolean): void {
-    this.paneOpen.set(open);
-    try { localStorage.setItem('dgh_design_pane_open', open ? '1' : '0'); } catch { /* storage unavailable */ }
+    if (open) { if (this.designView() === 'canvas') this.setDesignView('both'); }
+    else this.setDesignView('canvas');
   }
   /** Show answer.md or design.json in the side panel (opening it if hidden). */
   showPane(name: string): void {
+    if (name !== 'answer.md') this.writeUpPreview.set(false);
     this.setPaneOpen(true);
     this.openFile(name);
     queueMicrotask(() => this.editor?.focus());
@@ -288,6 +344,7 @@ export class PlaygroundComponent implements OnDestroy {
       this.viewStates.clear();
       this.designDoc.set(null);
       this.designError.set('');
+      this.writeUpPreview.set(false);
       for (const f of next.files) {
         const uri = monaco.Uri.parse(`file:///playground/${f.name}`);
         monaco.editor.getModel(uri)?.dispose();

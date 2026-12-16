@@ -26,7 +26,7 @@ export const mediumPart2: HtmlExercise[] = [
     details: [
       'Links whose `href` ends in `.pdf` get ` (PDF)` after them: `a[href$=".pdf"]::after { content: " (PDF)"; }`. People like to know before they download.',
       'Links whose `href` starts with `https://` (other sites) are `color: #7c3aed`: `a[href^="https://"]`.',
-      'Checkboxes are bigger and green: `input[type="checkbox"] { width: 1.25rem; height: 1.25rem; accent-color: #16a34a; }`. `accent-color` recolours native form controls.',
+      'Checkboxes are bigger and green: `input[type="checkbox"] { width: 1.25rem; height: 1.25rem; accent-color: #16a34a; }`. `accent-color` recolors native form controls.',
       '`[attr]` has it, `[attr="x"]` equals, `^=` starts with, `$=` ends with, `*=` contains.',
     ],
     html: `<ul class="downloads">
@@ -79,8 +79,8 @@ input[type="checkbox"] {
   assert(!/PDF/.test(_css(other, 'content', '::after')), 'Only links ending in .pdf get the label');
 });`),
       test('External links are #7c3aed', js`await _at(800, d => {
-  assertEqual(_css(_q(d, 'a[href^="https://"]'), 'color'), _rgb(d, '#7c3aed'), 'External link colour');
-  assert(_css(_q(d, 'a[href="#allergens"]'), 'color') !== _rgb(d, '#7c3aed'), 'Links on this site keep the normal colour');
+  assertEqual(_css(_q(d, 'a[href^="https://"]'), 'color'), _rgb(d, '#7c3aed'), 'External link color');
+  assert(_css(_q(d, 'a[href="#allergens"]'), 'color') !== _rgb(d, '#7c3aed'), 'Links on this site keep the normal color');
 });`),
       test('Checkboxes are 1.25rem and green', js`await _at(800, d => {
   const c = _q(d, 'input[type="checkbox"]');
@@ -98,8 +98,8 @@ input[type="checkbox"] {
 
   question(L, {
     n: 15, title: 'Theme with custom properties', slug: 'custom-properties', topic: 'custom-properties',
-    summary: 'Define colours and sizes once as CSS variables and use them everywhere with var().',
-    question: 'The brand colour and corner radius are repeated in many rules. Turn them into custom properties.',
+    summary: 'Define colors and sizes once as CSS variables and use them everywhere with var().',
+    question: 'The brand color and corner radius are repeated in many rules. Turn them into custom properties.',
     details: [
       'In `:root`, define `--brand: #0f766e;` and `--radius: 8px;`.',
       'Use them everywhere the values appear: `background-color: var(--brand)`, `border-radius: var(--radius)` and so on.',
@@ -169,14 +169,14 @@ input[type="checkbox"] {
   assertEqual(_rgb(d, s.getPropertyValue('--brand').trim() || 'transparent'), _rgb(d, '#0f766e'), '--brand');
   assertEqual(s.getPropertyValue('--radius').trim(), '8px', '--radius');
 });`),
-      test('Changing --brand recolours everything', js`await _at(800, d => {
+      test('Changing --brand recolors everything', js`await _at(800, d => {
   const root = d.documentElement;
   root.style.setProperty('--brand', '#be123c');
   try {
     const want = _rgb(d, '#be123c');
     assertEqual(_css(_q(d, '.btn'), 'background-color'), want, 'Button background after changing --brand');
     assertEqual(_css(_q(d, '.card'), 'border-top-color'), want, 'Card border after changing --brand');
-    assertEqual(_css(_q(d, '.card h2'), 'color'), want, 'Heading colour after changing --brand');
+    assertEqual(_css(_q(d, '.card h2'), 'color'), want, 'Heading color after changing --brand');
   } finally { root.style.removeProperty('--brand'); }
 });`),
       test('Changing --radius rounds everything', js`await _at(800, d => {
@@ -345,7 +345,7 @@ input[type="checkbox"] {
     details: [
       'Give the hint `id="email-hint"` and the error `id="email-error"`, then add `aria-describedby="email-hint email-error"` to the input. Screen readers read them after the label.',
       'Add `aria-invalid="true"` to the input: it tells assistive tech the value is wrong.',
-      'Start the error text with `Error:` so it doesn\'t rely on colour alone (some people can\'t see red).',
+      'Start the error text with `Error:` so it doesn\'t rely on color alone (some people can\'t see red).',
       'CSS: `input[aria-invalid="true"] { border-color: #b91c1c; }` and `.error { color: #b91c1c; }`. Styling the ARIA attribute means the look can never disagree with what screen readers hear.',
     ],
     html: {
@@ -410,12 +410,12 @@ assert(document.getElementById('email-hint') && document.getElementById('email-h
 assert(document.getElementById('email-error') && document.getElementById('email-error').classList.contains('error'), 'Give the error id="email-error"');`),
       test('The input is marked aria-invalid', js`assertEqual(document.getElementById('email').getAttribute('aria-invalid'), 'true', 'aria-invalid on the input');`),
       test('The error says "Error:" and is readable red', js`const text = document.querySelector('.error').textContent.trim();
-assert(/^Error:/.test(text), 'Start the error text with "Error:" so it doesn\'t rely on colour');
+assert(/^Error:/.test(text), 'Start the error text with "Error:" so it doesn\'t rely on color');
 const r = await _at(800, d => { const e = _q(d, '.error'); return [_css(e, 'color'), _bg(e), _rgb(d, '#b91c1c')]; });
-assertEqual(r[0], r[2], 'Error colour');
+assertEqual(r[0], r[2], 'Error color');
 assert(_contrast(r[0], r[1]) >= 4.5, 'The error text needs 4.5:1 contrast');`),
       test('The invalid input has a red border', js`await _at(800, d => {
-  assertEqual(_css(_q(d, '#email'), 'border-top-color'), _rgb(d, '#b91c1c'), 'Invalid input border colour');
+  assertEqual(_css(_q(d, '#email'), 'border-top-color'), _rgb(d, '#b91c1c'), 'Invalid input border color');
 });`),
     ],
     hints: [
@@ -514,7 +514,7 @@ assert((img.getAttribute('alt') || '').trim(), 'The <img> keeps its alt text');`
   question(L, {
     n: 20, title: 'Lower specificity with :where() and :is()', slug: 'where-is', topic: 'cascade',
     summary: 'Use :where() for easy-to-override base styles and :is() to shorten grouped selectors.',
-    question: 'The red "Delete" button stays grey because a card rule is too specific. Fix it with :where(), then tidy the heading rule with :is().',
+    question: 'The red "Delete" button stays gray because a card rule is too specific. Fix it with :where(), then tidy the heading rule with :is().',
     details: [
       '`.card .btn` (0, 2, 0) beats `.btn-danger` (0, 1, 0). Rewrite it as `:where(.card) .btn`. Everything inside `:where()` counts as zero, so it becomes (0, 1, 0), and the later `.btn-danger` rule wins.',
       'The Delete button is then `#b91c1c`; the Save button stays `#e5e7eb`.',
@@ -572,7 +572,7 @@ assert((img.getAttribute('alt') || '').trim(), 'The <img> keeps its alt text');`
 }`,
     },
     tests: [
-      test('Delete is red and Save stays grey', js`await _at(800, d => {
+      test('Delete is red and Save stays gray', js`await _at(800, d => {
   assertEqual(_css(_q(d, '.btn-danger'), 'background-color'), _rgb(d, '#b91c1c'), 'Delete button background');
   assertEqual(_css(_q(d, '.btn-danger'), 'color'), 'rgb(255, 255, 255)', 'Delete button text');
   assertEqual(_css(_q(d, '.btn:not(.btn-danger)'), 'background-color'), _rgb(d, '#e5e7eb'), 'Save button background');
@@ -580,7 +580,7 @@ assert((img.getAttribute('alt') || '').trim(), 'The <img> keeps its alt text');`
       test('The card button rule uses :where()', js`assert(_rules(document).some(r => /:where\(\s*\.card\s*\)\s*\.btn/.test(r.selector)), 'Write the button rule as :where(.card) .btn');
 assert(!/!\s*important/i.test(_cssText()), 'No !important');`),
       test('The heading rule uses :is()', js`assert(_rules(document).some(r => /\.card\s+:is\(/.test(r.selector)), 'Write the heading rule as .card :is(h2, h3, h4)');
-await _at(800, d => ['h2', 'h3'].forEach(h => assertEqual(_css(_q(d, h), 'color'), _rgb(d, '#0f172a'), h + ' colour')));`),
+await _at(800, d => ['h2', 'h3'].forEach(h => assertEqual(_css(_q(d, h), 'color'), _rgb(d, '#0f172a'), h + ' color')));`),
     ],
     hints: [
       '`:where()` is how CSS resets and libraries keep their styles easy to override.',
@@ -710,7 +710,7 @@ body {
   _near(_r(_q(d, '.container')).width, 328, 0.5, 'Container width at 360px (px)');
   _noScroll(d);
 });`),
-      test('The container stops at 60rem and is centred', js`await _at(1400, d => {
+      test('The container stops at 60rem and is centered', js`await _at(1400, d => {
   const r = _r(_q(d, '.container'));
   _near(r.width, 960, 0.5, 'Container width at 1400px (px)');
   _near(r.left, 1400 - r.right, 1, 'Space on each side (px)');
@@ -911,7 +911,7 @@ select {
   _qa(d, '.field').forEach(f => {
     const l = _r(_q(f, 'label')), i = _r(_q(f, 'input, select'));
     assert(l.right <= i.left + 1, 'At 1000px the label should be to the left of its field');
-    _near((l.top + l.bottom) / 2, (i.top + i.bottom) / 2, 2, 'Label and field should be centred on the same line (px)');
+    _near((l.top + l.bottom) / 2, (i.top + i.bottom) / 2, 2, 'Label and field should be centered on the same line (px)');
     _near(i.left - _r(f).left - _px(f, 'column-gap'), 160, 1.5, 'The label column should be 10rem (px)');
   });
 });`),
@@ -1042,7 +1042,7 @@ await _at(360, d => _noScroll(d));`),
   root.style.setProperty('--brand', '#be123c');
   try {
     const want = _rgb(d, '#be123c'), f = _q(d, '.plan--featured');
-    assertEqual(_css(f, 'border-top-color'), want, 'Featured border colour after changing --brand');
+    assertEqual(_css(f, 'border-top-color'), want, 'Featured border color after changing --brand');
     assertEqual(_px(f, 'border-top-width'), 2, 'Featured border width (px)');
     assertEqual(_css(_q(d, '.btn'), 'background-color'), want, 'Button background after changing --brand');
   } finally { root.style.removeProperty('--brand'); }

@@ -40,7 +40,7 @@ const notes = (file: string) => fs.readFileSync(path.join(NOTES_DIR, file), 'utf
 export const LEVELS: LevelContent[] = [
   {
     level: 'Beginner',
-    intro: 'Your first pages: the page skeleton, headings and text, links, images, lists, tables, landmarks and forms, then CSS foundations: selectors, colour and contrast, type, the box model, units, display, centring, the cascade and focus styles.',
+    intro: 'Your first pages: the page skeleton, headings and text, links, images, lists, tables, landmarks and forms, then CSS foundations: selectors, color and contrast, type, the box model, units, display, centring, the cascade and focus styles.',
     notes: [
       { title: 'Overview and HTML that means something', content: notes('easy-1-html.md') },
       { title: 'CSS foundations', content: notes('easy-2-css.md') },

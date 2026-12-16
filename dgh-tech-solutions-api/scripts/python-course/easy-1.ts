@@ -116,7 +116,7 @@ _eq(celsius_to_fahrenheit(0), 32, 'celsius_to_fahrenheit(0)')`),
       test('Below zero and decimals', py`_eq(celsius_to_fahrenheit(-40), -40, 'celsius_to_fahrenheit(-40)')
 assert abs(celsius_to_fahrenheit(37.5) - 99.5) < 1e-9, 'celsius_to_fahrenheit(37.5) should be 99.5'`),
     ],
-    hints: ['Python follows normal maths order: `c * 9 / 5 + 32` multiplies and divides before adding.'],
+    hints: ['Python follows normal math order: `c * 9 / 5 + 32` multiplies and divides before adding.'],
   }),
   q({
     n: 5, title: 'Area of a rectangle', slug: 'rectangle-area', topic: 'numbers', minutes: 5,

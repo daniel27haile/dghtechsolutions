@@ -9,6 +9,9 @@ npm-debug.log*
 # Only the preflight check ships in the image; seed/fix scripts are local-only (destructive).
 scripts/seed*.ts
 scripts/fix-*.ts
+# Course content (notes, questions, model answers) is only read by the seed scripts, never by the server.
+scripts/*-course/
+**/*.md
 tests
 dist
 coverage

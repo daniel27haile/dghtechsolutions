@@ -21,7 +21,14 @@ export function mergeFiles(starter: ExerciseFile[], saved: ExerciseFile[] | null
 
 export const absoluteUrl = (path: string, base = document.baseURI): string => new URL(path, base).href;
 
-export interface LogLine { level: 'log' | 'info' | 'warn' | 'error'; text: string; }
+/** A table shown in the console (Python `display(df)`): values already formatted as text; null = missing. */
+export interface LogTable { columns: string[]; rows: (string | null)[][]; rowCount: number; index: boolean; nullText: string; }
+
+/**
+ * One console entry: a line of text, or (Python data libraries) a table or a chart.
+ * `image` is a data: URL of a PNG drawn by matplotlib in the worker.
+ */
+export interface LogLine { level: 'log' | 'info' | 'warn' | 'error'; text: string; table?: LogTable; image?: string; alt?: string; }
 export interface TestResult { name: string; ok: boolean; message: string; }
 
 /**

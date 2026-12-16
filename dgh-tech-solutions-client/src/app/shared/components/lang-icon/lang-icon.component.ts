@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { ExerciseRuntime } from '../../../core/models/exercise';
+import { ExerciseRuntime, FOLDER_ICONS, FolderIcon } from '../../../core/models/exercise';
 
 /** Official language logos (Devicon 2.18.0, MIT; see assets/vendor/devicon-2.18.0/README.txt). */
 const LOGO_BASE = 'assets/vendor/devicon-2.18.0/';
@@ -30,6 +30,12 @@ const OWN_ICONS: Partial<Record<ExerciseRuntime, string>> = { design: 'assets/ic
 })
 export class LangIconComponent {
   readonly runtime = input.required<ExerciseRuntime>();
+  /** A library logo to show instead (a path about NumPy runs as Python but shows NumPy). */
+  readonly icon = input<FolderIcon | '' | null | undefined>('');
   readonly size = input<'sm' | 'md' | 'lg' | 'xl'>('md');
-  readonly src = computed(() => OWN_ICONS[this.runtime()] ?? `${LOGO_BASE}${this.runtime()}.svg`);
+  readonly src = computed(() => {
+    const icon = this.icon();
+    if (icon && (FOLDER_ICONS as readonly string[]).includes(icon)) return `${LOGO_BASE}${icon}.svg`;
+    return OWN_ICONS[this.runtime()] ?? `${LOGO_BASE}${this.runtime()}.svg`;
+  });
 }

@@ -5,11 +5,13 @@
  * The limits match the API's validation (models/Exercise.ts designFileProblem).
  */
 import { BlockType, CATALOG, COMMON_PROPS, EDGE_PROPS, PropValue } from './catalog';
-import { DesignDoc, DesignEdge, DesignNode } from './model';
+import { DesignDoc, DesignEdge, DesignNode, DesignNote } from './model';
 
 export const MAX_BLOCKS = 60;
 export const MAX_CONNECTIONS = 120;
 export const MAX_LABEL = 40;
+/** Per reasoning field: 60 blocks with full notes still fit the API's 50,000-character file limit. */
+export const MAX_NOTE = 160;
 
 export const emptyDesign = (): DesignDoc => ({ version: 1, requirements: {}, nodes: [], edges: [] });
 
@@ -29,7 +31,9 @@ export function nextId(prefix: string, taken: Iterable<string>): string {
 const SHORT: Partial<Record<BlockType, string>> = {
   client: 'client', loadBalancer: 'lb', apiGateway: 'gw', appServer: 'app', realtimeGateway: 'rt', authService: 'auth',
   idService: 'ids', sqlDatabase: 'db', nosqlStore: 'kv', objectStorage: 'files', searchIndex: 'search', queue: 'q',
-  worker: 'w', scheduler: 'sched', externalService: 'ext', monitoring: 'mon', secretsManager: 'sec', cache: 'cache', cdn: 'cdn',
+  worker: 'w', scheduler: 'sched', externalService: 'ext', monitoring: 'mon', secretsManager: 'sec', cache: 'cache', cdn: 'cdn', llmApi: 'llm', gpuModelServer: 'gpu', modelGateway: 'mgw', semanticCache: 'scache', embeddingService: 'embed',
+  vectorDatabase: 'vdb', reranker: 'rerank', guardrails: 'guard', agentOrchestrator: 'agent', featureStore: 'fs',
+  modelRegistry: 'reg', trainingPipeline: 'train', evaluationPipeline: 'eval',
 };
 
 export function addBlock(doc: DesignDoc, type: BlockType, x: number, y: number): { doc: DesignDoc; id: string | null } {
@@ -114,6 +118,26 @@ export function setConnectionProp(doc: DesignDoc, id: string, key: string, value
   const spec = EDGE_PROPS.find(p => p.key === key);
   if (!spec || !doc.edges.some(e => e.id === id)) return doc;
   return { ...doc, edges: doc.edges.map(e => (e.id === id ? stripUndefined({ ...e, props: withProp(e.props, key, value, spec.default) }) : e)) };
+}
+
+export type NoteField = keyof DesignNote;
+
+/** Does this block or connection have any reasoning written? */
+export function hasNote(x: { note?: DesignNote } | null | undefined): boolean {
+  return !!(x?.note && (x.note.why || x.note.supports || x.note.risk));
+}
+
+/** Sets one reasoning field on a block or connection (empty text removes it). */
+export function setNote(doc: DesignDoc, kind: 'node' | 'edge', id: string, field: NoteField, value: string): DesignDoc {
+  const clean = value.replace(/\s+/g, ' ').trim().slice(0, MAX_NOTE);
+  const item = (kind === 'node' ? doc.nodes : doc.edges).find(x => x.id === id);
+  if (!item || (item.note?.[field] ?? '') === clean) return doc;
+  const note: DesignNote = { ...(item.note ?? {}) };
+  if (clean) note[field] = clean; else delete note[field];
+  const next = stripUndefined({ ...item, note: Object.keys(note).length ? note : undefined });
+  return kind === 'node'
+    ? { ...doc, nodes: doc.nodes.map(n => (n.id === id ? next as DesignNode : n)) }
+    : { ...doc, edges: doc.edges.map(e => (e.id === id ? next as DesignEdge : e)) };
 }
 
 /** Clamps a number setting to its allowed range (number inputs can hold anything). */

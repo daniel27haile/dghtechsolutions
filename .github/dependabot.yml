@@ -1,0 +1,39 @@
+# Dependabot (free): weekly pull requests for outdated or vulnerable dependencies.
+# Every PR runs CI; nothing merges or deploys on its own. Minor and patch updates are grouped
+# into one PR per ecosystem to keep the noise (and the CI minutes) down.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /dgh-tech-solutions-api
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      api-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /dgh-tech-solutions-client
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      # Angular packages must move together.
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*"]
+        update-types: [minor, patch]
+      client-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /dgh-tech-solutions-api
+    schedule: { interval: weekly, day: monday }
+
+  - package-ecosystem: docker
+    directory: /dgh-tech-solutions-client
+    schedule: { interval: weekly, day: monday }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions:
+        patterns: ["*"]

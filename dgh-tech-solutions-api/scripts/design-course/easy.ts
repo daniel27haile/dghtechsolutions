@@ -1,5 +1,5 @@
 /**
- * System Design, Easy level: 20 questions. 1–5 practise one building block each (the ideas from
+ * System Design, Easy level: 20 questions. 1–5 practice one building block each (the ideas from
  * the Easy notes); 6–20 are small, complete systems.
  */
 import { D, DesignExercise, E, N, question, tNeed, tQueue, tSpof, test } from './build';
@@ -33,6 +33,7 @@ export const easyQuestions: DesignExercise[] = [
 
   q({
     n: 2, slug: 'scale-out', topic: 'scaling', title: 'Scale out with a load balancer',
+    keywords: ['load balancing', 'horizontal scaling'],
     summary: 'One app server handles 1,000 requests/s. Serve 3,000 by adding servers behind a load balancer.',
     scenario: 'A recipe site got popular. It now gets 3,000 requests a second, but one app server handles about 1,000.',
     requirements: { readRps: 2700, writeRps: 300, p99Ms: 200 },
@@ -65,6 +66,7 @@ export const easyQuestions: DesignExercise[] = [
 
   q({
     n: 4, slug: 'add-a-cache', topic: 'caching', title: 'Add a cache for heavy reads',
+    keywords: ['caching', 'redis', 'cache'],
     summary: 'The database manages 3,000 reads/s; the site needs 9,000. Put a cache in front of it.',
     scenario: 'A news site serves 9,000 article views a second. Most readers open the same few hundred articles. The database handles about 3,000 reads a second.',
     requirements: { readRps: 9000, writeRps: 300, p99Ms: 100 },
@@ -132,6 +134,7 @@ export const easyQuestions: DesignExercise[] = [
 
   q({
     n: 8, slug: 'url-shortener', topic: 'small-systems', title: 'A URL shortener',
+    keywords: ['tinyurl', 'bitly', 'short link', 'link shortener', 'interview'],
     summary: 'Map short codes to long URLs. Redirects outnumber new links 100 to 1.',
     scenario: 'Design a URL shortener: POST a long URL, get back a short code like dgh.to/x7Kp2; visiting the short link redirects to the long URL.',
     requirements: { readRps: 20000, writeRps: 200, p99Ms: 80 },
@@ -149,6 +152,7 @@ export const easyQuestions: DesignExercise[] = [
 
   q({
     n: 9, slug: 'file-upload', topic: 'small-systems', title: 'A file upload service',
+    keywords: ['file storage', 'file sharing', 'upload', 'interview'],
     summary: 'Files go to durable object storage; their details go to the database.',
     scenario: 'Users upload documents (up to 50 MB) and see a list of their files. The current design has nowhere sensible to keep the files themselves.',
     requirements: { readRps: 300, writeRps: 100, p99Ms: 300, availability: 99.9 },
@@ -167,12 +171,13 @@ export const easyQuestions: DesignExercise[] = [
 
   q({
     n: 10, slug: 'product-search', topic: 'small-systems', title: 'A searchable product catalog',
+    keywords: ['search', 'e-commerce', 'catalog'],
     summary: 'Search by name and filter by category without hammering the database.',
     scenario: 'An online store\'s catalog: shoppers type words to search product names and filter by category. Searches are slow and use up the database.',
     requirements: { readRps: 3000, writeRps: 20, p99Ms: 100 },
     task: ['Add a **Search index** for searches, with enough instances (2,000 searches/s each).', 'Send searches to the search index; keep the database for writes (set that connection to carry **writes only**).', 'Keep the index **in sync** from the database.'],
     think: ['Why can\'t a normal index make "contains this word" fast?', 'How fresh must search results be after a product changes?'],
-    answer: ['LIKE \'%word%\' can\'t use a B-tree index; a search index tokenises text (inverted index) and ranks results.', 'Search index with category as a filter field; 3,000 searches ÷ 2,000 → 2 instances.', 'Sync: the database\'s changes flow to the index (a change feed or a queue + worker); a few seconds of delay is fine for a catalog.', 'The database stays the source of truth.'],
+    answer: ['LIKE \'%word%\' can\'t use a B-tree index; a search index tokenizes text (inverted index) and ranks results.', 'Search index with category as a filter field; 3,000 searches ÷ 2,000 → 2 instances.', 'Sync: the database\'s changes flow to the index (a change feed or a queue + worker); a few seconds of delay is fine for a catalog.', 'The database stays the source of truth.'],
     starter: D([C, LB, app(4), db()], web),
     solution: D([C, LB, app(4), db(), N('search', 'searchIndex', { instances: 2 })], ['c>lb', 'lb>app', E('app>db', { traffic: 'writes' }), 'app>search', 'db>search']),
     tests: [
@@ -203,6 +208,7 @@ export const easyQuestions: DesignExercise[] = [
 
   q({
     n: 12, slug: 'appointment-booking', topic: 'small-systems', title: 'Booking appointments without double-booking',
+    keywords: ['booking system', 'reservation', 'calendar', 'double booking'],
     summary: 'Two patients click the same slot at the same moment. Only one may get it.',
     scenario: 'A booking system for one doctor: patients see free 15-minute slots and book one. Twice last week two patients got the same slot.',
     requirements: { readRps: 300, writeRps: 50, p99Ms: 150, availability: 99.9 },
@@ -220,6 +226,7 @@ export const easyQuestions: DesignExercise[] = [
 
   q({
     n: 13, slug: 'confirmation-email', topic: 'queues', title: 'Send a confirmation email',
+    keywords: ['email', 'notification'],
     summary: 'The email provider takes 1.5 s. Don\'t make new users wait for it.',
     scenario: 'After signing up, users get a confirmation email. The app calls the email provider during the sign-up request, so sign-up takes almost 2 seconds and fails whenever the provider is down.',
     requirements: { writeRps: 200, p99Ms: 200 },
@@ -238,6 +245,7 @@ export const easyQuestions: DesignExercise[] = [
 
   q({
     n: 14, slug: 'image-gallery', topic: 'small-systems', title: 'An image gallery',
+    keywords: ['photo sharing', 'instagram', 'images'],
     summary: 'Images in object storage behind a CDN; descriptions in the database.',
     scenario: 'A photo gallery: people browse albums (30,000 image loads a second worldwide) and owners upload photos with captions. Right now every image goes through the app servers.',
     requirements: { readRps: 1000, writeRps: 20, staticRps: 30000, p99Ms: 150 },
@@ -261,7 +269,7 @@ export const easyQuestions: DesignExercise[] = [
     requirements: { readRps: 6000, writeRps: 400, p99Ms: 100, availability: 99.9 },
     task: ['**Cache** course pages.', 'Record each completion once: a **unique constraint** on (learner, lesson).', 'Remove single points of failure and size the app servers.'],
     think: ['How do you show a learner\'s progress (5 of 12 lessons) quickly?', 'What happens if a learner double-clicks "Mark complete"?'],
-    answer: ['courses and lessons are cached (they rarely change); completions(learner_id, lesson_id, completed_at) UNIQUE(learner_id, lesson_id).', 'Double-click: the second insert hits the constraint and is ignored (INSERT … ON CONFLICT DO NOTHING).', 'Progress: COUNT completions for the learner and course (indexed), or keep a counter per enrolment.', '6,400 req/s → 8 app servers; database with a replica and failover.'],
+    answer: ['courses and lessons are cached (they rarely change); completions(learner_id, lesson_id, completed_at) UNIQUE(learner_id, lesson_id).', 'Double-click: the second insert hits the constraint and is ignored (INSERT … ON CONFLICT DO NOTHING).', 'Progress: COUNT completions for the learner and course (indexed), or keep a counter per enrollment.', '6,400 req/s → 8 app servers; database with a replica and failover.'],
     starter: D([C, LB, app(4), db()], web),
     solution: D([C, LB, app(8), N('cache', 'cache', { hitRate: 0.8, nodes: 2 }), db({ ...HA_DB, uniqueKeys: 'learner_id + lesson_id' })], [...web, 'app>cache']),
     standard: ['load', 'latency', 'availability', 'spof'],
@@ -344,6 +352,7 @@ export const easyQuestions: DesignExercise[] = [
 
   q({
     n: 20, slug: 'polls', topic: 'small-systems', title: 'A polling and voting system',
+    keywords: ['voting', 'survey'],
     summary: 'Record one vote per person and show live results to everyone.',
     scenario: 'Live polls during a TV show: viewers vote (800 votes a second at peak) and everyone watches the results update (6,000 result views a second).',
     requirements: { readRps: 6000, writeRps: 800, p99Ms: 150 },

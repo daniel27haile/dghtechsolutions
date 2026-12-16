@@ -344,13 +344,13 @@ p {
   }),
 
   question(L, {
-    n: 18, title: 'Centre things', slug: 'centering', topic: 'layout',
-    summary: 'Centre a block with max-width and auto margins, and centre text and inline content with text-align.',
-    question: 'Centre the welcome card on the page, and centre its heading and button.',
+    n: 18, title: 'Center things', slug: 'centering', topic: 'layout',
+    summary: 'Center a block with max-width and auto margins, and center text and inline content with text-align.',
+    question: 'Center the welcome card on the page, and center its heading and button.',
     details: [
-      'A block is centred horizontally by giving it a width limit and equal automatic side margins: `.card { max-width: 30rem; margin-inline: auto; }` (`margin: 0 auto` works too). Use `max-width`, not `width`, so the card can still shrink on a phone.',
-      'Text and inline content (like a link) are centred inside their block with `text-align: center`. Centre the `h1` and the `.actions` paragraph.',
-      'Leave the other paragraph left-aligned: long centred text is hard to read.',
+      'A block is centered horizontally by giving it a width limit and equal automatic side margins: `.card { max-width: 30rem; margin-inline: auto; }` (`margin: 0 auto` works too). Use `max-width`, not `width`, so the card can still shrink on a phone.',
+      'Text and inline content (like a link) are centered inside their block with `text-align: center`. Center the `h1` and the `.actions` paragraph.',
+      'Leave the other paragraph left-aligned: long centered text is hard to read.',
     ],
     widths: true,
     html: `<main class="card">
@@ -416,7 +416,7 @@ h1,
 }`,
     },
     tests: [
-      test('The card is at most 30rem and centred', js`await _at(1000, d => {
+      test('The card is at most 30rem and centered', js`await _at(1000, d => {
   const r = _r(_q(d, '.card')), vw = d.documentElement.clientWidth;
   assert(r.width <= 481, 'The card is ' + Math.round(r.width) + 'px wide: give it max-width: 30rem (480px)');
   _near(r.left, vw - r.right, 1, 'The space left and right of the card should be equal (px)');
@@ -425,16 +425,16 @@ h1,
   _noScroll(d);
   assert(_r(_q(d, '.card')).width < 360, 'Use max-width (not width) so the card can shrink');
 });`),
-      test('The heading and the button are centred', js`await _at(1000, d => {
+      test('The heading and the button are centered', js`await _at(1000, d => {
   assertEqual(_css(_q(d, 'h1'), 'text-align'), 'center', 'h1 text-align');
   const card = _r(_q(d, '.card')), btn = _r(_q(d, '.btn'));
-  _near((btn.left + btn.right) / 2, (card.left + card.right) / 2, 1.5, 'The button should be centred in the card (px from centre)');
+  _near((btn.left + btn.right) / 2, (card.left + card.right) / 2, 1.5, 'The button should be centered in the card (px from center)');
   assert(_css(_q(d, '.card p:not(.actions)'), 'text-align') !== 'center', 'Keep the long paragraph left-aligned');
 });`),
     ],
     hints: [
       '`margin-inline: auto` sets the left and right margins to auto (in left-to-right languages): the leftover space is shared equally.',
-      'The link is inline-block, so it\'s centred by `text-align: center` on its parent paragraph.',
+      'The link is inline-block, so it\'s centered by `text-align: center` on its parent paragraph.',
     ],
   }),
 
@@ -506,7 +506,7 @@ pre {
   question(L, {
     n: 20, title: 'Win the cascade without !important', slug: 'specificity', topic: 'cascade',
     summary: 'Understand specificity, replace an ID selector with classes, and make the right rule win.',
-    question: 'The lead paragraph should be dark, but an ID selector keeps it grey. Fix it without !important or IDs.',
+    question: 'The lead paragraph should be dark, but an ID selector keeps it gray. Fix it without !important or IDs.',
     details: [
       'When two rules set the same property, the one with the higher **specificity** wins; if they tie, the later one wins. Specificity counts (IDs, classes, elements): `#intro p` is (1, 0, 1) and beats `.lead` (0, 1, 0) however late `.lead` comes.',
       'Add `class="intro"` to the section, and replace `#intro p` with `.intro p` (0, 1, 1).',
@@ -547,8 +547,8 @@ pre {
 }`,
     },
     tests: [
-      test('The lead paragraph is #111827', js`await _at(800, d => assertEqual(_css(_q(d, '.lead'), 'color'), _rgb(d, '#111827'), 'The .lead colour'));`),
-      test('The other intro paragraph stays #6b7280', js`await _at(800, d => assertEqual(_css(_q(d, 'section p:not(.lead)'), 'color'), _rgb(d, '#6b7280'), 'The second paragraph colour'));`),
+      test('The lead paragraph is #111827', js`await _at(800, d => assertEqual(_css(_q(d, '.lead'), 'color'), _rgb(d, '#111827'), 'The .lead color'));`),
+      test('The other intro paragraph stays #6b7280', js`await _at(800, d => assertEqual(_css(_q(d, 'section p:not(.lead)'), 'color'), _rgb(d, '#6b7280'), 'The second paragraph color'));`),
       test('No !important and no ID selectors', js`assert(!/!\s*important/i.test(_cssText()), 'Remove !important: fix it with specificity instead');
 const ids = _rules(document).filter(r => /#[A-Za-z_-]/.test(r.selector));
 assert(!ids.length, 'Don\'t use ID selectors: replace ' + (ids[0] && ids[0].selector) + ' with a class');`),
@@ -561,13 +561,13 @@ assert(!ids.length, 'Don\'t use ID selectors: replace ' + (ids[0] && ids[0].sele
 
   question(L, {
     n: 21, title: 'Let styles inherit', slug: 'inheritance', topic: 'cascade',
-    summary: 'Set text styles once on body, make form controls inherit the font, and make links take their parent\'s colour.',
+    summary: 'Set text styles once on body, make form controls inherit the font, and make links take their parent\'s color.',
     question: 'Set the page\'s text styles in one place and make everything follow them.',
     details: [
       'Text properties (`font-family`, `font-size`, `color`, `line-height` …) are **inherited**: set them on `body` and every element inside gets them. Box properties (`padding`, `border`, `width` …) are not.',
       'On `body`: `font-family: Georgia, serif` and `font-size: 1.125rem`.',
       'Form controls are the exception: browsers give them their own font. Add `button, input { font: inherit; }` so they match the page.',
-      'Links get their own colour from the browser too. In the dark footer, give links `color: inherit` so they take the footer\'s light text colour.',
+      'Links get their own color from the browser too. In the dark footer, give links `color: inherit` so they take the footer\'s light text color.',
     ],
     html: `<main>
   <h1>Contact us</h1>
@@ -629,14 +629,14 @@ input {
     _near(_px(el, 'font-size'), 18, 0.1, s + ' font-size (px)');
   });
 });`),
-      test('Footer links take the footer colour', js`await _at(800, d => {
+      test('Footer links take the footer color', js`await _at(800, d => {
   const f = _q(d, '.site-footer');
-  assertEqual(_css(_q(d, '.site-footer a'), 'color'), _css(f, 'color'), 'Footer link colour');
+  assertEqual(_css(_q(d, '.site-footer a'), 'color'), _css(f, 'color'), 'Footer link color');
 });`),
     ],
     hints: [
       '`font: inherit` is a shorthand: it copies family, size, weight, style and line height from the parent.',
-      '`color: inherit` means "use my parent\'s value", whatever it is, so the rule keeps working if the footer colour changes.',
+      '`color: inherit` means "use my parent\'s value", whatever it is, so the rule keeps working if the footer color changes.',
     ],
   }),
 
@@ -646,7 +646,7 @@ input {
     question: 'This page hides the keyboard focus ring, which makes it unusable without a mouse. Fix that and add hover styles.',
     details: [
       'Delete the `*:focus { outline: none; }` rule. People who use the keyboard need to see where they are.',
-      '`a:hover`: colour `#1e3a8a`. `.btn:hover`: background colour `#1e40af`.',
+      '`a:hover`: color `#1e3a8a`. `.btn:hover`: background color `#1e40af`.',
       'A clear focus style for both: `a:focus-visible, .btn:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }`. `:focus-visible` shows when the browser thinks a focus ring is needed (keyboard use), not on every mouse click.',
       'Never show something on hover only: touch screens have no hover.',
     ],
@@ -703,11 +703,11 @@ a:focus-visible,
 }`,
     },
     tests: [
-      test('Hovered links and buttons change colour', js`await _at(800, d => {
+      test('Hovered links and buttons change color', js`await _at(800, d => {
   const a = _q(d, 'a'), b = _q(d, '.btn');
   let undo = _state(a, 'hover');
   const ac = _css(a, 'color'); undo();
-  assertEqual(ac, _rgb(d, '#1e3a8a'), 'Link colour on hover');
+  assertEqual(ac, _rgb(d, '#1e3a8a'), 'Link color on hover');
   undo = _state(b, 'hover');
   const bc = _css(b, 'background-color'); undo();
   assertEqual(bc, _rgb(d, '#1e40af'), 'Button background on hover');
@@ -719,7 +719,7 @@ a:focus-visible,
     const style = _css(el, 'outline-style'), width = _px(el, 'outline-width'), color = _css(el, 'outline-color'), offset = _px(el, 'outline-offset');
     undo();
     assert(style === 'solid' && width === 3, sel + ' on keyboard focus: outline should be 3px solid, got ' + width + 'px ' + style);
-    assertEqual(color, _rgb(d, '#f59e0b'), sel + ' outline colour');
+    assertEqual(color, _rgb(d, '#f59e0b'), sel + ' outline color');
     assertEqual(offset, 2, sel + ' outline-offset (px)');
   }
 });`),
@@ -737,7 +737,7 @@ assert(!bad.length, 'Delete the rule that removes outlines: ' + (bad[0] && bad[0
     summary: 'Style a card with a border, border-radius and a soft box-shadow, and make a round avatar.',
     question: 'Turn this plain block into a neat profile card.',
     details: [
-      '`.card`: `border: 1px solid #e5e7eb`, `border-radius: 12px` and a soft shadow such as `box-shadow: 0 2px 8px rgb(0 0 0 / 0.08)` (x offset, y offset, blur, colour).',
+      '`.card`: `border: 1px solid #e5e7eb`, `border-radius: 12px` and a soft shadow such as `box-shadow: 0 2px 8px rgb(0 0 0 / 0.08)` (x offset, y offset, blur, color).',
       '`.avatar`: a 64px circle: `width: 64px; height: 64px; border-radius: 50%; object-fit: cover`. `50%` of each side makes a circle from a square.',
       'Keep shadows subtle: a light border plus a small shadow looks cleaner than a big dark one.',
     ],
@@ -784,7 +784,7 @@ body {
       test('The card has a 1px #e5e7eb border', js`await _at(800, d => {
   const c = _q(d, '.card');
   assert(_px(c, 'border-top-width') === 1 && _css(c, 'border-top-style') === 'solid', 'Give .card border: 1px solid #e5e7eb');
-  assertEqual(_css(c, 'border-top-color'), _rgb(d, '#e5e7eb'), 'Border colour');
+  assertEqual(_css(c, 'border-top-color'), _rgb(d, '#e5e7eb'), 'Border color');
 });`),
       test('The card has 12px corners and a shadow', js`await _at(800, d => {
   const c = _q(d, '.card');
@@ -805,12 +805,12 @@ body {
 
   question(L, {
     n: 24, title: 'Style lists', slug: 'list-styles', topic: 'lists',
-    summary: 'Reset a navigation list, change numbering style and colour list markers with ::marker.',
+    summary: 'Reset a navigation list, change numbering style and color list markers with ::marker.',
     question: 'Style the three lists on this page, keeping them real lists.',
     details: [
       'The navigation is a list of links, which is right: keep the `<ul>`, but remove its bullets and spacing: `.nav-list { list-style: none; margin: 0; padding: 0; }`.',
       'Number the `.steps` list with Roman numerals: `list-style-type: upper-roman`.',
-      'Colour the bullets of the `.checks` list green without changing the text: `.checks li::marker { color: #16a34a; }`.',
+      'Color the bullets of the `.checks` list green without changing the text: `.checks li::marker { color: #16a34a; }`.',
     ],
     html: `<nav aria-label="Main">
   <ul class="nav-list">
@@ -858,7 +858,7 @@ body {
       test('The steps use Roman numerals', js`await _at(800, d => assertEqual(_css(_q(d, '.steps'), 'list-style-type'), 'upper-roman', '.steps list-style-type'));`),
       test('The check bullets are green, the text is not', js`await _at(800, d => {
   const li = _q(d, '.checks li');
-  assertEqual(_css(li, 'color', '::marker'), _rgb(d, '#16a34a'), 'The ::marker colour');
+  assertEqual(_css(li, 'color', '::marker'), _rgb(d, '#16a34a'), 'The ::marker color');
   assert(_css(li, 'color') !== _rgb(d, '#16a34a'), 'Only the marker should be green, not the text');
 });`),
       test('The lists are still lists', js`assert(document.querySelector('nav ul.nav-list > li > a'), 'Keep the nav as <ul> → <li> → <a>');
@@ -872,11 +872,11 @@ assert(document.querySelectorAll('ol.steps > li').length === 3 && document.query
 
   question(L, {
     n: 25, title: 'Mini project: a profile card', slug: 'profile-card', topic: 'project',
-    summary: 'Put the Easy level together: semantic markup, an accessible image, a link list and a centred, styled card.',
+    summary: 'Put the Easy level together: semantic markup, an accessible image, a link list and a centered, styled card.',
     question: 'Build a profile card page from scratch, using what you learned in this level.',
     details: [
       'Markup: an `<article class="profile">` holding an `<img class="profile__photo">` with useful alt text, an `<h1>` `Sara Tesfaye`, a `<p class="profile__role">` `Front-end developer`, and a `<ul class="profile__links">` of three links: `Portfolio` → `https://example.com`, `GitHub` → `https://github.com`, `Email` → `mailto:sara@example.com`.',
-      'The card: `max-width: 22rem`, centred with automatic side margins, padding of at least 1rem, rounded corners of at least 8px.',
+      'The card: `max-width: 22rem`, centered with automatic side margins, padding of at least 1rem, rounded corners of at least 8px.',
       'The photo: a 96px circle.',
       'The link list: no bullets, no left padding.',
       'At 360px wide nothing may stick out sideways.',
@@ -967,7 +967,7 @@ const role = card.querySelector('p.profile__role');
 assert(role && role.textContent.trim() === 'Front-end developer', 'Add <p class="profile__role">Front-end developer</p>');`),
       test('The links are a list of three', js`const links = Array.from(document.querySelectorAll('ul.profile__links > li > a'));
 assertEqual(links.map(a => [a.textContent.trim(), a.getAttribute('href')]), [['Portfolio', 'https://example.com'], ['GitHub', 'https://github.com'], ['Email', 'mailto:sara@example.com']], 'The links (text, href)');`),
-      test('The card is 22rem at most, centred and rounded', js`await _at(1000, d => {
+      test('The card is 22rem at most, centered and rounded', js`await _at(1000, d => {
   const c = _q(d, '.profile'), r = _r(c), vw = d.documentElement.clientWidth;
   assert(r.width <= 353, 'The card is ' + Math.round(r.width) + 'px wide: give it max-width: 22rem');
   _near(r.left, vw - r.right, 1, 'Space left and right of the card (px)');

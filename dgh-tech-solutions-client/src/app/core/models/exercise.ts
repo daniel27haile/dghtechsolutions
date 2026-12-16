@@ -43,6 +43,8 @@ export interface ExerciseSummary {
    * title, slug and summary: learners see only that it is there.
    */
   locked?: boolean;
+  /** Open ahead of the learner's place in its path because it was opened early from search. */
+  unlockedEarly?: boolean;
 }
 
 export interface ExerciseProgress {
@@ -51,8 +53,55 @@ export interface ExerciseProgress {
   attempts: number;
   lastResult: { passed: number; total: number } | null;
   passedAt: string | null;
+  /** Opened ahead of its turn from search. */
+  unlockedEarly?: boolean;
+  /** Opened early and not practised yet: it locks again at this time (ISO) unless practised. */
+  practiseBy?: string | null;
   updatedAt: string;
 }
+
+/** Early-unlock requests per path per 24 hours (mirrors the API's MAX_EARLY_UNLOCKS). */
+export const MAX_EARLY_UNLOCKS = 3;
+/** Questions at the start of each path's Easy level open without signing in (API: FREE_PREVIEW). */
+export const FREE_PREVIEW = 3;
+/** Tries (or a pass) an early-opened question needs within 24 hours to stay open (the API's PRACTISE_ATTEMPTS). */
+export const PRACTISE_ATTEMPTS = 3;
+
+/** A question opened early that still needs practice; it locks again at `expiresAt` unless practised. */
+export interface EarlyUnlockItem { slug: string; title: string; attempts: number; practised: boolean; expiresAt: string; }
+
+/** The learner's early-unlock state in one path. */
+export interface EarlyUnlockState {
+  left: number;
+  /** 'window_full': all requests of the current 24 hours are used. */
+  reason: 'window_full' | null;
+  /** When the current 24-hour window ends (ISO). */
+  windowEndsAt: string | null;
+  toPractise: EarlyUnlockItem[];
+}
+
+/** A search hit. Locked questions are included (title and summary only) so they can be opened early. */
+export interface ExerciseSearchHit extends ExerciseSummary {
+  locked: boolean;
+  /** Early unlocks still available in this question's path; null outside a path. */
+  earlyUnlocksLeft: number | null;
+  /** The signed-in learner's early-unlock state in this question's path. */
+  earlyUnlock?: EarlyUnlockState | null;
+}
+
+/** A question opened early, for the "Practise before they lock" card. */
+export interface EarlyQuestion {
+  slug: string; title: string; level: ExerciseLevel; runtime: ExerciseRuntime;
+  folder: ExerciseFolderRef | null;
+  attempts: number;
+  /** Open questions: when they lock again unless practised (ISO). Locked-again ones: when they locked. */
+  at: string;
+}
+
+/** GET /api/exercises/me/early */
+export interface EarlyQuestions { open: EarlyQuestion[]; lockedAgain: EarlyQuestion[]; practiseAttempts: number; }
+
+export interface UnlockResult { slug: string; unlocked: boolean; alreadyOpen: boolean; earlyUnlocksLeft?: number; earlyUnlock?: EarlyUnlockState; }
 
 export interface ExerciseDetail extends Omit<ExerciseSummary, 'status'> {
   /** True when the learner can't open it yet (files/tests omitted); `lockReason` says why. */
@@ -61,6 +110,10 @@ export interface ExerciseDetail extends Omit<ExerciseSummary, 'status'> {
   lockReason?: 'enrol' | 'order';
   /** For 'order': the question to pass first. */
   blockedBy?: { slug: string; title: string; level: ExerciseLevel } | null;
+  /** Opened through a share link: it is otherwise still locked for this visitor. */
+  shared?: boolean;
+  /** Put in a share link (?share=…) to open this question for whoever follows it. */
+  shareToken?: string;
   instructions?: string;
   starterFiles?: ExerciseFile[];
   tests?: ExerciseTest[];
@@ -164,6 +217,7 @@ export interface ExerciseFolderSummary {
   title: string;
   slug: string;
   runtime: ExerciseRuntime;
+  icon?: FolderIcon | '';
   summary: string;
   levels: {
     level: ExerciseLevel; intro: string; total: number; passed: number; started: number; locked?: boolean;
@@ -195,8 +249,11 @@ export interface ExerciseFolderDetail {
   title: string;
   slug: string;
   runtime: ExerciseRuntime;
+  icon?: FolderIcon | '';
   summary: string;
   levels: FolderLevelDetail[];
+  /** Signed in: the learner's early-unlock state in this path. */
+  earlyUnlock?: EarlyUnlockState | null;
 }
 
 export interface AdminFolderLevel { level: ExerciseLevel; intro: string; notes: FolderNote[]; checklist: string; doneMessage: string; }
@@ -207,6 +264,7 @@ export interface AdminExerciseFolder {
   title: string;
   slug: string;
   runtime: ExerciseRuntime;
+  icon?: FolderIcon | '';
   summary: string;
   levels: AdminFolderLevel[];
   isPublished: boolean;
@@ -221,12 +279,18 @@ export interface AdminFolderRow {
   title: string;
   slug: string;
   runtime: ExerciseRuntime;
+  icon?: FolderIcon | '';
   summary: string;
   isPublished: boolean;
   sortOrder: number;
   updatedAt: string;
   counts: { level: ExerciseLevel; total: number; published: number }[];
 }
+
+/** Library logos a path can show in place of its language logo (mirrors FOLDER_ICONS on the API). */
+export const FOLDER_ICONS = ['numpy', 'pandas', 'matplotlib', 'scikit-learn'] as const;
+export type FolderIcon = typeof FOLDER_ICONS[number];
+export const FOLDER_ICON_LABELS: Record<FolderIcon, string> = { numpy: 'NumPy', pandas: 'pandas', matplotlib: 'Matplotlib', 'scikit-learn': 'scikit-learn' };
 
 export const RUNTIME_LABELS: Record<ExerciseRuntime, string> = {
   javascript: 'JavaScript',

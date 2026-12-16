@@ -1,6 +1,6 @@
 ## Data, caching, queues and the numbers
 
-This note covers the building blocks you will use in almost every question: databases and indexes, caches, queues, availability, and the numbers the Analysis uses. Questions 1 to 5 practise one block each; questions 6 to 20 combine them into small systems.
+This note covers the building blocks you will use in almost every question: databases and indexes, caches, queues, availability, and the numbers the Analysis uses. Questions 1 to 5 practice one block each; questions 6 to 20 combine them into small systems.
 
 ## SQL and NoSQL
 

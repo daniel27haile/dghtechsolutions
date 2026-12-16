@@ -1,12 +1,38 @@
 name: CI
 
+# A commit that only changes Markdown (notes, model answers, docs) doesn't run CI, so it doesn't deploy
+# either (Deploy runs after CI). Course content reaches the site through the seed scripts, not a deploy.
 on:
   push:
     branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**']
   pull_request:
     branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**']
+
+# Least privilege: CI only reads the repository.
+permissions:
+  contents: read
+
+# A newer push to the same branch or PR makes an older, still-running CI run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  # ── Secret scanning (gitleaks, free and open source) ───────────────────────────
+  # Fails when a committed file contains something that looks like a key, token or password.
+  # Known false positives are allowed in .gitleaks.toml. Runs in a few seconds.
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            dir . --config .gitleaks.toml --redact --no-banner
+
   # ── Backend: dependency audit, type-check/build, integration tests ─────────────
   backend:
     name: Backend checks

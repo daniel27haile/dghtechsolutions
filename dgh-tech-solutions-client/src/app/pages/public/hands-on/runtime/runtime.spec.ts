@@ -33,6 +33,14 @@ describe('hands-on: instructions renderer', () => {
     expect(html).toBe('<h3>What you will learn</h3><ul><li><code>SELECT</code></li></ul><h4>Sub &lt;i&gt;</h4><p>text</p>');
     expect(renderInstructions('# Not a heading\n#### Nor this', { headings: true })).toBe('<p># Not a heading #### Nor this</p>');
   });
+  it('renders "1. " lines as a numbered list, one item per line', () => {
+    expect(renderInstructions('Steps:\n\n1. **Clarify.** Who uses it?\n2. Define requirements.\n\nEnd'))
+      .toBe('<p>Steps:</p><ol><li><strong>Clarify.</strong> Who uses it?</li><li>Define requirements.</li></ol><p>End</p>');
+  });
+  it('keeps the first number of a numbered list, and splits bullets from numbers', () => {
+    expect(renderInstructions('4. four\n5. five')).toBe('<ol start="4"><li>four</li><li>five</li></ol>');
+    expect(renderInstructions('- a\n1. one')).toBe('<ul><li>a</li></ul><ol><li>one</li></ol>');
+  });
 });
 
 describe('hands-on: program builders', () => {

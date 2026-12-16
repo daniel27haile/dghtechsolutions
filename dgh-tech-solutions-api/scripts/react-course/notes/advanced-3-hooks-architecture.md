@@ -4,7 +4,7 @@ A good hook has a small, typed interface, cleans up everything it starts, and do
 
 ### Stable identities
 
-Functions a hook returns should keep their identity between renders (`useCallback`), so components can pass them to memoised children or list them in effect dependencies without causing extra work. When a function needs the **latest** props or state but must stay stable, keep the latest values in a ref:
+Functions a hook returns should keep their identity between renders (`useCallback`), so components can pass them to memoized children or list them in effect dependencies without causing extra work. When a function needs the **latest** props or state but must stay stable, keep the latest values in a ref:
 
 ```tsx
 export function useLatestCallback<A extends unknown[], R>(fn: (...args: A) => R) {

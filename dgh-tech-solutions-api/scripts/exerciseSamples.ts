@@ -1,6 +1,6 @@
 /**
- * Sample hands-on exercises, one per runtime. Used by scripts/seed-exercises.ts
- * and by the integration tests. Tests for javascript / typescript / web / react are
+ * Sample hands-on exercises, one per runtime: fixtures for the integration tests
+ * (the site itself only lists questions inside a practice path). Tests for javascript / typescript / web / react are
  * JavaScript; tests for python are Python. Helpers available in JS tests:
  * assert(condition, message), assertEqual(actual, expected, message), await tick(ms).
  */
@@ -136,7 +136,7 @@ export const exerciseSamples = [
       '- Counting ignores case: `"The"` and `"the"` are the same word',
       '- An empty string returns `{}`',
       '',
-      '```',
+      '```python',
       'word_count("the cat and the hat")',
       "# {'the': 2, 'cat': 1, 'and': 1, 'hat': 1}",
       '```',

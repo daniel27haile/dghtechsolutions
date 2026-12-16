@@ -95,7 +95,7 @@ const field = (v, label) => {
   const byAria = controls.find(el => el.getAttribute('aria-label') === label);
   if (byAria) return byAria;
   const lab = all(v, 'label').find(l => txt(l).replace(/\s*\*$/, '').startsWith(label));
-  assert(lab, 'Could not find a field labelled "' + label + '"');
+  assert(lab, 'Could not find a field labeled "' + label + '"');
   const el = lab.control || (lab.htmlFor ? document.getElementById(lab.htmlFor) : null);
   assert(el, 'The label "' + label + '" should be connected to its field (put the field inside the <label>, or use htmlFor and id)');
   return el;

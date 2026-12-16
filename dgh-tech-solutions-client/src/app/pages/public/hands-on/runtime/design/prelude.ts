@@ -70,6 +70,7 @@ var FIX = {
   realtimeGateway: 'Add instances.',
   authService: 'Add instances.',
   externalService: 'Call it less often: cache its answers, batch calls, or move the calls behind a queue.',
+  llmApi: 'Ask the provider for a higher rate limit, cache repeated answers, or queue requests so bursts are spread out.',
 };
 
 /** Requires a block of this type, with a friendly message. */
@@ -113,6 +114,13 @@ function checkQueueKeepsUp() {
     assert(q.drainRate > 0, q.label + ' has no consumers: connect it to workers that process its messages.');
     assert(!q.backlogGrowing, q.label + ' receives ' + fmt(q.load.writes) + ' messages/s but its workers only finish ' + fmt(q.drainRate) + '/s, so the backlog grows forever. Add workers.');
   });
+}
+function money(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function checkCost(budget) {
+  budget = budget || REQ.costPerDay;
+  var c = analysis.cost;
+  assert(c !== null, 'Your design has no model block, so there is no model cost to check.');
+  assert(c.perDay <= budget + 1e-9, 'Estimated model cost is ' + money(c.perDay) + ' a day, over the ' + money(budget) + ' budget. Send fewer tokens (shorter instructions, a limit on answer length), call the model less often (cache repeated questions), or use a cheaper model.');
 }
 function prop(n, key) { return n && n.props ? n.props[key] : undefined; }
 `;

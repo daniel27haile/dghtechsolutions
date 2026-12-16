@@ -74,7 +74,7 @@ export const easyPart1: ReactExercise[] = [
     question: 'Create a button component that accepts its label as a prop.',
     details: [
       'Write a `Button` component with a `label` prop. It renders a `<button>` showing the label',
-      'In `App`, use it twice: one button labelled **Save** and one labelled **Cancel**, in that order',
+      'In `App`, use it twice: one button labeled **Save** and one labeled **Cancel**, in that order',
     ],
     exports: ['Button'],
     starter: `type ButtonProps = {
@@ -327,7 +327,7 @@ export default function App() {
     question: 'Create a badge component that accepts text and a color.',
     details: [
       'Write a `Badge` component with the props `text` and `color`',
-      'It renders a `<span className="badge">` showing the text, with its background colour set to `color` using the `style` prop',
+      'It renders a `<span className="badge">` showing the text, with its background color set to `color` using the `style` prop',
       'In `App`, show two badges: **New** in `green` and **Sale** in `crimson`',
     ],
     exports: ['Badge'],
@@ -365,8 +365,8 @@ export default function App() {
 }`,
     tests: [
       test('Badge shows its text', `const C = component('Badge');\nconst v = await render(h(C, { text: 'Beta', color: 'purple' }));\nassertEqual(txt(one(v, '.badge', 'an element with the class "badge"')), 'Beta', 'The badge text');`),
-      test('Badge uses its color as the background', `const C = component('Badge');\nconst v = await render(h(C, { text: 'Beta', color: 'purple' }));\nassertEqual(one(v, '.badge').style.backgroundColor, 'purple', 'The badge background colour');`),
-      test('App shows a green New badge and a crimson Sale badge', `const v = await fresh();\nconst badges = all(v, '.badge');\nassertEqual(badges.map(txt), ['New', 'Sale'], 'The badges');\nassertEqual(badges.map(b => b.style.backgroundColor), ['green', 'crimson'], 'The badge colours');`),
+      test('Badge uses its color as the background', `const C = component('Badge');\nconst v = await render(h(C, { text: 'Beta', color: 'purple' }));\nassertEqual(one(v, '.badge').style.backgroundColor, 'purple', 'The badge background color');`),
+      test('App shows a green New badge and a crimson Sale badge', `const v = await fresh();\nconst badges = all(v, '.badge');\nassertEqual(badges.map(txt), ['New', 'Sale'], 'The badges');\nassertEqual(badges.map(b => b.style.backgroundColor), ['green', 'crimson'], 'The badge colors');`),
     ],
     hints: [
       'In JSX, `style` takes an object, not a string.',
@@ -485,7 +485,7 @@ export default function App() {
     details: [
       'Write a `Button` component with an optional `label` prop (string)',
       'It renders a `<button>` with the label, or **Click me** when no label is given',
-      'In `App`, show two buttons: one with no label, then one labelled **Save**',
+      'In `App`, show two buttons: one with no label, then one labeled **Save**',
     ],
     exports: ['Button'],
     starter: `type ButtonProps = {
@@ -849,7 +849,7 @@ export default function App() {
     details: [
       'Wrap the page in a `<main>` with the class **light** at the start; it contains an `<h1>` **Theme demo** and a button **Switch to dark mode**',
       'Clicking the button changes the class to **dark** and the button text to **Switch to light mode**',
-      'Clicking again goes back to light. (The colours for `.light` and `.dark` are already in styles.css.)',
+      'Clicking again goes back to light. (The colors for `.light` and `.dark` are already in styles.css.)',
     ],
     starter: `import { useState } from 'react';
 

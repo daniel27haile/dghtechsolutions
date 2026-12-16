@@ -10,30 +10,36 @@
         <span class="brand">DGH<span class="brand-accent"> {{ brandLabel() }}</span></span>
       }
       <button class="toggle-btn desktop-toggle" (click)="toggleSidebar()" aria-label="Toggle sidebar">
-        {{ sidebarOpen() ? '&#8249;' : '&#8250;' }}
+        <app-icon [name]="sidebarOpen() ? 'chevron-left' : 'chevron-right'" [size]="18" />
       </button>
-      <button class="toggle-btn mobile-close" (click)="closeMobile()" aria-label="Close menu">&#215;</button>
+      <button class="toggle-btn mobile-close" (click)="closeMobile()" aria-label="Close menu"><app-icon name="x" [size]="20" /></button>
     </div>
 
     <nav class="sidebar-nav">
-      @for (link of navLinks(); track link.path) {
-        <a [routerLink]="link.path" routerLinkActive="active" class="nav-item" (click)="closeMobile()">
-          <span class="nav-icon">{{ link.icon }}</span>
-          @if (sidebarOpen()) {
-            <span class="nav-label">{{ link.label }}</span>
-          }
-        </a>
+      @for (group of navGroups(); track $index) {
+        @if (group.title) {
+          @if (sidebarOpen()) { <p class="nav-group">{{ group.title }}</p> } @else { <hr class="nav-rule" /> }
+        }
+        @for (link of group.links; track link.path) {
+          <a [routerLink]="link.path" routerLinkActive="active" class="nav-item" (click)="closeMobile()"
+             [attr.title]="sidebarOpen() ? null : link.label" [attr.aria-label]="sidebarOpen() ? null : link.label">
+            <app-icon class="nav-icon" [name]="link.icon" [size]="18" [stroke]="1.75" />
+            @if (sidebarOpen()) {
+              <span class="nav-label">{{ link.label }}</span>
+            }
+          </a>
+        }
       }
     </nav>
 
     <div class="sidebar-footer">
       <a href="/" target="_blank" rel="noopener" class="nav-item">
-        <span class="nav-icon">&#8599;</span>
-        @if (sidebarOpen()) { <span class="nav-label">View Site</span> }
+        <app-icon class="nav-icon" name="external-link" [size]="18" [stroke]="1.75" />
+        @if (sidebarOpen()) { <span class="nav-label">View site</span> }
       </a>
       <button class="nav-item logout-btn" (click)="logout()">
-        <span class="nav-icon">&#8594;</span>
-        @if (sidebarOpen()) { <span class="nav-label">Logout</span> }
+        <app-icon class="nav-icon" name="log-out" [size]="18" [stroke]="1.75" />
+        @if (sidebarOpen()) { <span class="nav-label">Log out</span> }
       </button>
     </div>
   </aside>
@@ -54,21 +60,21 @@
               <span class="admin-name">{{ displayName() }}</span>
               <span class="admin-role">{{ brandLabel() }}</span>
             </div>
-            <span class="chip-caret">&#9660;</span>
+            <app-icon class="chip-caret" name="chevron-down" [size]="14" />
           </button>
 
           @if (dropdownOpen()) {
             <div class="dd-backdrop" (click)="closeDropdown()"></div>
             <div class="profile-dropdown" role="menu">
               <button class="dd-item" role="menuitem" (click)="openProfile()">
-                <span class="dd-icon">&#9998;</span> Profile Settings
+                <app-icon class="dd-icon" name="pencil" [size]="15" /> Profile settings
               </button>
               <button class="dd-item" role="menuitem" (click)="openPw()">
-                <span class="dd-icon">&#9679;</span> Change Password
+                <app-icon class="dd-icon" name="lock" [size]="15" /> Change password
               </button>
               <div class="dd-divider"></div>
               <button class="dd-item dd-item--danger" role="menuitem" (click)="logout()">
-                <span class="dd-icon">&#8594;</span> Logout
+                <app-icon class="dd-icon" name="log-out" [size]="15" /> Log out
               </button>
             </div>
           }
@@ -86,15 +92,15 @@
     <div class="modal-backdrop" (click)="closeProfile()">
       <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
         <div class="modal-header">
-          <h2 id="profile-modal-title">Profile Settings</h2>
-          <button class="modal-close" (click)="closeProfile()" aria-label="Close">&#10005;</button>
+          <h2 id="profile-modal-title">Profile settings</h2>
+          <button class="modal-close" (click)="closeProfile()" aria-label="Close"><app-icon name="x" [size]="16" /></button>
         </div>
         <div class="modal-body">
           @if (profileError()) {
             <div class="form-banner form-banner--error">{{ profileError() }}</div>
           }
           <div class="form-group">
-            <label for="profile-name">Display Name</label>
+            <label for="profile-name">Display name</label>
             <input id="profile-name" type="text" [value]="profileName()"
               (input)="profileName.set($any($event.target).value)"
               placeholder="Your display name" autocomplete="name" />
@@ -108,7 +114,7 @@
         <div class="modal-footer">
           <button class="btn-modal btn-modal--ghost" (click)="closeProfile()">Cancel</button>
           <button class="btn-modal btn-modal--primary" (click)="saveProfile()" [disabled]="profileSaving()">
-            {{ profileSaving() ? 'Saving…' : 'Save Changes' }}
+            {{ profileSaving() ? 'Saving…' : 'Save changes' }}
           </button>
         </div>
       </div>
@@ -120,8 +126,8 @@
     <div class="modal-backdrop" (click)="closePw()">
       <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="pw-modal-title">
         <div class="modal-header">
-          <h2 id="pw-modal-title">Change Password</h2>
-          <button class="modal-close" (click)="closePw()" aria-label="Close">&#10005;</button>
+          <h2 id="pw-modal-title">Change password</h2>
+          <button class="modal-close" (click)="closePw()" aria-label="Close"><app-icon name="x" [size]="16" /></button>
         </div>
         <div class="modal-body">
           @if (pwError()) {
@@ -131,19 +137,19 @@
             <div class="form-banner form-banner--success">Password changed successfully!</div>
           } @else {
             <div class="form-group">
-              <label for="pw-current">Current Password</label>
+              <label for="pw-current">Current password</label>
               <input id="pw-current" type="password" [value]="pwCurrent()"
                 (input)="pwCurrent.set($any($event.target).value)"
                 placeholder="Enter current password" autocomplete="current-password" />
             </div>
             <div class="form-group">
-              <label for="pw-new">New Password</label>
+              <label for="pw-new">New password</label>
               <input id="pw-new" type="password" [value]="pwNew()"
                 (input)="pwNew.set($any($event.target).value)"
                 placeholder="Min. 8 characters" autocomplete="new-password" />
             </div>
             <div class="form-group">
-              <label for="pw-confirm">Confirm New Password</label>
+              <label for="pw-confirm">Confirm new password</label>
               <input id="pw-confirm" type="password" [value]="pwConfirm()"
                 (input)="pwConfirm.set($any($event.target).value)"
                 placeholder="Repeat new password" autocomplete="new-password" />

@@ -2,7 +2,7 @@ import express from 'express';
 import { protect, requireAdmin } from '../middleware/auth';
 import { protectUser, optionalUserAuth } from '../middleware/userAuth';
 import {
-  getExercises, getExercise, getSolution, saveProgress, getMySummary,
+  getExercises, getExercise, getSolution, saveProgress, getMySummary, getMyEarlyQuestions, searchExercises, unlockExercise,
   adminGetExercises, adminGetExercise, adminCreateExercise, adminUpdateExercise, adminDeleteExercise,
 } from '../controllers/exerciseController';
 import {
@@ -27,10 +27,13 @@ router.delete('/admin/:id',       protect, requireAdmin, adminDeleteExercise);
 
 // ── Learner ──────────────────────────────────────────────────────────────────
 router.get('/me/summary',         protectUser, getMySummary);
+router.get('/me/early',           protectUser, getMyEarlyQuestions);
 router.get('/:slug/solution',     protectUser, getSolution);
 router.put('/:slug/progress',     protectUser, saveProgress);
+router.post('/:slug/unlock',      protectUser, unlockExercise);
 
 // ── Public ───────────────────────────────────────────────────────────────────
+router.get('/search',             optionalUserAuth, searchExercises);
 router.get('/folders',            optionalUserAuth, getFolders);
 router.get('/folders/:slug',      optionalUserAuth, getFolder);
 router.get('/',                   optionalUserAuth, getExercises);

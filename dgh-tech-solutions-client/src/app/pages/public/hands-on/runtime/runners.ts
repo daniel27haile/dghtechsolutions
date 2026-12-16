@@ -6,7 +6,8 @@
  * - HTML / React: a sandboxed iframe (opaque origin) — see PreviewSession.
  */
 import { ExerciseFile, ExerciseTest } from '../../../../core/models/exercise';
-import { LogLine, SHARED_HELPERS, TestResult, VENDOR, absoluteUrl } from './program';
+import { LogLine, LogTable, SHARED_HELPERS, TestResult, VENDOR, absoluteUrl } from './program';
+import PY_PACKAGES from './py-packages.json';
 export type { LogLine };
 
 export interface RunOutcome {
@@ -26,6 +27,8 @@ export interface SqlOutput { statements: SqlStatement[]; maxRows: number; }
 
 type Msg = { t: 'log'; level: LogLine['level']; text: string } | { t: 'test'; i: number; ok: boolean; message: string }
   | { t: 'done' } | { t: 'error'; text: string } | { t: 'ready' } | { t: 'fatal'; text: string }
+  | { t: 'table'; table: LogTable } | { t: 'figure'; png: string; alt: string }
+  | { t: 'loading'; libs: string[] } | { t: 'prepared'; error?: string; missing?: string[] }
   | { t: 'result'; tests: { ok: boolean; message: string }[] | null; error: string | null; fatal?: boolean; statements?: SqlStatement[]; setupError?: string | null };
 
 /** Turn per-index results into an ordered list; tests that never reported are failures. */
@@ -123,6 +126,73 @@ os.chdir(_dir)
 for _m in [k for k, v in list(sys.modules.items()) if getattr(v, '__file__', '') and str(v.__file__).startswith(_dir)]:
     del sys.modules[_m]
 
+# Data libraries. display(df) shows a pandas table and plt.show() a chart in the console. Charts
+# are drawn with matplotlib's Agg backend (no screen in a worker) and sent to the page as PNG.
+# Tests run quietly (no tables or charts); shown figures stay inspectable in _ns['__figures__'].
+import _dgh_out
+_quiet = False
+_figures = []
+_MAX_FIGURES = 12
+def _table_of(obj):
+    import pandas as _pd, numpy as _np
+    if isinstance(obj, _pd.Series):
+        obj = obj.to_frame(name=obj.name if obj.name is not None else 'value')
+    def _cell(v):
+        try:
+            if _pd.isna(v):
+                return None
+        except (TypeError, ValueError):
+            pass
+        if isinstance(v, (float, _np.floating)):
+            return format(float(v), '.6g')
+        return str(v)
+    _head = obj.head(200)
+    _cols = ['' if obj.index.name is None else str(obj.index.name)] + [str(c) for c in obj.columns]
+    _rows = [[str(i)] + [_cell(v) for v in row] for i, row in zip(_head.index, _head.itertuples(index=False, name=None))]
+    return {'columns': _cols, 'rows': _rows, 'rowCount': int(len(obj)), 'index': True, 'nullText': 'NaN'}
+def _render(fig):
+    import io as _io2, base64 as _b64
+    if len(_figures) >= _MAX_FIGURES:
+        if len(_figures) == _MAX_FIGURES:
+            print('(Only the first %d charts are shown.)' % _MAX_FIGURES)
+        _figures.append(fig)
+        return
+    _buf = _io2.BytesIO()
+    fig.savefig(_buf, format='png', dpi=100, bbox_inches='tight')
+    _titles = [a.get_title() for a in fig.get_axes() if a.get_title()]
+    _alt = ('Chart: ' + '; '.join(_titles)) if _titles else 'Chart drawn by your code'
+    sys.stdout.flush()
+    sys.stderr.flush()
+    _dgh_out.figure(_b64.b64encode(_buf.getvalue()).decode('ascii'), _alt)
+    _figures.append(fig)
+def _show(*args, **kwargs):
+    # Like a script's plt.show(): draws every open figure, then closes them, so the next plot starts fresh.
+    if _quiet:
+        return
+    _plt = sys.modules['matplotlib.pyplot']
+    for _n in _plt.get_fignums():
+        _render(_plt.figure(_n))
+    _plt.close('all')
+def display(*objs):
+    for _o in objs:
+        _kind = type(_o).__module__.split('.')[0], type(_o).__name__
+        if _kind[0] == 'pandas' and _kind[1] in ('DataFrame', 'Series'):
+            if not _quiet:
+                sys.stdout.flush()
+                _dgh_out.table(json.dumps(_table_of(_o)))
+        elif _kind[0] == 'matplotlib' and hasattr(_o, 'savefig'):
+            if not _quiet:
+                _render(_o)
+        else:
+            print(_o if isinstance(_o, str) else repr(_o))
+builtins.display = display
+_plt = sys.modules.get('matplotlib.pyplot')
+if _plt is not None:
+    _plt.close('all')
+    _real_show = getattr(_plt, '_dgh_real_show', _plt.show)
+    _plt._dgh_real_show = _real_show
+    _plt.show = _show
+
 # input(): there is no keyboard in the browser. With an input.txt file, each call reads its next line
 # and shows it after the prompt, as a terminal would.
 _no_input_msg = "input() has nothing to read here. Put the lines the user would type in input.txt (one per input() call), or set the value in your code."
@@ -164,7 +234,7 @@ def _user_traceback(e):
         tb = tb.tb_next
     return ''.join(traceback.format_exception(type(e), e, tb))
 
-_ns = {'__name__': '__main__', '__file__': os.path.join(_dir, _p['entry'])}
+_ns = {'__name__': '__main__', '__file__': os.path.join(_dir, _p['entry']), '__figures__': _figures}
 _error = None
 try:
     with open(_ns['__file__']) as _fh:
@@ -173,6 +243,11 @@ except SystemExit:
     pass
 except BaseException as _e:
     _error = _user_traceback(_e).replace(_dir + '/', '')
+
+# Charts the code drew but never showed are shown now, as a notebook would.
+if _error is None and 'matplotlib.pyplot' in sys.modules:
+    _show()
+_quiet = True
 
 # Tests run with the real input() restored, so they can replace it with their own typed answers.
 builtins.input = _real_input
@@ -192,6 +267,8 @@ if _p['check']:
         finally:
             builtins.input = _real_input
 asyncio.run = _real_asyncio_run
+if 'matplotlib.pyplot' in sys.modules:
+    sys.modules['matplotlib.pyplot'].close('all')
 sys.stdout.flush()
 sys.stderr.flush()
 json.dumps({'tests': _results if _p['check'] else None, 'error': _error})
@@ -206,11 +283,69 @@ const ready = loadPyodide().then(p => {
   py.setStdout({ batched: s => postMessage({ t: 'log', level: 'log', text: s }) });
   py.setStderr({ batched: s => postMessage({ t: 'log', level: 'error', text: s }) });
   py.setStdin({ stdin: () => undefined });
+  py.registerJsModule('_dgh_out', {
+    table: json => postMessage({ t: 'table', table: JSON.parse(json) }),
+    figure: (png, alt) => postMessage({ t: 'figure', png, alt }),
+  });
   postMessage({ t: 'ready' });
 }).catch(e => postMessage({ t: 'fatal', text: String(e && e.message || e) }));
+
+// Libraries the site serves (py-packages.json) and what they depend on: the only ones a learner may import.
+let offered = null;
+const warmed = new Set();
+function offeredSet(names) {
+  if (offered) return offered;
+  const lock = py.lockfile.packages;
+  offered = new Set();
+  const visit = n => { n = n.toLowerCase(); if (offered.has(n) || !lock[n]) return; offered.add(n); (lock[n].depends || []).forEach(visit); };
+  names.forEach(visit);
+  return offered;
+}
+// Loads the libraries the code imports, before the run's time limit starts: the first load downloads
+// them (then the browser caches them) and the first import of matplotlib or scikit-learn takes seconds.
+async function prepare(code, names, labels) {
+  let imports;
+  try { imports = py.pyodide_py.code.find_imports(code).toJs(); } catch { return {}; } // a syntax error: the run reports it
+  const lock = py.lockfile.packages;
+  const owner = new Map();
+  for (const [name, p] of Object.entries(lock)) for (const i of p.imports || []) owner.set(i, name);
+  const tops = [...new Set(imports.map(n => n.split('.')[0]))].filter(t => owner.has(t) && !warmed.has(t));
+  if (!tops.length) return {};
+  const allowed = offeredSet(names);
+  const refused = tops.filter(t => !allowed.has(owner.get(t)));
+  if (refused.length) {
+    return { error: 'ModuleNotFoundError: ' + refused.map(t => "'" + t + "'").join(', ') + ' is not available here. Libraries you can import: ' + labels + ', plus the Python standard library.' };
+  }
+  postMessage({ t: 'loading', libs: tops });
+  // loadPackage doesn't throw when a file can't be fetched or installed (for example a dev server
+  // answering with index.html): it reports through errorCallback. Check what actually installed.
+  const failures = [];
+  const wanted = [...new Set(tops.map(t => owner.get(t)))];
+  await py.loadPackage(wanted, { messageCallback: () => {}, errorCallback: m => failures.push(m) });
+  const missing = tops.filter(t => !py.loadedPackages[owner.get(t)]);
+  if (missing.length) {
+    console.error('[python] could not install ' + missing.map(t => owner.get(t)).join(', ') + '. '
+      + 'Running the site locally? Run "npm run pyodide:packages", then restart the dev server.\\n' + failures.join('\\n'));
+    return { missing };
+  }
+  const warm = tops.map(t => t === 'matplotlib'
+    ? "import matplotlib\\nmatplotlib.use('Agg')\\nimport matplotlib.pyplot\\nimport warnings\\nwarnings.filterwarnings('ignore', message='The [xy] parameter as float was deprecated')"
+    : 'import ' + t).join('\\n');
+  await py.runPythonAsync(warm);
+  tops.forEach(t => warmed.add(t));
+  return {};
+}
+
 self.onmessage = async (e) => {
   await ready;
   if (!py) return;
+  if (e.data.t === 'prepare') {
+    let out;
+    try { out = await prepare(e.data.code, e.data.packages, e.data.labels); }
+    catch (err) { out = { error: 'A Python library could not be loaded: ' + String(err && err.message || err) + '. Check your connection and run again.' }; }
+    postMessage({ t: 'prepared', ...out });
+    return;
+  }
   const { harness, payload } = e.data;
   const pyPayload = py.toPy(payload);
   try {
@@ -265,9 +400,17 @@ export class PythonRunner {
   ): Promise<RunOutcome> {
     const timeoutMs = opts.timeoutMs ?? 10_000;
     await this.warmUp();
-    const worker = this.worker!;
     const started = performance.now();
     const entry = files.find(f => f.name === 'main.py')?.name ?? files[0]?.name ?? 'main.py';
+    const code = [...files.filter(f => f.name.endsWith('.py')).map(f => f.content), ...(tests ?? []).map(t => t.code)].join('\n');
+    const prepared = await this.prepare(code, opts.onLog);
+    if (prepared.error) {
+      return {
+        tests: tests ? collectResults(tests, new Map(), 'Not run: your code stopped with an error.') : null,
+        error: prepared.error, timedOut: false, durationMs: Math.round(performance.now() - started),
+      };
+    }
+    const worker = this.worker!;
 
     return new Promise<RunOutcome>(resolve => {
       const hard = setTimeout(() => {
@@ -281,6 +424,8 @@ export class PythonRunner {
       }, timeoutMs);
       this.listener = m => {
         if (m.t === 'log') opts.onLog({ level: m.level, text: m.text });
+        else if (m.t === 'table') opts.onLog({ level: 'log', text: '', table: m.table });
+        else if (m.t === 'figure') opts.onLog({ level: 'log', text: '', image: `data:image/png;base64,${m.png}`, alt: m.alt });
         else if (m.t === 'result') {
           clearTimeout(hard);
           this.listener = null;
@@ -296,6 +441,34 @@ export class PythonRunner {
     });
   }
 
+  /**
+   * Loads the data libraries the code imports (NumPy, pandas…) before the run's time limit starts.
+   * The first load downloads them, so it gets a much longer limit of its own.
+   */
+  private prepare(code: string, onLog: (l: LogLine) => void): Promise<{ error?: string }> {
+    const worker = this.worker!;
+    return new Promise(resolve => {
+      const hard = setTimeout(() => {
+        this.listener = null;
+        this.dispose();
+        resolve({ error: 'Loading the Python libraries took too long. Check your connection and run again.' });
+      }, PY_LOAD_TIMEOUT_MS);
+      this.listener = m => {
+        if (m.t === 'loading') {
+          onLog({ level: 'info', text: `Loading ${m.libs.map(libraryLabel).join(', ')}… the first time takes a few seconds, then your browser keeps a copy.` });
+        } else if (m.t === 'prepared') {
+          clearTimeout(hard);
+          this.listener = null;
+          // The worker couldn't install a library (its file didn't arrive): say which, without a traceback.
+          resolve({ error: m.missing?.length
+            ? `${m.missing.map(libraryLabel).join(', ')} couldn't be downloaded. Reload the page and run again.`
+            : m.error });
+        }
+      };
+      worker.postMessage({ t: 'prepare', code, packages: PY_PACKAGES.packages, labels: PY_LIBRARY_LIST });
+    });
+  }
+
   dispose(): void {
     this.worker?.terminate();
     this.worker = null;
@@ -308,6 +481,17 @@ export class PythonRunner {
     this.url = null;
   }
 }
+
+const PY_LOAD_TIMEOUT_MS = 120_000;
+const LIBRARY_LABELS: Record<string, string> = {
+  numpy: 'NumPy', pandas: 'pandas', matplotlib: 'Matplotlib', sklearn: 'scikit-learn', 'scikit-learn': 'scikit-learn', scipy: 'SciPy',
+};
+/** How a library is written in messages: import name or package name to its usual spelling. */
+export const libraryLabel = (name: string) => LIBRARY_LABELS[name] ?? name;
+/** "NumPy, pandas, Matplotlib and scikit-learn" */
+export const PY_LIBRARY_LIST = ((names: string[]) => names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join(''))(
+  PY_PACKAGES.packages.map(libraryLabel),
+);
 
 // ── PostgreSQL (PGlite) ──────────────────────────────────────────────────────
 export const SQL_MAX_ROWS = 200;

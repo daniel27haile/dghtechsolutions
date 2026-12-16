@@ -67,7 +67,7 @@ counter()   # 2
 
 ## Decorators
 
-A decorator takes a function and returns a new function that adds behaviour around it. `@name` above a `def` applies it:
+A decorator takes a function and returns a new function that adds behavior around it. `@name` above a `def` applies it:
 
 ```python
 import functools

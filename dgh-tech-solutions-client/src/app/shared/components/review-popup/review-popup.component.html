@@ -13,13 +13,13 @@
           <p class="rp-subtitle">{{ resourceTitle }}</p>
         }
       </div>
-      <button class="rp-close" type="button" (click)="close()" aria-label="Close review form">&#10005;</button>
+      <button class="rp-close" type="button" (click)="close()" aria-label="Close review form"><app-icon name="x" [size]="16" /></button>
     </div>
 
     @if (successMsg()) {
       <!-- Success state -->
       <div class="rp-success">
-        <div class="rp-success__icon">&#10003;</div>
+        <div class="rp-success__icon"><app-icon name="check" [size]="26" [stroke]="2.5" /></div>
         <p class="rp-success__text">{{ successMsg() }}</p>
       </div>
     } @else {

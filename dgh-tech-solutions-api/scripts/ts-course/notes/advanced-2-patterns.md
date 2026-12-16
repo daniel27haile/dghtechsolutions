@@ -98,7 +98,7 @@ Sometimes the types outside a function are exact but TypeScript can't follow the
 return this as unknown as PluginRegistry<Registered & { [K in N]: C }>;
 ```
 
-Keep casts inside the implementation, never in the types callers see, and make sure the runtime behaviour really matches.
+Keep casts inside the implementation, never in the types callers see, and make sure the runtime behavior really matches.
 
 ## Methods versus function properties
 

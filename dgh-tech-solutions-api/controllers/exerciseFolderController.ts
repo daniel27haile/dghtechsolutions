@@ -4,7 +4,7 @@ import ExerciseFolder from '../models/ExerciseFolder';
 import Exercise, { EXERCISE_LEVELS } from '../models/Exercise';
 import ExerciseProgress from '../models/ExerciseProgress';
 import { audit } from '../services/auditLog';
-import { FolderLock, folderLocks } from '../services/exerciseFolders';
+import { FolderLock, earlyUnlockState, folderLocks } from '../services/exerciseFolders';
 import { LevelPreview, cachedHighlights, levelHighlights, storeHighlights } from '../services/levelHighlights';
 
 /**
@@ -26,7 +26,8 @@ async function statusesFor(userId: any, exerciseIds: any[]): Promise<Map<string,
  */
 function levelLocked(own: any[], level: string, locks: Map<string, FolderLock>, statuses: Map<string, string>): boolean {
   const first = own.find(e => e.level === level);
-  if (first) return !!locks.get(String(first._id))?.locked;
+  // A level opens when the learner reaches it in order; a question opened early inside it doesn't open the level.
+  if (first) { const l = locks.get(String(first._id)); return !!(l?.locked || l?.ahead); }
   const earlier = EXERCISE_LEVELS.slice(0, EXERCISE_LEVELS.indexOf(level as any));
   return own.some(e => earlier.includes(e.level) && statuses.get(String(e._id)) !== 'PASSED');
 }
@@ -66,7 +67,7 @@ async function levelPreviews(folders: any[]): Promise<Map<string, Record<string,
 // ── Public: published folders with per-level progress ───────────────────────
 export const getFolders = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const folders: any[] = await ExerciseFolder.find({ isPublished: true }).select('title slug runtime summary levels.level levels.intro sortOrder updatedAt')
+    const folders: any[] = await ExerciseFolder.find({ isPublished: true }).select('title slug runtime icon summary levels.level levels.intro sortOrder updatedAt')
       .sort({ sortOrder: 1, createdAt: 1 }).lean();
     const previews = await levelPreviews(folders);
     const exercises: any[] = folders.length
@@ -88,7 +89,7 @@ export const getFolders = async (req: Request, res: Response, next: NextFunction
           locked: levelLocked(own, level, locks, statuses),
         }));
         return {
-          _id: f._id, title: f.title, slug: f.slug, runtime: f.runtime, summary: f.summary, levels,
+          _id: f._id, title: f.title, slug: f.slug, runtime: f.runtime, icon: f.icon ?? '', summary: f.summary, levels,
           total: own.length, passed: levels.reduce((n, l) => n + l.passed, 0),
         };
       }),
@@ -105,13 +106,17 @@ export const getFolder = async (req: Request, res: Response, next: NextFunction)
       .sort({ sortOrder: 1, createdAt: 1 }).lean();
     const statuses = await statusesFor(req.user?._id, exercises.map(e => e._id));
     const locks = await folderLocks([f._id], req.user?._id);
+    const openedEarly = new Set(req.user ? (await ExerciseProgress.find({ userId: req.user._id, unlockedEarly: true, exerciseId: { $in: exercises.map(e => e._id) } })
+      .distinct('exerciseId')).map(String) : []);
     const folderRef = { _id: f._id, title: f.title, slug: f.slug };
     const isLocked = (e: any) => !!locks.get(String(e._id))?.locked;
 
     res.json({
       success: true,
       data: {
-        _id: f._id, title: f.title, slug: f.slug, runtime: f.runtime, summary: f.summary,
+        _id: f._id, title: f.title, slug: f.slug, runtime: f.runtime, icon: f.icon ?? '', summary: f.summary,
+        // Signed in: how many questions can still be opened early in this path (3 per 24 hours).
+        earlyUnlock: req.user ? ((await earlyUnlockState(req.user._id, [f._id])).get(String(f._id)) ?? null) : null,
         levels: EXERCISE_LEVELS.map(level => {
           const l = f.levels?.find((x: any) => x.level === level) ?? {};
           return {
@@ -121,15 +126,18 @@ export const getFolder = async (req: Request, res: Response, next: NextFunction)
             checklist: l.checklist ?? '',
             doneMessage: l.doneMessage ?? '',
             locked: levelLocked(exercises, level, locks, statuses),
-            // Locked questions keep their place in the list but not their content.
+            // Locked questions show their title (so learners see what's ahead, and can open one early)
+            // but none of their content: no summary, instructions, files, tests or solution.
             exercises: exercises.filter(e => e.level === level).map(e => isLocked(e) ? {
-              _id: e._id, title: '', slug: '', summary: '', runtime: e.runtime, level: e.level, estimatedMinutes: e.estimatedMinutes,
+              _id: e._id, title: e.title, slug: e.slug, summary: '', runtime: e.runtime, level: e.level, estimatedMinutes: e.estimatedMinutes,
               tags: [], access: e.access, course: null, folder: folderRef, status: null, locked: true,
             } : ({
               _id: e._id, title: e.title, slug: e.slug, summary: e.summary, runtime: e.runtime, level: e.level,
               estimatedMinutes: e.estimatedMinutes, tags: e.tags, access: e.access, course: null, folder: folderRef,
               status: statuses.get(String(e._id)) ?? null,
               locked: false,
+              // Open ahead of the learner's place in the path: opened early from search.
+              ...(openedEarly.has(String(e._id)) && locks.get(String(e._id))?.ahead ? { unlockedEarly: true } : {}),
             })),
           };
         }),
@@ -139,7 +147,7 @@ export const getFolder = async (req: Request, res: Response, next: NextFunction)
 };
 
 // ── Admin ────────────────────────────────────────────────────────────────────
-const FOLDER_FIELDS = ['title', 'slug', 'runtime', 'summary', 'levels', 'isPublished', 'sortOrder'] as const;
+const FOLDER_FIELDS = ['title', 'slug', 'runtime', 'icon', 'summary', 'levels', 'isPublished', 'sortOrder'] as const;
 
 function pickFolderFields(body: any): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -160,7 +168,7 @@ async function adminCounts(folderIds: any[]) {
 
 export const adminGetFolders = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const folders: any[] = await ExerciseFolder.find().select('title slug runtime summary isPublished sortOrder updatedAt')
+    const folders: any[] = await ExerciseFolder.find().select('title slug runtime icon summary isPublished sortOrder updatedAt')
       .sort({ sortOrder: 1, createdAt: 1 }).lean();
     const counts = await adminCounts(folders.map(f => f._id));
     res.json({ success: true, data: folders.map(f => ({ ...f, counts: counts(f._id) })) });
@@ -240,7 +248,7 @@ export const adminReorderFolder = async (req: Request, res: Response, next: Next
     if (!(EXERCISE_LEVELS as readonly string[]).includes(String(level)) || !Array.isArray(ids) || ids.some(i => !mongoose.isValidObjectId(String(i)))) {
       res.status(400).json({ success: false, message: 'Send a level and the ordered question ids.' }); return;
     }
-    const current: any[] = await Exercise.find({ folderId: req.params.id, level }).select('_id').lean();
+    const current: any[] = await Exercise.find({ folderId: req.params.id, level: level as typeof EXERCISE_LEVELS[number] }).select('_id').lean();
     const want = new Set(current.map(e => String(e._id)));
     if (ids.length !== want.size || new Set(ids.map(String)).size !== ids.length || ids.some(i => !want.has(String(i)))) {
       res.status(400).json({ success: false, message: "The list doesn't match this level's questions. Reload and try again." }); return;

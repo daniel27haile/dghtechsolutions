@@ -2,16 +2,16 @@
   <header class="xf__head">
     <div>
       @if (m.folderId) {
-        <a [routerLink]="['/admin/exercises/folders', m.folderId]" class="xf__back">← Back to the folder</a>
+        <a [routerLink]="['/admin/exercises/folders', m.folderId]" class="xf__back"><app-icon name="arrow-left" [size]="15" /> Back to the path</a>
       } @else {
-        <a routerLink="/admin/exercises" class="xf__back">← All exercises</a>
+        <a routerLink="/admin/exercises" class="xf__back"><app-icon name="arrow-left" [size]="15" /> All paths</a>
       }
-      <h1>{{ id ? 'Edit exercise' : 'New exercise' }}</h1>
+      <h1>{{ id ? 'Edit question' : 'New question' }}</h1>
     </div>
     <div class="xf__head-actions">
       @if (saved()) { <span class="xf__saved" role="status">Saved</span> }
       @if (id && m.isPublished && m.slug) { <a class="btn btn--secondary btn--sm" [href]="'/hands-on/' + m.slug" target="_blank" rel="noopener">View on site</a> }
-      <button type="button" class="btn btn--primary btn--sm" (click)="save()" [disabled]="saving() || loading()">{{ saving() ? 'Saving…' : 'Save exercise' }}</button>
+      <button type="button" class="btn btn--primary btn--sm" (click)="save()" [disabled]="saving() || loading()">{{ saving() ? 'Saving…' : 'Save question' }}</button>
     </div>
   </header>
 
@@ -47,12 +47,16 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label" for="x-folder">Folder</label>
+            <label class="form-label" for="x-folder">Path *</label>
             <select id="x-folder" class="form-control" [(ngModel)]="m.folderId">
-              <option [ngValue]="null">None (a standalone exercise in the {{ labels[m.runtime] }} list)</option>
+              <option [ngValue]="null" disabled>Choose a {{ labels[m.runtime] }} path</option>
               @for (f of folderOptions; track f._id) { <option [ngValue]="f._id">{{ f.title }}</option> }
             </select>
-            <span class="form-hint">In a folder, the level above decides whether it's an Easy, Medium or Advanced question.</span>
+            @if (!folderOptions.length) {
+              <span class="form-hint">There's no {{ labels[m.runtime] }} path yet. <a routerLink="/admin/exercises/folders/new">Create one</a> first.</span>
+            } @else {
+              <span class="form-hint">Learners reach questions only through their path. The level above places it in Easy, Medium or Advanced.</span>
+            }
           </div>
         </div>
         <div class="form-row">
@@ -107,7 +111,7 @@
             <div class="file__head">
               <label class="sr-only" [for]="'sf-name-' + i">File name</label>
               <input [id]="'sf-name-' + i" class="form-control file__name" [(ngModel)]="f.name" placeholder="main.js" [class.is-invalid]="fileNameInvalid(f.name)" />
-              <button type="button" class="icon-btn icon-btn--danger" (click)="removeFile(m.starterFiles, i)" [disabled]="m.starterFiles.length === 1" [attr.aria-label]="'Remove ' + (f.name || 'file')">✕</button>
+              <button type="button" class="icon-btn icon-btn--danger" (click)="removeFile(m.starterFiles, i)" [disabled]="m.starterFiles.length === 1" [attr.aria-label]="'Remove ' + (f.name || 'file')"><app-icon name="x" [size]="16" /></button>
             </div>
             @if (isDesignFile(f)) {
               <div class="file__tools">
@@ -117,7 +121,7 @@
               @if (drawing === f) {
                 @if (designDocFor(f); as d) {
                   @defer (on immediate) {
-                    <div class="xf__canvas"><app-design-canvas [doc]="d" [analysis]="designAnalysisFor(f)" [requirements]="designRequirements()" (docChange)="onDraw(f, $event)" /></div>
+                    <div class="xf__canvas"><app-design-canvas [doc]="d" [analysis]="designAnalysisFor(f)" [requirements]="designRequirements()" [guide]="false" (docChange)="onDraw(f, $event)" /></div>
                   } @placeholder { <p class="form-hint">Loading canvas…</p> }
                 } @else {
                   <p class="form-hint">Fix the JSON below to draw it.</p>
@@ -127,7 +131,7 @@
             <textarea class="form-control xf__code" rows="10" spellcheck="false" [(ngModel)]="f.content" [attr.aria-label]="(f.name || 'File') + ' starter code'"></textarea>
           </div>
         }
-        <button type="button" class="text-btn" (click)="addFile(m.starterFiles)" [disabled]="m.starterFiles.length >= 6">+ Add file</button>
+        <button type="button" class="text-btn" (click)="addFile(m.starterFiles)" [disabled]="m.starterFiles.length >= 6"><app-icon name="plus" [size]="15" /> Add file</button>
       </section>
 
       <!-- Tests -->
@@ -140,15 +144,15 @@
               <span class="file__num">{{ i + 1 }}</span>
               <label class="sr-only" [for]="'t-name-' + i">Test name</label>
               <input [id]="'t-name-' + i" class="form-control" [(ngModel)]="t.name" maxlength="200" placeholder="What the learner's code should do, e.g. sum([1, 2, 3]) returns 6" />
-              <button type="button" class="icon-btn" (click)="move(m.tests, i, -1)" [disabled]="i === 0" aria-label="Move up">↑</button>
-              <button type="button" class="icon-btn" (click)="move(m.tests, i, 1)" [disabled]="i === m.tests.length - 1" aria-label="Move down">↓</button>
-              <button type="button" class="icon-btn icon-btn--danger" (click)="removeTest(i)" [attr.aria-label]="'Remove test ' + (i + 1)">✕</button>
+              <button type="button" class="icon-btn" (click)="move(m.tests, i, -1)" [disabled]="i === 0" aria-label="Move up"><app-icon name="arrow-up" [size]="15" /></button>
+              <button type="button" class="icon-btn" (click)="move(m.tests, i, 1)" [disabled]="i === m.tests.length - 1" aria-label="Move down"><app-icon name="arrow-down" [size]="15" /></button>
+              <button type="button" class="icon-btn icon-btn--danger" (click)="removeTest(i)" [attr.aria-label]="'Remove test ' + (i + 1)"><app-icon name="x" [size]="16" /></button>
             </div>
             <textarea class="form-control xf__code" rows="3" spellcheck="false" [(ngModel)]="t.code" [attr.aria-label]="'Test ' + (i + 1) + ' code'"
                       [placeholder]="m.runtime === 'python' ? 'assert add(2, 3) == 5' : m.runtime === 'sql' ? 'assertEqual(rows.length, 3);' : 'assertEqual(sum([1, 2, 3]), 6);'"></textarea>
           </div>
         }
-        <button type="button" class="text-btn" (click)="addTest()">+ Add test</button>
+        <button type="button" class="text-btn" (click)="addTest()"><app-icon name="plus" [size]="15" /> Add test</button>
 
         <div class="xf__check">
           <div class="xf__check-actions">
@@ -169,7 +173,7 @@
               @if (c.sql) { <div class="xf__sql"><app-sql-results [output]="c.sql" /></div> }
               <ul>
                 @for (r of c.results; track $index) {
-                  <li [class.is-ok]="r.ok"><span aria-hidden="true">{{ r.ok ? '✓' : '✕' }}</span> {{ r.name }}@if (!r.ok && r.message) { <code>{{ r.message }}</code> }</li>
+                  <li [class.is-ok]="r.ok"><app-icon [name]="r.ok ? 'check' : 'x'" [size]="14" [stroke]="2.5" /> {{ r.name }}@if (!r.ok && r.message) { <code>{{ r.message }}</code> }</li>
                 }
               </ul>
               @if (c.logs.length) {
@@ -193,10 +197,10 @@
             <span class="file__num">{{ i + 1 }}</span>
             <label class="sr-only" [for]="'h-' + i">Hint {{ i + 1 }}</label>
             <input [id]="'h-' + i" class="form-control" [(ngModel)]="m.hints[i]" placeholder="A nudge, not the answer" />
-            <button type="button" class="icon-btn icon-btn--danger" (click)="removeHint(i)" [attr.aria-label]="'Remove hint ' + (i + 1)">✕</button>
+            <button type="button" class="icon-btn icon-btn--danger" (click)="removeHint(i)" [attr.aria-label]="'Remove hint ' + (i + 1)"><app-icon name="x" [size]="16" /></button>
           </div>
         }
-        <button type="button" class="text-btn" (click)="addHint()">+ Add hint</button>
+        <button type="button" class="text-btn" (click)="addHint()"><app-icon name="plus" [size]="15" /> Add hint</button>
 
         <label class="form-check xf__sol-toggle">
           <input type="checkbox" [ngModel]="solutionEnabled" (ngModelChange)="toggleSolution($event)" />
@@ -208,7 +212,7 @@
               <div class="file__head">
                 <label class="sr-only" [for]="'sol-name-' + i">Solution file name</label>
                 <input [id]="'sol-name-' + i" class="form-control file__name" [(ngModel)]="f.name" [class.is-invalid]="fileNameInvalid(f.name)" />
-                <button type="button" class="icon-btn icon-btn--danger" (click)="removeFile(m.solutionFiles, i)" [attr.aria-label]="'Remove ' + (f.name || 'file')">✕</button>
+                <button type="button" class="icon-btn icon-btn--danger" (click)="removeFile(m.solutionFiles, i)" [attr.aria-label]="'Remove ' + (f.name || 'file')"><app-icon name="x" [size]="16" /></button>
               </div>
             @if (isDesignFile(f)) {
               <div class="file__tools">
@@ -218,7 +222,7 @@
               @if (drawing === f) {
                 @if (designDocFor(f); as d) {
                   @defer (on immediate) {
-                    <div class="xf__canvas"><app-design-canvas [doc]="d" [analysis]="designAnalysisFor(f)" [requirements]="designRequirements()" (docChange)="onDraw(f, $event)" /></div>
+                    <div class="xf__canvas"><app-design-canvas [doc]="d" [analysis]="designAnalysisFor(f)" [requirements]="designRequirements()" [guide]="false" (docChange)="onDraw(f, $event)" /></div>
                   } @placeholder { <p class="form-hint">Loading canvas…</p> }
                 } @else {
                   <p class="form-hint">Fix the JSON below to draw it.</p>
@@ -228,7 +232,7 @@
               <textarea class="form-control xf__code" rows="10" spellcheck="false" [(ngModel)]="f.content" [attr.aria-label]="(f.name || 'File') + ' solution'"></textarea>
             </div>
           }
-          <button type="button" class="text-btn" (click)="addFile(m.solutionFiles)" [disabled]="m.solutionFiles.length >= 6">+ Add file</button>
+          <button type="button" class="text-btn" (click)="addFile(m.solutionFiles)" [disabled]="m.solutionFiles.length >= 6"><app-icon name="plus" [size]="15" /> Add file</button>
           <span class="form-hint">Files left out of the solution use the starter version.</span>
         }
       </section>
@@ -269,7 +273,7 @@
 
       <div class="xf__foot">
         <a routerLink="/admin/exercises" class="btn btn--ghost">Cancel</a>
-        <button type="button" class="btn btn--primary" (click)="save()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save exercise' }}</button>
+        <button type="button" class="btn btn--primary" (click)="save()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save question' }}</button>
       </div>
     </div>
   }

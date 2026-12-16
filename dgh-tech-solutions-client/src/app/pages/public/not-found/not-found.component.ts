@@ -8,7 +8,7 @@ import { RouterLink } from '@angular/router';
   template: `
     <div class="nf">
       <div class="code">404</div>
-      <h1>Page Not Found</h1>
+      <h1>Page not found</h1>
       <p>The page you're looking for doesn't exist or has been moved.</p>
       <a routerLink="/" class="btn btn-primary">Back to Home</a>
     </div>

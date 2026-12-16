@@ -9,11 +9,12 @@ import { MyLearningService } from '../../../core/services/my-learning.service';
 import { toVideo } from '../../../core/utils/video';
 
 import { CourseExercisesComponent } from '../../../shared/components/course-exercises/course-exercises.component';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { renderInstructions } from '../hands-on/runtime/instructions';
 @Component({
   selector: 'app-learn',
   standalone: true,
-  imports: [RouterLink, DatePipe, CourseExercisesComponent],
+  imports: [RouterLink, DatePipe, CourseExercisesComponent, IconComponent],
   templateUrl: './learn.component.html',
   styleUrls: ['./learn.component.scss'],
 })
@@ -41,7 +42,9 @@ export class LearnComponent implements OnInit, OnDestroy {
   index = computed(() => this.lessons().findIndex(l => l._id === this.currentId()));
   prev = computed(() => this.lessons()[this.index() - 1] ?? null);
   next = computed(() => this.lessons()[this.index() + 1] ?? null);
-  percent = computed(() => { const t = this.lessons().length; return t ? Math.round((this.lessons().filter(l => this.completed().has(l._id)).length / t) * 100) : 0; });
+  doneCount = computed(() => this.lessons().filter(l => this.completed().has(l._id)).length);
+  percent = computed(() => { const t = this.lessons().length; return t ? Math.round((this.doneCount() / t) * 100) : 0; });
+  moduleNumber = computed(() => (this.data()?.course.curriculum.indexOf(this.moduleOf()!) ?? -1) + 1);
   isLive = computed(() => !!this.data()?.formats.includes('LIVE'));
   video = computed(() => toVideo(this.current()?.videoUrl ?? '', this.san));
   /** Lesson notes: plain text keeps its line breaks; "## " headings, "- " lists, `code` and ``` blocks are formatted. */

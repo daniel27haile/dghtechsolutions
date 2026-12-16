@@ -40,7 +40,7 @@ export const SQL_FIGURES: Record<string, Figure> = {
 
   'sql-group-by': {
     label: 'Five orders from London, Paris and Rome are grouped by city into three rows: London with 2 orders totalling 45, Paris with 2 totalling 70, Rome with 1 totalling 10.',
-    caption: '**GROUP BY.** Rows with the same value in the grouping column collapse into one row per group, and aggregates (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`) summarise each group. Every selected column must be grouped or aggregated. `WHERE` filters rows before grouping; `HAVING` filters the groups after.',
+    caption: '**GROUP BY.** Rows with the same value in the grouping column collapse into one row per group, and aggregates (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`) summarize each group. Every selected column must be grouped or aggregated. `WHERE` filters rows before grouping; `HAVING` filters the groups after.',
     html: `<div class="fx-row fx-row--wide">${table(['city', 'total'], [['London', '30'], ['London', '15'], ['Paris', '50'], ['Paris', '20'], ['Rome', '10']], { 0: 'g1', 1: 'g1', 2: 'g2', 3: 'g2', 4: 'g3' })}${arr('GROUP BY city →')}${table(['city', 'COUNT(*)', 'SUM(total)'], [['London', '2', '45'], ['Paris', '2', '70'], ['Rome', '1', '10']], { 0: 'g1', 1: 'g2', 2: 'g3' })}</div>`,
   },
 

@@ -130,14 +130,13 @@ const resourceSchema = new Schema<IResourceDocument>(
   { timestamps: true }
 );
 
-resourceSchema.pre('validate', function (next) {
+resourceSchema.pre('validate', function () {
   if (!this.slug && this.title) {
     this.slug = this.title
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
   }
-  next();
 });
 
 // Public catalog: published resources in display order.

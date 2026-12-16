@@ -56,7 +56,7 @@ ${steps([['1', 'DNS: notes.example.com → 203.0.113.7'], ['2', 'HTTP request: m
 
   'sd-availability-math': {
     label: 'Blocks in a row multiply: 99.9% times 99.9% is about 99.8%. Copies side by side combine: two 99.5% servers give 99.9975%, because both must fail at once.',
-    caption: '**Availability maths.** In **series**, every block must work, so availabilities multiply and the total is always lower than the weakest link. In **parallel**, only one copy must work: 1 − (1 − a)ⁿ. That\'s why removing single points of failure matters more than buying better hardware.',
+    caption: '**Availability math.** In **series**, every block must work, so availabilities multiply and the total is always lower than the weakest link. In **parallel**, only one copy must work: 1 − (1 − a)ⁿ. That\'s why removing single points of failure matters more than buying better hardware.',
     html: cols([
       panel(`${title('In series: multiply')}${flow([box('LB', '99.99%', 'navy'), arr('×'), box('App', '99.5%'), arr('×'), box('DB', '99.9%', 'green')])}${note('= 99.39%: about 53 hours down a year.')}`),
       panel(`${title('In parallel: 1 − (1 − a)ⁿ')}${flow([box('LB', '', 'navy'), arr(), `<div class="fx-chain fx-chain--tight">${box('App', '99.5%')}${box('App', '99.5%')}</div>`])}${note('Both down at once: 0.5% × 0.5% = 0.0025%, so 99.9975%.')}`),
@@ -116,7 +116,7 @@ ${steps([['1', 'DNS: notes.example.com → 203.0.113.7'], ['2', 'HTTP request: m
   },
 
   'sd-partitioning': {
-    label: 'Keys are hashed onto a ring of nodes. Each key belongs to the next node clockwise and is copied to the following nodes. Adding a node moves only the keys between it and its neighbour.',
+    label: 'Keys are hashed onto a ring of nodes. Each key belongs to the next node clockwise and is copied to the following nodes. Adding a node moves only the keys between it and its neighbor.',
     caption: '**Partitioning with consistent hashing.** hash(key) picks a position on a ring; the key lives on the next node clockwise and is **replicated** to the next N − 1 nodes. Adding or removing a node only moves the keys next to it, not everything. The partition key matters: a key that\'s much busier than the rest (a **hot key**) overloads its nodes.',
     html: `${flow([box('hash("user:42")', '→ position 117', 'grey'), arr('next node clockwise'), box('Node B', 'primary copy', 'blue'), arr('replicate'), box('Node C', 'copy 2', 'green'), arr(), box('Node D', 'copy 3', 'green')])}
 ${note('Ring: A (0) · B (120) · C (240) · D (300). Adding node E at 180 moves only keys 121–180 from C to E.')}`,

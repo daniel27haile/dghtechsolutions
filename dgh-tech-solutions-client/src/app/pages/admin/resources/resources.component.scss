@@ -13,7 +13,7 @@ h1 { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.01em; color: 
 }
 
 .empty-panel {
-  background: #fff; border: 2px dashed var(--clr-border);
+  background: #fff; border: 1px solid var(--clr-border);
   border-radius: 12px; padding: 4rem 2rem; text-align: center;
 }
 .empty-icon  { font-size: 2.5rem; margin-bottom: 1rem; opacity: .3; }

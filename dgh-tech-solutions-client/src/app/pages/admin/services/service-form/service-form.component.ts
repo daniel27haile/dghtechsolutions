@@ -4,10 +4,11 @@ import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validator
 import { ServiceService } from '../../../../core/services/service.service';
 import { Service } from '../../../../core/models';
 
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 @Component({
   selector: 'app-service-form',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [IconComponent, ReactiveFormsModule],
   templateUrl: './service-form.component.html',
   styleUrls: ['./service-form.component.scss'],
 })

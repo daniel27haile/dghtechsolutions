@@ -4,7 +4,7 @@
   @let pv = preview();
   <div class="pc pc--path" [class.is-previewing]="pv?.folder === f._id">
     <span class="pc__head">
-      <span class="pc__logo"><app-lang-icon [runtime]="f.runtime" size="xl" /></span>
+      <span class="pc__logo"><app-lang-icon [runtime]="f.runtime" [icon]="f.icon" size="xl" /></span>
       @if (userAuth.isLoggedIn() && f.total && f.passed === f.total) { <span class="badge badge--success">Complete</span> }
       @else if (userAuth.isLoggedIn() && f.passed) { <span class="badge badge--primary">In progress</span> }
     </span>
@@ -43,6 +43,7 @@
               } @else if (locked) {
                 <svg class="pc__lv-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
               }
+              <svg class="pc__lv-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </span>
             <span class="pc__lv-bar" aria-hidden="true"><span [style.width.%]="soon ? 0 : (l.passed / l.total) * 100"></span></span>
             <span class="pc__lv-meta">
@@ -110,12 +111,12 @@
 <header class="ho-head">
   <div class="container">
     <nav class="crumbs" aria-label="Breadcrumb"><a routerLink="/">Home</a><span aria-hidden="true">/</span><span>Hands-on</span></nav>
-    <h1>Hands-on coding</h1>
-    <p class="lead">Write real code in your browser and check it instantly. JavaScript, TypeScript, Python, HTML &amp; CSS, React and PostgreSQL, plus system design on a diagram canvas, with nothing to install.</p>
-    <div class="ho-actions">
-      <a routerLink="/hands-on/playground" class="btn btn--secondary">Open the playground</a>
-      <span>Practise your own questions with no checks.</span>
+    <div class="ho-title">
+      <h1>Hands-on coding</h1>
+      <app-playground-menu class="ho-title__menu" [playgrounds]="playgrounds()" [signedIn]="userAuth.isLoggedIn()" />
     </div>
+    <p class="lead">Write real code in your browser and check it instantly. JavaScript, TypeScript, Python, HTML &amp; CSS, React and PostgreSQL, plus system design and AI system design on a diagram canvas, with nothing to install.</p>
+    <app-question-search class="ho-search" />
     @if (userAuth.isLoggedIn() && passed() > 0) {
       <p class="ho-progress">You've passed {{ passed() }} of {{ all().length }} exercises.</p>
     }
@@ -218,25 +219,6 @@
       }
     } @else {
       <!-- ── Overview: one card per language ─────────────────────────────── -->
-      @if (playgrounds().length) {
-        <section class="ho-mine" aria-labelledby="ho-mine-title">
-          <div class="ho-mine__head">
-            <h2 id="ho-mine-title">Your playgrounds</h2>
-            <a routerLink="/hands-on/playground" class="ho-mine__new">New playground</a>
-          </div>
-          <ul class="ho-mine__list">
-            @for (p of playgrounds().slice(0, 6); track p._id) {
-              <li>
-                <a [routerLink]="['/hands-on/playground', p._id]">
-                  <span class="ho-mine__title">{{ p.title }}</span>
-                  <span class="ho-mine__meta"><app-lang-icon [runtime]="p.runtime" size="sm" />{{ labels[p.runtime] }} · Edited {{ p.updatedAt | date: 'MMM d' }}</span>
-                </a>
-              </li>
-            }
-          </ul>
-        </section>
-      }
-
       @if (folders().length) {
         <section class="ho-paths-wrap" aria-labelledby="ho-paths-title">
           <div class="ho-intro">

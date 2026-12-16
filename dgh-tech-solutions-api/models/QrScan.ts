@@ -14,7 +14,7 @@ const qrScanSchema = new Schema<IQrScanDocument>(
     qrCodeId:  { type: Schema.Types.ObjectId, ref: 'QrCode', required: true, index: true },
     userAgent: { type: String, trim: true, maxlength: 500 },
     referrer:  { type: String, trim: true, maxlength: 500 },
-    ip:        { type: String, trim: true, maxlength: 45 },
+    ip:        { type: String, trim: true, maxlength: 45 },   // no longer written (older rows only)
   },
   { timestamps: true }
 );

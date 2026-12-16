@@ -15,6 +15,14 @@
  *          A busy block counts double; an overloaded block makes the path fail (no number).
  *          p99 includes cache/CDN misses unless fewer than 1% of requests miss.
  *          Work behind a queue isn't on the user's path.
+ * Models   An LLM API's capacity is its rate limit; a GPU model server's is GPUs × tokens/s per GPU
+ *          (×3 when batching) ÷ output tokens. Latency is the time to the first token when it streams,
+ *          else the whole answer (first token + output tokens ÷ tokens per second). A model gateway in
+ *          failover mode sends everything to its first connection. An agent calls a model once per
+ *          step (its step limit; none counts as 10). Semantic caches work like caches.
+ * Cost     Model cost per day = model calls per day × (input tokens × input price + output tokens ×
+ *          output price) ÷ 1M (half in batch mode). Calls per day = peak calls/s × 86,400 × the day's
+ *          average share of peak. GPUs cost GPUs × 24 h × price per GPU-hour, busy or idle.
  * Uptime   Copies of a block run in parallel: 1 − (1 − a)ⁿ. Blocks on a path multiply.
  *          A dependency with a fallback can't fail the request. An overloaded block fails the
  *          share of requests it can't handle.
@@ -22,12 +30,22 @@
  * Pure TypeScript: no Angular, no DOM. Also run by the content checker in Node.
  */
 import { BlockType, CATALOG, COMMON_PROPS, PropValue, edgePropOf, propOf } from './catalog';
+import { SketchItem, cleanSketch } from './sketch';
 
 export type TrafficKind = 'reads' | 'writes' | 'static';
 const KINDS: TrafficKind[] = ['reads', 'writes', 'static'];
 
-export interface DesignNode { id: string; type: BlockType; label?: string; x: number; y: number; props?: Record<string, PropValue>; }
-export interface DesignEdge { id: string; from: string; to: string; props?: Record<string, PropValue>; }
+/** The learner's reasoning on a block or connection (not graded; the engine ignores it). */
+export interface DesignNote {
+  /** Why it's in the design. */
+  why?: string;
+  /** The requirement it helps meet. */
+  supports?: string;
+  /** Its trade-off or failure risk. */
+  risk?: string;
+}
+export interface DesignNode { id: string; type: BlockType; label?: string; x: number; y: number; props?: Record<string, PropValue>; note?: DesignNote; }
+export interface DesignEdge { id: string; from: string; to: string; props?: Record<string, PropValue>; note?: DesignNote; }
 export interface Requirements {
   /** API reads per second (page views, lookups, searches). */
   readRps?: number;
@@ -41,8 +59,25 @@ export interface Requirements {
   p99Ms?: number;
   /** Required availability in percent, e.g. 99.9. */
   availability?: number;
+  /** Most the design may spend per day on AI models, in dollars. */
+  costPerDay?: number;
+  /** Average traffic over a day as a share of the peak (0.25 = a quarter of peak). Default 1: peak all day. */
+  dailyAverageShare?: number;
+  /** What reads and writes are in this question, e.g. { writes: 'chat messages' }. Labels only. */
+  trafficNames?: { reads?: string; writes?: string };
 }
-export interface DesignDoc { version: 1; requirements?: Requirements; nodes: DesignNode[]; edges: DesignEdge[]; }
+/** Daily cost of the AI models in a design (example prices). */
+export interface CostEstimate {
+  perDay: number;
+  /** Model calls per day, after caches and including retries. */
+  callsPerDay: number;
+  blocks: { id: string; label: string; callsPerDay: number; perCall: number; perDay: number }[];
+}
+export interface DesignDoc {
+  version: 1; requirements?: Requirements; nodes: DesignNode[]; edges: DesignEdge[];
+  /** Free drawings (shapes, text, icons) that explain the design. Never analysed or graded. */
+  sketch?: SketchItem[];
+}
 
 export type Flow = Record<TrafficKind, number>;
 export type EdgeKind = 'request' | 'async' | 'consume' | 'replication' | 'feed' | 'telemetry' | 'config';
@@ -79,16 +114,23 @@ export interface DesignAnalysis {
   disconnected: string[];
   /** Plain-language problems found while analysing (loops, missing settings…). */
   issues: string[];
-  meets: { load: boolean; latency: boolean | null; availability: boolean | null };
+  /** AI model cost; null when the design has no model blocks. */
+  cost: CostEstimate | null;
+  meets: { load: boolean; latency: boolean | null; availability: boolean | null; cost: boolean | null };
 }
 
-const SPLIT: BlockType[] = ['client', 'loadBalancer', 'apiGateway', 'cdn', 'queue'];
+const SPLIT: BlockType[] = ['client', 'loadBalancer', 'apiGateway', 'cdn', 'queue', 'modelGateway'];
 const STATIC_TARGETS: BlockType[] = ['cdn', 'objectStorage', 'loadBalancer', 'apiGateway', 'appServer'];
-const OFF_PATH: BlockType[] = ['monitoring', 'secretsManager'];
+const OFF_PATH: BlockType[] = ['monitoring', 'secretsManager', 'modelRegistry', 'trainingPipeline', 'evaluationPipeline'];
+/** Caches: reads they hit end there; misses go on to what is behind them. */
+const CACHES: BlockType[] = ['cache', 'semanticCache'];
+/** Blocks that run a model (an agent calls them once per step). */
+const MODELS: BlockType[] = ['llmApi', 'gpuModelServer', 'modelGateway'];
 
 const zero = (): Flow => ({ reads: 0, writes: 0, static: 0 });
 const num = (v: PropValue | undefined, d = 0) => (typeof v === 'number' && isFinite(v) ? v : d);
 const round = (n: number, p = 4) => Math.round(n * 10 ** p) / 10 ** p;
+const fmtN = (n: number) => Math.round(n).toLocaleString('en-US');
 
 /** Parses and lightly validates design.json. Throws an Error with a learner-friendly message. */
 export function parseDesign(text: string): DesignDoc {
@@ -104,7 +146,8 @@ export function parseDesign(text: string): DesignDoc {
     ids.add(n.id);
   }
   const cleanEdges = edges.filter((e: any) => e && ids.has(e.from) && ids.has(e.to) && e.from !== e.to);
-  return { version: 1, requirements: doc.requirements ?? {}, nodes, edges: cleanEdges };
+  const sketch = cleanSketch(doc.sketch);
+  return { version: 1, requirements: doc.requirements ?? {}, nodes, edges: cleanEdges, ...(sketch.length ? { sketch } : {}) };
 }
 
 export function analyseDesign(doc: DesignDoc, requirementsOverride?: Requirements): DesignAnalysis {
@@ -120,11 +163,11 @@ export function analyseDesign(doc: DesignDoc, requirementsOverride?: Requirement
   const kindOf = (e: DesignEdge): EdgeKind => {
     const a = typeOf(e.from), b = typeOf(e.to);
     if (b === 'monitoring' || a === 'monitoring') return 'telemetry';
-    if (b === 'secretsManager' || a === 'secretsManager') return 'config';
+    if (OFF_PATH.includes(a) || OFF_PATH.includes(b)) return 'config';
     if (b === 'queue' && a !== 'queue') return 'async';
     if (a === 'queue') return 'consume';
-    if (CATALOG[a].store && CATALOG[b].store && a !== 'cache') return 'replication';
-    if (CATALOG[a].store && a !== 'cache') return 'feed';
+    if (CATALOG[a].store && CATALOG[b].store && !CACHES.includes(a)) return 'replication';
+    if (CATALOG[a].store && !CACHES.includes(a)) return 'feed';
     return 'request';
   };
   const edges = doc.edges.map(e => ({ e, kind: kindOf(e) }));
@@ -151,6 +194,7 @@ export function analyseDesign(doc: DesignDoc, requirementsOverride?: Requirement
   const copies = (id: string): number => {
     const t = typeOf(id), s = CATALOG[t];
     if (t === 'sqlDatabase') return 1 + num(prop(id, 'replicas'));
+    if (t === 'vectorDatabase') return Math.max(1, Math.floor(num(prop(id, 'replicas'), 1)));
     if (t === 'nosqlStore') return Math.max(1, Math.min(num(prop(id, 'nodes'), 1), num(prop(id, 'replicationFactor'), 1)));
     if (!s.scaleProp) return 1;
     let n = Math.max(1, Math.floor(num(prop(id, s.scaleProp), 1)));
@@ -164,11 +208,18 @@ export function analyseDesign(doc: DesignDoc, requirementsOverride?: Requirement
 
   /** Cache-aside: reads from `id` to other stores are only the misses of its caches that have no downstream. */
   const missFactor = (id: string): number => trafficOut(id)
-    .filter(x => typeOf(x.e.to) === 'cache' && carries(x, 'reads') && trafficOut(x.e.to).length === 0)
+    .filter(x => CACHES.includes(typeOf(x.e.to)) && carries(x, 'reads') && trafficOut(x.e.to).length === 0)
     .reduce((m, x) => m * (1 - num(prop(x.e.to, 'hitRate'), 0.8)), 1);
   const isAsideStore = (x: { e: DesignEdge }) => ['sqlDatabase', 'nosqlStore', 'searchIndex'].includes(typeOf(x.e.to));
   /** A cache called from a load balancer or gateway: every request touches it, it isn't a split target. */
-  const isSideCache = (x: { e: DesignEdge }) => typeOf(x.e.to) === 'cache' && typeOf(x.e.from) !== 'client' && SPLIT.includes(typeOf(x.e.from));
+  const isSideCache = (x: { e: DesignEdge }) => CACHES.includes(typeOf(x.e.to)) && typeOf(x.e.from) !== 'client' && SPLIT.includes(typeOf(x.e.from));
+
+  /** A model gateway in failover mode sends everything to its first connection (the primary). */
+  const failoverOnly = (id: string) => typeOf(id) === 'modelGateway' && prop(id, 'routing') !== 'split';
+  /** Model calls per task an agent makes (its step limit; no limit counts as 10). */
+  const agentSteps = (id: string) => num(prop(id, 'maxSteps')) > 0 ? num(prop(id, 'maxSteps')) : 10;
+  /** An agent calls a model once per step; everything else once per task. */
+  const stepsTo = (id: string, x: { e: DesignEdge }) => typeOf(id) === 'agentOrchestrator' && MODELS.includes(typeOf(x.e.to)) ? agentSteps(id) : 1;
 
   // ── Traffic flow (topological order; loops are reported and cut) ────────
   const order: string[] = [];
@@ -213,10 +264,10 @@ export function analyseDesign(doc: DesignDoc, requirementsOverride?: Requirement
         let amount = f[k];
         if (!amount) continue;
         if (t === 'cdn' && k === 'static') amount *= 1 - num(prop(id, 'hitRate'), 0.9);
-        if (t === 'cache') { if (k === 'reads') amount *= 1 - num(prop(id, 'hitRate'), 0.8); }
+        if (CACHES.includes(t)) { if (k === 'reads') amount *= 1 - num(prop(id, 'hitRate'), 0.8); }
         const eligible = outs.filter(x => carries(x, k));
         if (!eligible.length) continue;
-        if (CATALOG[t].store && t !== 'cache') {
+        if (CATALOG[t].store && !CACHES.includes(t)) {
           // Stores only pass writes on (replication and change feeds).
           if (k === 'writes') for (const x of eligible) send(x, k, f[k]);
           continue;
@@ -225,11 +276,12 @@ export function analyseDesign(doc: DesignDoc, requirementsOverride?: Requirement
           // A gateway or load balancer CALLS a cache (e.g. rate-limit counters) and SPLITS the rest.
           const side = eligible.filter(isSideCache), rest = eligible.filter(x => !isSideCache(x));
           for (const x of side) send(x, k, amount);
+          if (failoverOnly(id)) { if (rest[0]) send(rest[0], k, amount); continue; }
           for (const x of rest) send(x, k, amount / rest.length);
           continue;
         }
         const miss = k === 'reads' ? missFactor(id) : 1;
-        for (const x of eligible) send(x, k, k === 'reads' && isAsideStore(x) ? amount * miss : amount);
+        for (const x of eligible) send(x, k, (k === 'reads' && isAsideStore(x) ? amount * miss : amount) * stepsTo(id, x));
       }
     }
     return { inflow, eflow };
@@ -242,6 +294,9 @@ export function analyseDesign(doc: DesignDoc, requirementsOverride?: Requirement
       const total = f.reads + f.writes + f.static;
       let capacity = s.capacity * copies(id), util = 0;
       if (t === 'externalService') capacity = num(prop(id, 'capacity'), 1000);
+      if (t === 'llmApi') capacity = num(prop(id, 'rateLimit'), s.capacity);
+      if (t === 'gpuModelServer') capacity = copies(id) * num(prop(id, 'gpuTokensPerSecond'), 700) * (prop(id, 'batching') === true ? 3 : 1) / Math.max(1, num(prop(id, 'outputTokens'), 500));
+      if (t === 'vectorDatabase') capacity = Math.max(1, num(prop(id, 'nodes'), 1)) * copies(id) * (prop(id, 'index') === 'exact' ? 50 : 1000);
       if (t === 'queue') capacity = s.capacity * Math.max(1, num(prop(id, 'partitions'), 1));
       if (t === 'worker') capacity = num(prop(id, 'jobRate'), 50) * copies(id);
       if (t === 'cache') capacity = s.capacity * copies(id);
@@ -258,6 +313,7 @@ export function analyseDesign(doc: DesignDoc, requirementsOverride?: Requirement
         capacity = nodes * s.capacity;
         util = (f.reads + f.writes * rf) / capacity;
       } else if (capacity > 0) util = total / capacity;
+      else if (t === 'gpuModelServer' && total > 0) util = Infinity;
       res.set(id, { capacity, util });
     }
     return res;
@@ -298,6 +354,12 @@ export function analyseDesign(doc: DesignDoc, requirementsOverride?: Requirement
     }
     if (n.type === 'sqlDatabase' && num(prop(n.id, 'shards'), 1) > 1 && !String(prop(n.id, 'shardKey') ?? '').trim())
       issues.push(`${nodes[n.id].label} has several shards but no shard key, so it can't split the data. It's counted as one database.`);
+    if (n.type === 'vectorDatabase') {
+      const per = num(prop(n.id, 'vectorsMillions'), 1) / Math.max(1, num(prop(n.id, 'nodes'), 1));
+      if (per > 100) issues.push(`${nodes[n.id].label} holds ${fmtN(per)} million vectors per shard, but a shard fits about 100 million. Add shards.`);
+    }
+    if (n.type === 'agentOrchestrator' && !(num(prop(n.id, 'maxSteps')) > 0))
+      issues.push(`${nodes[n.id].label} has no step limit, so a confused agent can loop and keep calling the model. It's counted as 10 steps; set a limit.`);
     if (n.type === 'sqlDatabase' && prop(n.id, 'failover') === true && !num(prop(n.id, 'replicas')))
       issues.push(`${nodes[n.id].label} has automatic failover but no replica to fail over to.`);
   }
@@ -313,6 +375,12 @@ export function analyseDesign(doc: DesignDoc, requirementsOverride?: Requirement
   const ownLatency = (id: string, k: TrafficKind): number => {
     const t = typeOf(id), u = m.get(id)!.util;
     let ms = t === 'externalService' ? num(prop(id, 'latencyMs'), 200) : spec(id).latencyMs;
+    if (t === 'llmApi' || t === 'gpuModelServer') {
+      ms = num(prop(id, 'firstTokenMs'), t === 'llmApi' ? 500 : 200) + (t === 'gpuModelServer' && prop(id, 'batching') === true ? 50 : 0);
+      if (prop(id, 'streaming') !== true) ms += num(prop(id, 'outputTokens'), 1000) / Math.max(1, num(prop(id, 'tokensPerSecond'), 50)) * 1000;
+    }
+    if (t === 'guardrails') ms = spec(id).latencyMs * ((prop(id, 'checkInput') === true ? 1 : 0) + (prop(id, 'checkOutput') === true ? 1 : 0));
+    if (t === 'vectorDatabase' && prop(id, 'index') === 'exact') ms = 100;
     if (t === 'sqlDatabase' && k === 'reads' && prop(id, 'indexed') === false) ms = 200;
     if (t === 'sqlDatabase' && k === 'writes' && prop(id, 'replication') === 'sync') ms += 10;
     if (u > 1) return Infinity;
@@ -329,22 +397,24 @@ export function analyseDesign(doc: DesignDoc, requirementsOverride?: Requirement
     const deps = trafficOut(id).filter(x => (x.kind === 'request' || x.kind === 'async' || x.kind === 'consume') && carries(x, k));
     const child = (x: { e: DesignEdge }) => latency(x.e.to, k, stack);
     if (!isFinite(own)) r = { avg: Infinity, p99: Infinity };
-    else if (t === 'queue' || (CATALOG[t].store && t !== 'cache')) r = { avg: own, p99: own };
-    else if ((t === 'cdn' && k === 'static') || (t === 'cache' && k === 'reads')) {
+    else if (t === 'queue' || (CATALOG[t].store && !CACHES.includes(t))) r = { avg: own, p99: own };
+    else if ((t === 'cdn' && k === 'static') || (CACHES.includes(t) && k === 'reads')) {
       const miss = 1 - num(prop(id, 'hitRate'), t === 'cdn' ? 0.9 : 0.8);
       const down = deps.length ? mix(deps.map(child)) : null;
       r = down ? { avg: own + miss * down.avg, p99: own + (miss >= 0.01 ? down.p99 : 0) } : { avg: own, p99: own };
     } else if (SPLIT.includes(t)) {
       const side = deps.filter(isSideCache).map(child), rest = deps.filter(x => !isSideCache(x));
       const sideAvg = side.reduce((a, c) => a + c.avg, 0), sideP99 = side.reduce((a, c) => a + c.p99, 0);
-      const m = rest.length ? mix(rest.map(child)) : { avg: 0, p99: 0 };
+      const m = rest.length ? (failoverOnly(id) ? child(rest[0]) : mix(rest.map(child))) : { avg: 0, p99: 0 };
       r = { avg: own + sideAvg + m.avg, p99: own + sideP99 + m.p99 };
     } else {
       const miss = k === 'reads' ? missFactor(id) : 1;
       let avg = own, p99 = own;
       for (const x of deps) {
-        if (typeOf(x.e.to) === 'cache' && k === 'reads' && trafficOut(x.e.to).length === 0) { const c = child(x); avg += c.avg; p99 += c.p99; continue; }
+        if (CACHES.includes(typeOf(x.e.to)) && k === 'reads' && trafficOut(x.e.to).length === 0) { const c = child(x); avg += c.avg; p99 += c.p99; continue; }
         let c = child(x);
+        const steps = stepsTo(id, x);
+        if (steps > 1) c = { avg: c.avg * steps, p99: c.p99 * steps };
         if (k === 'reads' && isAsideStore(x) && miss < 1) c = { avg: miss * c.avg, p99: miss >= 0.01 ? c.p99 : 0 };
         const timeout = num(eprop(x.e, 'timeoutMs'));
         if (timeout > 0) {
@@ -389,8 +459,8 @@ export function analyseDesign(doc: DesignDoc, requirementsOverride?: Requirement
     const deps = trafficOut(id).filter(x => (x.kind === 'request' || x.kind === 'async') && carries(x, k));
     const child = (x: { e: DesignEdge }) => availability(x.e.to, k, down, mode, stack);
     let a: number;
-    if (t === 'queue' || (CATALOG[t].store && t !== 'cache')) a = own;
-    else if ((t === 'cdn' && k === 'static') || (t === 'cache' && k === 'reads')) {
+    if (t === 'queue' || (CATALOG[t].store && !CACHES.includes(t))) a = own;
+    else if ((t === 'cdn' && k === 'static') || (CACHES.includes(t) && k === 'reads')) {
       const miss = 1 - num(prop(id, 'hitRate'), t === 'cdn' ? 0.9 : 0.8);
       const downA = deps.length ? 1 - deps.reduce((p, x) => p * (1 - child(x)), 1) : 1;
       a = mode === 'bool' ? (deps.length ? downA : 1) : own * ((1 - miss) + miss * downA);
@@ -402,7 +472,7 @@ export function analyseDesign(doc: DesignDoc, requirementsOverride?: Requirement
       a = own;
       for (const x of deps) {
         if (eprop(x.e, 'fallback') === true) continue;
-        if (typeOf(x.e.to) === 'cache' && k === 'reads' && trafficOut(x.e.to).length === 0
+        if (CACHES.includes(typeOf(x.e.to)) && k === 'reads' && trafficOut(x.e.to).length === 0
           && trafficOut(id).some(y => isAsideStore(y) && carries(y, 'reads'))) continue; // fails open to the database
         let c = child(x);
         const r = num(eprop(x.e, 'retries'));
@@ -446,15 +516,35 @@ export function analyseDesign(doc: DesignDoc, requirementsOverride?: Requirement
   const disconnected = doc.nodes.filter(n => !linked.has(n.id) && doc.nodes.length > 1).map(n => n.id);
   if (!clients.length && doc.nodes.length) issues.push('There is no Client block, so no traffic enters the design.');
 
+  // ── Cost of AI models (example prices) ──────────────────────────────────
+  const share = Math.min(1, Math.max(0, num(req.dailyAverageShare, 1)));
+  const models = doc.nodes.filter(n => n.type === 'llmApi' || n.type === 'gpuModelServer');
+  let cost: CostEstimate | null = null;
+  if (models.length) {
+    const blocks = models.map(n => {
+      const calls = nodes[n.id].load.total * 86_400 * share;
+      if (n.type === 'gpuModelServer') {
+        // GPUs are paid by the hour, busy or idle.
+        const perDay = copies(n.id) * 24 * num(prop(n.id, 'gpuHourPrice'), 2);
+        return { id: n.id, label: nodes[n.id].label, callsPerDay: Math.round(calls), perCall: calls ? round(perDay / calls, 6) : 0, perDay: round(perDay, 2) };
+      }
+      const perCall = (num(prop(n.id, 'inputTokens'), 500) * num(prop(n.id, 'inputPrice'), 1)
+        + num(prop(n.id, 'outputTokens'), 1000) * num(prop(n.id, 'outputPrice'), 4)) / 1e6 * (prop(n.id, 'batchMode') === true ? 0.5 : 1);
+      return { id: n.id, label: nodes[n.id].label, callsPerDay: Math.round(calls), perCall: round(perCall, 6), perDay: round(calls * perCall, 2) };
+    });
+    cost = { perDay: round(blocks.reduce((a, b) => a + b.perDay, 0), 2), callsPerDay: blocks.reduce((a, b) => a + b.callsPerDay, 0), blocks };
+  }
+
   const overloaded = Object.values(nodes).some(n => n.status === 'overloaded');
   const p99s = active.filter(k => k !== 'static').map(k => latencyOut[k]);
   return {
     nodes, edges: edgeOut, requirements: req, totals,
-    latency: latencyOut, availability: availabilityOut, spof, disconnected, issues,
+    latency: latencyOut, availability: availabilityOut, spof, disconnected, issues, cost,
     meets: {
       load: !overloaded,
       latency: req.p99Ms ? p99s.every(l => l !== null && l.p99 <= req.p99Ms!) : null,
       availability: req.availability ? active.filter(k => k !== 'static').every(k => (availabilityOut[k] ?? 0) * 100 >= req.availability! - 1e-9) : null,
+      cost: req.costPerDay ? (cost?.perDay ?? 0) <= req.costPerDay + 1e-9 : null,
     },
   };
 }

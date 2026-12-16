@@ -30,7 +30,7 @@ function ticks(max: number): number[] {
     <div class="ins">
       <header class="ins__head">
         <div>
-          <h1>Job Search Insights</h1>
+          <h1>Job search insights</h1>
           <p>How your search is going, based on the dates on your applications.</p>
         </div>
         <div class="seg" role="tablist" aria-label="Period">
@@ -52,7 +52,7 @@ function ticks(max: number): number[] {
         <div class="ins__empty">
           <h2>Nothing to show yet</h2>
           <p>Add the jobs you apply for and log interviews and follow-ups. Your insights build from there.</p>
-          <a routerLink="/workspace/applications" class="btn btn--primary btn--sm">Go to Job Applications</a>
+          <a routerLink="/workspace/applications" class="btn btn--primary btn--sm">Go to Job applications</a>
         </div>
       } @else {
         @let d = data();

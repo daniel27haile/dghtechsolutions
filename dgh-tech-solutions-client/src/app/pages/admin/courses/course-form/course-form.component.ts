@@ -6,6 +6,7 @@ import { Course, CourseCohort, CourseModule, Resource } from '../../../../core/m
 import { CourseService } from '../../../../core/services/course.service';
 import { ResourceService } from '../../../../core/services/resource.service';
 
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 interface CohortDraft extends Omit<CourseCohort, 'startDate' | 'endDate' | '_id'> {
   _id?: string;
   startDate: string;   // yyyy-mm-dd
@@ -18,7 +19,7 @@ const toDateInput = (iso?: string | null) => (iso ? new Date(iso).toISOString().
 @Component({
   selector: 'app-admin-course-form',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [IconComponent, FormsModule, RouterLink],
   templateUrl: './course-form.component.html',
   styleUrls: ['./course-form.component.scss'],
 })

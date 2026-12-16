@@ -1,4 +1,4 @@
-<div class="dc" [class.dc--readonly]="readonly()">
+<div class="dc" [class.dc--readonly]="readonly()" [class.dc--drawing]="tool() !== 'select'" [class.dc--texting]="!!textItem() || !!wireItem()">
   <!-- Toolbar -->
   <div class="dc-bar" role="toolbar" aria-label="Diagram tools">
     @if (!readonly()) {
@@ -6,16 +6,92 @@
               [attr.aria-expanded]="paletteOpen()" aria-controls="dc-palette">
         <span aria-hidden="true">+</span> Add block
       </button>
-      <button type="button" class="dc-btn" (click)="undo()" [disabled]="!canUndo()" title="Undo (Ctrl/Cmd+Z)">Undo</button>
-      <button type="button" class="dc-btn" (click)="redo()" [disabled]="!canRedo()" title="Redo (Ctrl/Cmd+Shift+Z)">Redo</button>
+      <button type="button" class="dc-btn dc-btn--icon" (click)="undo()" [disabled]="!canUndo()" aria-label="Undo" title="Undo (Ctrl/Cmd+Z)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      </button>
+      <button type="button" class="dc-btn dc-btn--icon" (click)="redo()" [disabled]="!canRedo()" aria-label="Redo" title="Redo (Ctrl/Cmd+Shift+Z)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+      </button>
+      <span class="dc-bar__sep" aria-hidden="true"></span>
+      <!-- Drawing tools: free shapes, text, sticky notes and icons. Not graded. -->
+      <div class="dc-toolgroup" role="toolbar" aria-label="Drawing tools">
+            @for (t of tools; track t.tool) {
+              <button type="button" class="dc-tool" [class.is-active]="tool() === t.tool || (t.tool === 'icon' && iconPickerOpen())"
+                      [attr.aria-pressed]="tool() === t.tool" [attr.aria-label]="t.label" [title]="t.label + ' (' + t.key + ')'"
+                      [attr.aria-expanded]="t.tool === 'icon' ? iconPickerOpen() : null" (click)="setTool(t.tool)">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  @switch (t.tool) {
+                    @case ('select') { <path d="M5 3l14 8-6 2-3 6z"/> }
+                    @case ('rect') { <rect x="3.5" y="5.5" width="17" height="13" rx="2"/> }
+                    @case ('ellipse') { <circle cx="12" cy="12" r="8.5"/> }
+                    @case ('wire') { <path d="M7 17c7 0 3-10 10-10"/><circle cx="5" cy="17" r="2"/><circle cx="19" cy="7" r="2"/> }
+                    @case ('arrow') { <path d="M5 19L19 5M10 5h9v9"/> }
+                    @case ('line') { <path d="M5 19L19 5"/> }
+                    @case ('pen') { <path d="M3 17c3-1 4-6 7-6s2 5 5 5 3-4 6-6"/> }
+                    @case ('text') { <path d="M5 6V4h14v2M12 4v16M9 20h6"/> }
+                    @case ('note') { <path d="M4 4h16v11l-5 5H4z"/><path d="M15 20v-5h5"/> }
+                    @case ('icon') { <path d="M12 3l2.6 5.5 6 .8-4.4 4.1 1.1 6L12 16.6 6.7 19.4l1.1-6L3.4 9.3l6-.8z"/> }
+                  }
+                </svg>
+              </button>
+            }
+        <span class="dc-colorwrap">
+          <button type="button" class="dc-tool dc-colorbtn" [attr.aria-expanded]="colorOpen()" aria-label="Color" title="Color"
+                  (click)="colorOpen.set(!colorOpen())">
+            <span class="dc-colorbtn__dot" [style.background]="colorHexOf(selectedSketch()?.color ?? drawColor())"></span>
+          </button>
+          @if (colorOpen()) {
+            <span class="dc-colorpop__backdrop" (click)="colorOpen.set(false)" aria-hidden="true"></span>
+            <span class="dc-colorpop" role="group" aria-label="Color">
+              @for (c of sketchColors; track c.key) {
+                <button type="button" class="dc-swatch" [class.is-active]="(selectedSketch()?.color ?? drawColor()) === c.key"
+                        [style.--sw]="c.hex" [attr.aria-label]="c.label" [title]="c.label" (click)="setSketchColor(c.key); colorOpen.set(false)"></button>
+              }
+            </span>
+          }
+        </span>
+      </div>
     } @else {
-      <span class="dc-bar__note">Read-only</span>
+      <span class="dc-bar__note" title="Drag the background to move around; scroll or use + and − to zoom; Fit shows the whole design.">Read-only · drag to pan</span>
+    }
+    @if (guide() && !guideOpen() && !readonly()) {
+      <button type="button" class="dc-btn" (click)="setGuideOpen(true)" title="Show the step-by-step guide">Guide</button>
     }
     <span class="dc-bar__spacer"></span>
     <button type="button" class="dc-btn dc-btn--icon" (click)="zoomOut()" aria-label="Zoom out" title="Zoom out">−</button>
     <button type="button" class="dc-btn dc-btn--icon" (click)="zoomIn()" aria-label="Zoom in" title="Zoom in">+</button>
-    <button type="button" class="dc-btn" (click)="fit()" title="Show the whole diagram">Fit</button>
+    <button type="button" class="dc-btn" (click)="fit()" title="Show the whole diagram (F)">Fit</button>
+    @if (canFullscreen) {
+      <button type="button" class="dc-btn dc-btn--icon" (click)="toggleFullscreen()" [attr.aria-pressed]="isFullscreen()"
+              [attr.aria-label]="isFullscreen() ? 'Exit fullscreen' : 'Fullscreen'" [title]="isFullscreen() ? 'Exit fullscreen (Esc)' : 'Fullscreen'">
+        @if (isFullscreen()) {
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+        } @else {
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        }
+      </button>
+    }
   </div>
+
+  <!-- Guide: one step at a time, each with one sentence and one button -->
+  @if (guide() && guideOpen() && !readonly()) {
+    <div class="dc-guide" role="region" aria-label="Step-by-step guide">
+      <ol class="dc-guide__steps">
+        @for (s of steps(); track s.key; let i = $index) {
+          <li>
+            <button type="button" class="dc-step" [class.is-done]="s.done" [class.is-current]="currentStep() === i"
+                    [attr.aria-current]="currentStep() === i ? 'step' : null" (click)="pickStep(i)">
+              <span class="dc-step__num" aria-hidden="true">@if (s.done) { ✓ } @else { {{ i + 1 }} }</span>{{ s.label }}<span class="dc-sr">{{ s.done ? ' (done)' : '' }}</span>
+            </button>
+          </li>
+        }
+      </ol>
+      @let g = guideInfo();
+      <p class="dc-guide__text" aria-live="polite">{{ g.text }}</p>
+      @if (g.button) { <button type="button" class="dc-btn dc-btn--sm dc-btn--soft" (click)="guideAction(g.key)">{{ g.button }}</button> }
+      <button type="button" class="dc-x" (click)="setGuideOpen(false)" aria-label="Hide the guide" title="Hide the guide">×</button>
+    </div>
+  }
 
   <div class="dc-body">
     <!-- Block menu: opens under "Add block"; tap a block to add it in the middle, or drag it onto the canvas -->
@@ -32,7 +108,7 @@
             @for (b of g.blocks; track b.type) {
               <button type="button" class="dc-chip" fExternalItem [fData]="b.type" [title]="b.summary"
                       [disabled]="nodes().length >= maxBlocks" (click)="addAtCentre(b.type)">
-                <span class="dc-chip__dot dc-type--{{ b.type }}" aria-hidden="true"></span>{{ b.label }}
+                <span class="dc-chip__icon dc-type--{{ b.type }}" aria-hidden="true">@if (blockIcon(b.type); as bi) { <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g appSkIcon [node]="bi.node"></g></svg> }</span>{{ b.label }}
               </button>
             }
           </div>
@@ -42,15 +118,65 @@
 
     <!-- Canvas -->
     <div class="dc-stage">
-      <f-flow fDraggable [fDraggableDisabled]="readonly()"
+      <!-- Icon picker -->
+      @if (iconPickerOpen() && !readonly()) {
+        <div class="dc-icons__backdrop" (click)="iconPickerOpen.set(false)" aria-hidden="true"></div>
+        <div class="dc-icons" role="dialog" aria-label="Pick an icon">
+          <div class="dc-icons__head">
+            <input #iconSearch type="search" class="dc-icons__search" placeholder="Search, e.g. S3, Cosmos DB, Kafka, user" aria-label="Search icons"
+                   [value]="iconQuery()" (input)="iconQuery.set($any($event.target).value)"
+                   (keydown.enter)="firstIcon() && pickIcon(firstIcon()!)" (keydown.escape)="iconPickerOpen.set(false)">
+            <button type="button" class="dc-x" (click)="iconPickerOpen.set(false)" aria-label="Close icons">×</button>
+          </div>
+          <div class="dc-icons__tabs" role="tablist" aria-label="Icon sets">
+            @for (t of iconTabs; track t.key) {
+              <button type="button" role="tab" [attr.aria-selected]="iconTab() === t.key" [class.is-active]="iconTab() === t.key" (click)="iconTab.set(t.key)">{{ t.label }}</button>
+            }
+          </div>
+          <div class="dc-icons__body">
+            @if (!brandReady() && iconTab() !== 'generic') {
+              <p class="dc-help">{{ brandFailed() ? 'The product icons could not be loaded. Generic icons are still available.' : 'Loading product icons…' }}</p>
+            }
+            @for (g of iconSections(); track g.name) {
+              <h3 class="dc-icons__title">{{ g.name }}@if (g.tab) { <button type="button" class="dc-link" (click)="iconTab.set(g.tab)">All {{ g.total }} →</button> }</h3>
+              <div class="dc-icons__grid">
+                @for (ic of g.icons; track ic.id) {
+                  <button type="button" class="dc-icons__item" [class.is-active]="pendingIcon() === ic.id" [title]="ic.label + ' (' + ic.sub + ')'" (click)="pickIcon(ic)">
+                    @if (ic.url) {
+                      <img [src]="ic.url" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    } @else {
+                      <span class="dc-icons__tile" [style.--ic]="ic.color">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <g appSkIcon [node]="ic.node!"></g>
+                        </svg>
+                      </span>
+                    }
+                    <span class="dc-icons__name">{{ ic.label }}</span>
+                  </button>
+                }
+              </div>
+            }
+            @if (iconQuery().trim() && !iconSections().length && (brandReady() || iconTab() === 'generic')) {
+              <p class="dc-help">No icon matches "{{ iconQuery() }}". Try a simpler word, like "storage" or "server".</p>
+            }
+          </div>
+          <p class="dc-icons__foot">Product icons are trademarks of their owners (AWS, Microsoft, Google and others), shown only to name their products in diagrams. DGH is not affiliated with or endorsed by them.</p>
+        </div>
+      }
+
+      <f-flow fDraggable
               (fMoveNodes)="onMoveNodes($event)" (fCreateConnection)="onCreateConnection($event)"
               (fSelectionChange)="onSelectionChange($event)" (fDeleteSelected)="onDeleteSelected()"
               (fCreateNode)="onCreateNode($event)" (fFullRendered)="onRendered()">
-        <f-canvas fZoom [fZoomMinimum]="0.5" [fZoomMaximum]="2" (fCanvasChange)="onCanvasChange($event)">
+        <f-canvas fZoom [fZoomMinimum]="0.4" [fZoomMaximum]="2" (fCanvasChange)="onCanvasChange($event)">
+          <app-sketch-layer fGroups [items]="shownSketch()" [draft]="draft()" [selectedId]="sketchSel()" [editingId]="editingId()" [targets]="linkTargets()"
+                            [anchorIds]="anchorIds()" [activeAnchor]="activeAnchor()" [boxes]="blockBoxes()" (removeVia)="removeVia($event)" [connectFrom]="connectFrom()" (quickWire)="onQuickWire($event)"
+                            [interactive]="!readonly() && tool() === 'select'"
+                            (pointer)="onSketchPointer($event)" (editText)="startEditText($event)" (textDone)="onTextDone($event)" (format)="applyFormat($event.id, $event.key)" />
           <f-connection-for-create fType="bezier"></f-connection-for-create>
           @for (e of edges(); track e.id) {
             <f-connection [fConnectionId]="e.id" [fSourceId]="e.from + '-out'" [fTargetId]="e.to + '-in'" fType="bezier"
-                          [class]="edgeClass(e)" [attr.aria-label]="edgeAria(e)" [fSelectionDisabled]="false">
+                          [class]="edgeClass(e) + (pulse().has(e.id) ? ' dc-edge--pulse' : '')" [attr.aria-label]="edgeAria(e)" [fSelectionDisabled]="false">
               <f-connection-marker-arrow></f-connection-marker-arrow>
             </f-connection>
           }
@@ -58,41 +184,220 @@
             <div fNode fDragHandle [fNodeId]="n.id" [fNodePosition]="{ x: n.x, y: n.y }"
                  [fNodeDraggingDisabled]="readonly()"
                  [attr.data-id]="n.id" class="dc-node dc-type--{{ n.type }} dc-node--{{ nodeInfo(n)?.status ?? 'idle' }}"
-                 [class.dc-node--spof]="isSpof(n)" [class.dc-node--lonely]="isLonely(n)"
+                 [class.dc-node--spof]="isSpof(n)" [class.dc-node--lonely]="isLonely(n)" [class.dc-node--pulse]="pulse().has(n.id)"
                  [attr.aria-label]="nodeAria(n)">
               <div class="dc-node__head">
-                <span class="dc-node__type">{{ catalog[n.type].label }}</span>
-                @if (isSpof(n)) { <span class="dc-node__flag" title="Single point of failure">SPOF</span> }
+                <span class="dc-node__type">
+                  @if (blockIcon(n.type); as bi) {
+                    <svg class="dc-node__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g appSkIcon [node]="bi.node"></g></svg>
+                  }
+                  {{ catalog[n.type].label }}
+                </span>
+                <span class="dc-node__marks">
+                  @if (hasNote(n)) {
+                    <span class="dc-node__note" title="Has your reasoning"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+                  }
+                  @if (isSpof(n)) { <span class="dc-node__flag" title="Single point of failure">SPOF</span> }
+                </span>
               </div>
               <div class="dc-node__label">{{ label(n) }}</div>
               @if (copiesText(n); as c) { <div class="dc-node__meta">{{ c }}</div> }
               @if (statusText(n); as s) { <div class="dc-node__status">{{ s }}</div> }
-              <div fConnector fConnectorType="target" [fConnectorId]="n.id + '-in'" [fConnectorMultiple]="true"
+              <div fConnector fConnectorType="target" [fConnectorId]="n.id + '-in'" [fConnectorMultiple]="true" [fConnectorDisabled]="readonly()"
                    class="dc-port dc-port--in"></div>
-              <div fConnector fConnectorType="source" [fConnectorId]="n.id + '-out'" [fConnectorMultiple]="true"
+              <div fConnector fConnectorType="source" [fConnectorId]="n.id + '-out'" [fConnectorMultiple]="true" [fConnectorDisabled]="readonly()"
                    class="dc-port dc-port--out" [attr.title]="'Drag from here to connect ' + label(n)"></div>
             </div>
           }
         </f-canvas>
       </f-flow>
-      @if (!nodes().length) {
+      @if (tool() !== 'select' && !readonly()) {
+        <div class="dc-draw" [class.dc-draw--text]="tool() === 'text'" (pointerdown)="onDrawDown($event)" (pointermove)="onDrawHover($event)" (pointerleave)="clearHover()" (wheel)="forwardWheel($event)" aria-hidden="true"></div>
+        <p class="dc-drawhint" aria-hidden="true">
+          @switch (tool()) {
+            @case ('pen') { Draw freely. Press Esc or V when you're done. }
+            @case ('icon') { Click or drag to place {{ pendingIconInfo()?.label ?? 'the icon' }}. }
+            @case ('text') { Click where the text goes. }
+            @case ('wire') { Drag from a block or shape to another. Start or end on a dot to choose the side. }
+            @case ('arrow') { Drag to draw an arrow. Start or end on a block or shape to attach it. }
+            @case ('line') { Drag to draw a line. Start or end on a block or shape to attach it. }
+            @default { Drag to draw, or click for a default size. Shift keeps it even. }
+          }
+        </p>
+      }
+      <!-- Text bar: shows when a text, note, label or caption is selected -->
+      @if (textItem(); as t) {
+        <div class="dc-textbar" role="toolbar" aria-label="Text format" (mousedown)="keepEditing($event)">
+          <select aria-label="Font" title="Font" [value]="t.font ?? 'sans'" (change)="setSketch(t.id, { font: $any($event.target).value })">
+            @for (f of sketchFonts; track f.key) { <option [value]="f.key" [selected]="(t.font ?? 'sans') === f.key" [style.font-family]="f.family">{{ f.label }}</option> }
+          </select>
+          <span class="dc-textbar__sep" aria-hidden="true"></span>
+          <button type="button" class="dc-tool" (click)="applyFormat(t.id, 'smaller')" aria-label="Smaller text" [title]="'Smaller (' + modKey + '+Shift+<)'">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+          </button>
+          <input class="dc-textbar__size" type="number" aria-label="Font size in pixels" title="Font size (px)" [min]="minFont" [max]="maxFont"
+                 [value]="fontPxOf(t)" (change)="setFontSize(t.id, $any($event.target).value)" (keydown.enter)="$any($event.target).blur()">
+          <button type="button" class="dc-tool" (click)="applyFormat(t.id, 'bigger')" aria-label="Bigger text" [title]="'Bigger (' + modKey + '+Shift+>)'">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+          </button>
+          <span class="dc-textbar__sep" aria-hidden="true"></span>
+          <button type="button" class="dc-tool" [class.is-active]="t.bold" [attr.aria-pressed]="!!t.bold" (click)="applyFormat(t.id, 'bold')" aria-label="Bold" [title]="'Bold (' + modKey + '+B)'"><b>B</b></button>
+          <button type="button" class="dc-tool" [class.is-active]="t.italic" [attr.aria-pressed]="!!t.italic" (click)="applyFormat(t.id, 'italic')" aria-label="Italic" [title]="'Italic (' + modKey + '+I)'"><i style="font-family: Georgia, serif">I</i></button>
+          <button type="button" class="dc-tool" [class.is-active]="t.underline" [attr.aria-pressed]="!!t.underline" (click)="applyFormat(t.id, 'underline')" aria-label="Underline" [title]="'Underline (' + modKey + '+U)'"><u>U</u></button>
+          <span class="dc-textbar__sep" aria-hidden="true"></span>
+          @for (a of aligns; track a.key) {
+            <button type="button" class="dc-tool" [class.is-active]="alignOf(t) === a.key" [attr.aria-pressed]="alignOf(t) === a.key" (click)="setSketch(t.id, { align: a.key })" [attr.aria-label]="a.label" [title]="a.label">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path [attr.d]="a.path"/></svg>
+            </button>
+          }
+        </div>
+      }
+      <!-- Wire bar: shows when a wire (line or arrow) is selected -->
+      @if (wireItem(); as w) {
+        @let h = headsOf(w);
+        <div class="dc-textbar dc-wirebar" role="toolbar" aria-label="Wire" (mousedown)="keepEditing($event)">
+          @for (r of routes; track r.key) {
+            <button type="button" class="dc-tool" [class.is-active]="routeOf(w) === r.key" [attr.aria-pressed]="routeOf(w) === r.key"
+                    (click)="setRoute(w.id, r.key)" [attr.aria-label]="r.label + ' path'" [title]="r.label + ' path'">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="r.icon"/></svg>
+            </button>
+          }
+          <span class="dc-textbar__sep" aria-hidden="true"></span>
+          <button type="button" class="dc-tool" [class.is-active]="!w.dashed" [attr.aria-pressed]="!w.dashed" (click)="setSketch(w.id, { dashed: false })" aria-label="Solid line" title="Solid line">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16"/></svg>
+          </button>
+          <button type="button" class="dc-tool" [class.is-active]="!!w.dashed" [attr.aria-pressed]="!!w.dashed" (click)="setSketch(w.id, { dashed: true })" aria-label="Dashed line" title="Dashed line">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h3M10.5 12h3M18 12h3"/></svg>
+          </button>
+          <span class="dc-textbar__sep" aria-hidden="true"></span>
+          <button type="button" class="dc-tool" (click)="setWireWidth(w.id, -1)" [disabled]="wireWidthOf(w) <= minWire" aria-label="Thinner" title="Thinner">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+          </button>
+          <span class="dc-wirebar__num" title="Line width" aria-label="Line width">{{ wireWidthOf(w) }}</span>
+          <button type="button" class="dc-tool" (click)="setWireWidth(w.id, 1)" [disabled]="wireWidthOf(w) >= maxWire" aria-label="Thicker" title="Thicker">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+          </button>
+          <span class="dc-textbar__sep" aria-hidden="true"></span>
+          <button type="button" class="dc-tool" [class.is-active]="h.start" [attr.aria-pressed]="h.start" (click)="toggleHead(w.id, 'start')" aria-label="Arrowhead at the start" title="Arrowhead at the start">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M10 7l-5 5 5 5"/></svg>
+          </button>
+          <button type="button" class="dc-tool" [class.is-active]="h.end" [attr.aria-pressed]="h.end" (click)="toggleHead(w.id, 'end')" aria-label="Arrowhead at the end" title="Arrowhead at the end">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5"/></svg>
+          </button>
+          <span class="dc-textbar__sep" aria-hidden="true"></span>
+          <span class="dc-colorwrap">
+            <button type="button" class="dc-tool dc-colorbtn" [attr.aria-expanded]="wireColorOpen()" aria-label="Wire color" title="Color" (click)="wireColorOpen.set(!wireColorOpen())">
+              <span class="dc-colorbtn__dot" [style.background]="colorHexOf(w.color)"></span>
+            </button>
+            @if (wireColorOpen()) {
+              <span class="dc-colorpop__backdrop" (click)="wireColorOpen.set(false)" aria-hidden="true"></span>
+              <span class="dc-colorpop" role="group" aria-label="Wire color">
+                @for (c of sketchColors; track c.key) {
+                  <button type="button" class="dc-swatch" [class.is-active]="(w.color ?? 'ink') === c.key" [style.--sw]="c.hex"
+                          [attr.aria-label]="c.label" [title]="c.label" (click)="setWireColor(w.id, c.key)"></button>
+                }
+              </span>
+            }
+          </span>
+          <button type="button" class="dc-tool" (click)="startEditText(w.id)" aria-label="Edit the label" title="Label (double-click the wire)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>
+          </button>
+          @if (w.text) {
+            <button type="button" class="dc-tool dc-tool--sm" (click)="wireLabelSize(w.id, -1)" aria-label="Smaller label" title="Smaller label">A<sup>−</sup></button>
+            <button type="button" class="dc-tool dc-tool--sm" (click)="wireLabelSize(w.id, 1)" aria-label="Bigger label" title="Bigger label">A<sup>+</sup></button>
+          }
+          <span class="dc-textbar__sep" aria-hidden="true"></span>
+          <button type="button" class="dc-tool" (click)="tidyWire(w.id)" [disabled]="!w.bend && !w.via && !w.fromSide && !w.toSide" aria-label="Tidy: route it automatically" title="Tidy: route it automatically">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 10-10M15 4v2M15 12v2M11 8h-2M21 8h-2M18 5l1-1M18 11l1 1"/></svg>
+          </button>
+          <button type="button" class="dc-tool" (click)="reverseWire(w.id)" aria-label="Reverse direction" title="Reverse direction">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>
+          </button>
+          <button type="button" class="dc-tool dc-tool--danger" (click)="deleteSketch()" aria-label="Delete the wire" title="Delete (Delete key)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+          </button>
+        </div>
+      }
+      @if (!nodes().length && !sketch().length) {
         <p class="dc-empty">{{ readonly() ? 'This design is empty.' : 'Press "Add block" to start, then drag from a block\'s blue dot to another block to connect them.' }}</p>
-      } @else if (!readonly()) {
-        <p class="dc-hint" aria-hidden="true">Select a block to edit it · drag from a blue dot to connect · Delete removes</p>
       }
       <p class="dc-sr" role="status" aria-live="polite">{{ message() }}</p>
       @if (message() && !readonly()) { <p class="dc-toast" aria-hidden="true">{{ message() }}</p> }
     </div>
 
     <!-- Details -->
-    <aside class="dc-details" [class.has-selection]="!!selected()" [class.is-collapsed]="!selected() && !targetsOpen()" aria-label="Details">
-      @if (selectedNode(); as n) {
+    <aside class="dc-details" [class.has-selection]="!!selected() || !!selectedSketch()" [class.is-collapsed]="!selected() && !selectedSketch() && panel() === 'none'" aria-label="Details">
+      @if (selectedSketch(); as k) {
+        <div class="dc-card">
+          <div class="dc-card__head">
+            <h3>{{ sketchLabel(k) }}</h3>
+            <button type="button" class="dc-link" (click)="sketchSel.set(null)">Close</button>
+          </div>
+          @if (k.kind === 'icon' && isBrandIconId(k.icon)) {
+            <p class="dc-help">Official {{ brandProvider(k.icon) || 'product' }} icon, shown in its original colors. Saved with the diagram, not graded.</p>
+          } @else {
+            <p class="dc-help">A drawing to explain your design. It is saved with the diagram but not graded.</p>
+          }
+          @if (!readonly()) {
+            @if (!(k.kind === 'icon' && isBrandIconId(k.icon))) {
+            <h4 class="dc-sub">Color</h4>
+            @if (k.kind === 'icon' && k.color) { <button type="button" class="dc-link dc-help--field" (click)="setSketch(k.id, { color: undefined })">Use the group color</button> }
+            <div class="dc-swatches">
+              @for (c of sketchColors; track c.key) {
+                <button type="button" class="dc-swatch" [class.is-active]="(k.color ?? (k.kind === 'icon' ? '' : 'ink')) === c.key" [style.--sw]="c.hex"
+                        [attr.aria-label]="c.label" [title]="c.label" (click)="setSketchColor(c.key)"></button>
+              }
+            </div>
+            }
+            @if (k.kind === 'rect' || k.kind === 'ellipse') {
+              <label class="dc-field dc-field--check">
+                <input type="checkbox" [checked]="!!k.fill" (change)="setSketch(k.id, { fill: $any($event.target).checked })"><span>Filled</span>
+              </label>
+            }
+            @if (k.kind === 'line' || k.kind === 'arrow') {
+              <h4 class="dc-sub">Path</h4>
+              <div class="dc-seg dc-seg--route" role="group" aria-label="Path">
+                @for (r of routes; track r.key) {
+                  <button type="button" [class.is-active]="routeOf(k) === r.key" [attr.aria-pressed]="routeOf(k) === r.key" (click)="setRoute(k.id, r.key)">{{ r.label }}</button>
+                }
+              </div>
+            }
+            @if (k.kind !== 'text' && k.kind !== 'note' && k.kind !== 'icon') {
+              <label class="dc-field dc-field--check">
+                <input type="checkbox" [checked]="!!k.dashed" (change)="setSketch(k.id, { dashed: $any($event.target).checked })"><span>Dashed line</span>
+              </label>
+            }
+            @if (k.kind !== 'pen') {
+              <label class="dc-field">
+                <span>{{ k.kind === 'text' || k.kind === 'note' ? 'Text' : 'Label' }}</span>
+                <textarea rows="2" [maxLength]="maxSketchText" [value]="k.text ?? ''" [placeholder]="k.kind === 'icon' ? iconLabel(k.icon) : 'Optional'"
+                          (change)="setSketch(k.id, { text: $any($event.target).value })"></textarea>
+              </label>
+            }
+            <div class="dc-actions">
+              <button type="button" class="dc-btn" (click)="reorderSketch('front')">To front</button>
+              <button type="button" class="dc-btn" (click)="reorderSketch('back')">To back</button>
+              <button type="button" class="dc-btn" (click)="duplicateSketch()" [title]="'Duplicate (' + modKey + '+D)'">Duplicate</button>
+              <button type="button" class="dc-btn dc-btn--danger" (click)="deleteSketch()">Delete</button>
+            </div>
+            @if (k.kind === 'line' || k.kind === 'arrow') {
+              <p class="dc-help dc-help--field">Drag an end onto a shape to attach it, or onto one of its dots to pick the side; attached wires follow the shape. Drag the wire or a "+" to add a bend point, drag a bend point to move it, double-click it to remove it. The bar above the canvas changes its path, line, arrowheads, color and label.</p>
+            } @else {
+              <p class="dc-help dc-help--field">Drag to move. Drag a corner or an end to resize. Double-click to edit the text; the bar above the canvas formats it.</p>
+            }
+          }
+        </div>
+      } @else if (selectedNode()) {
+        @let n = selectedNode()!;
         <div class="dc-card">
           <div class="dc-card__head">
             <h3>{{ catalog[n.type].label }}</h3>
             <button type="button" class="dc-link" (click)="select(null)">Close</button>
           </div>
           <p class="dc-help">{{ catalog[n.type].summary }}</p>
+          @if (selectedFindings().length) {
+            <app-coach-cards class="dc-coach-inline" [findings]="selectedFindings()" [compact]="true" [showable]="false" />
+          }
 
           @if (nodeInfo(n); as info) {
             <dl class="dc-stats">
@@ -109,6 +414,9 @@
             </dl>
           }
 
+          <ng-container *ngTemplateOutlet="reason; context: { kind: 'node', id: n.id, why: noteExample(n, 'why'), risk: noteExample(n, 'risk'), noted: hasNote(n) }" />
+
+          <h4 class="dc-sub">Settings</h4>
           <label class="dc-field">
             <span>Name</span>
             <input type="text" [value]="n.label ?? ''" [placeholder]="catalog[n.type].label" [maxLength]="maxLabel"
@@ -179,6 +487,9 @@
             <button type="button" class="dc-link" (click)="select(null)">Close</button>
           </div>
           <p class="dc-help">{{ kindText(e) }}</p>
+          @if (selectedFindings().length) {
+            <app-coach-cards class="dc-coach-inline" [findings]="selectedFindings()" [compact]="true" [showable]="false" />
+          }
           @if (edgeInfo(e); as info) {
             <dl class="dc-stats">
               @if (info.flow.reads) { <div><dt>Reads</dt><dd>{{ fmt(info.flow.reads) }} /s</dd></div> }
@@ -186,6 +497,8 @@
               @if (info.flow.static) { <div><dt>Static files</dt><dd>{{ fmt(info.flow.static) }} /s</dd></div> }
             </dl>
           }
+          <ng-container *ngTemplateOutlet="reason; context: { kind: 'edge', id: e.id, why: 'e.g. The app reads orders from here', risk: 'e.g. If this call is slow, the whole page waits', noted: hasNote(e) }" />
+          <h4 class="dc-sub">Settings</h4>
           @for (p of edgeProps; track p.key) {
             @switch (p.kind) {
               @case ('boolean') {
@@ -218,16 +531,41 @@
           </div>
         </div>
       } @else {
-        @if (!targetsOpen()) {
-          <button type="button" class="dc-btn dc-targets-toggle" (click)="targetsOpen.set(true)" aria-expanded="false">
-            {{ editRequirements() ? 'Targets & estimate' : 'Requirements & estimate' }}
-            @if (problemCount(); as p) { <span class="dc-badge">{{ p }}</span> }
-          </button>
+        @if (panel() === 'none') {
+          <div class="dc-panel-btns">
+            <button type="button" class="dc-btn dc-targets-toggle" (click)="togglePanel('targets')" aria-expanded="false">
+              {{ editRequirements() ? 'Targets & estimate' : 'Requirements & estimate' }}
+              <svg class="dc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <button type="button" class="dc-btn dc-targets-toggle" (click)="togglePanel('coach')" aria-expanded="false">
+              Coach
+              @if (!nodes().length) { } @else if (findings().length) {
+                <span class="dc-badge" [class.dc-badge--warn]="!problems().length">{{ findings().length }}<span class="dc-sr"> to look at</span></span>
+              } @else { <span class="dc-badge dc-badge--ok" aria-label="no problems">✓</span> }
+              <svg class="dc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          </div>
+        } @else if (panel() === 'coach') {
+          <div class="dc-card dc-card--targets">
+            <div class="dc-card__head">
+              <h3>Coach</h3>
+              <button type="button" class="dc-link" (click)="panel.set('none')" aria-expanded="true">Hide <svg class="dc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            </div>
+            @if (!nodes().length) {
+              <p class="dc-help">Add blocks and the coach points out problems as you build.</p>
+            } @else if (!findings().length) {
+              <p class="dc-help dc-coach-ok">No problems found in this design.</p>
+            } @else {
+              <p class="dc-help">What to look at next. "Show on diagram" points at the block.</p>
+              <app-coach-cards [findings]="findings()" [compact]="true" (show)="showFinding($event)" />
+            }
+            <button type="button" class="dc-link dc-card__switch" (click)="panel.set('targets')">{{ editRequirements() ? 'Targets & estimate' : 'Requirements & estimate' }} →</button>
+          </div>
         } @else {
           <div class="dc-card dc-card--targets">
             <div class="dc-card__head">
               <h3>{{ editRequirements() ? 'Your targets' : 'Requirements' }}</h3>
-              <button type="button" class="dc-link" (click)="targetsOpen.set(false)" aria-expanded="true">Hide</button>
+              <button type="button" class="dc-link" (click)="panel.set('none')" aria-expanded="true">Hide <svg class="dc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
             </div>
             @if (editRequirements() && !readonly()) {
               <p class="dc-help">Set the load and targets you're designing for. The estimate checks your diagram against them.</p>
@@ -258,9 +596,51 @@
                 }
               </dl>
             }
+            <button type="button" class="dc-link dc-card__switch" (click)="panel.set('coach')">Coach @if (findings().length) { ({{ findings().length }}) } →</button>
           </div>
         }
       }
     </aside>
   </div>
+
+  <!-- Status bar -->
+  <div class="dc-statusbar">
+    <span>Zoom {{ zoomPct() }}%</span>
+    <span>{{ nodes().length }} {{ nodes().length === 1 ? 'block' : 'blocks' }} · {{ edges().length }} {{ edges().length === 1 ? 'connection' : 'connections' }}@if (sketch().length) { · {{ sketch().length }} {{ sketch().length === 1 ? 'drawing' : 'drawings' }} }</span>
+    @if (selectedLabel(); as l) { <span class="dc-statusbar__sel">Selected: {{ l }}</span> }
+    <span class="dc-statusbar__spacer"></span>
+    @if (!readonly()) {
+      <span class="dc-statusbar__keys" aria-hidden="true">Drag a blue dot to connect · double-click a drawing to edit its text</span>
+    }
+  </div>
+
+  <!-- "Your reasoning" on a block or connection -->
+  <ng-template #reason let-kind="kind" let-id="id" let-why="why" let-risk="risk" let-noted="noted">
+    <details class="dc-reason" [open]="noted || currentStep() === 2">
+      <summary>
+        <span class="dc-reason__title">Your reasoning</span>
+        <span class="dc-reason__state">{{ noted ? 'Written' : 'Why · requirement · trade-off' }}</span>
+        <svg class="dc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <label class="dc-field">
+        <span>Why it's here</span>
+        <textarea rows="2" [maxLength]="maxNote" [placeholder]="why" [value]="noteValue(kind, id, 'why')" [disabled]="readonly()"
+                  (change)="setNoteField(kind, id, 'why', $any($event.target).value)"></textarea>
+      </label>
+      <label class="dc-field">
+        <span>Requirement it supports</span>
+        <input type="text" list="dc-req-choices" [maxLength]="maxNote" placeholder="Pick or type one" [value]="noteValue(kind, id, 'supports')" [disabled]="readonly()"
+               (change)="setNoteField(kind, id, 'supports', $any($event.target).value)">
+      </label>
+      <label class="dc-field">
+        <span>Trade-off or risk</span>
+        <textarea rows="2" [maxLength]="maxNote" [placeholder]="risk" [value]="noteValue(kind, id, 'risk')" [disabled]="readonly()"
+                  (change)="setNoteField(kind, id, 'risk', $any($event.target).value)"></textarea>
+      </label>
+      <p class="dc-help dc-help--field">Not graded. "+ Notes" in the write-up copies all of it there.</p>
+    </details>
+  </ng-template>
+  <datalist id="dc-req-choices">
+    @for (c of reqChoices(); track c) { <option [value]="c"></option> }
+  </datalist>
 </div>

@@ -69,7 +69,7 @@ const playgroundSchema = new Schema<IPlaygroundDocument>(
 
 playgroundSchema.index({ userId: 1, updatedAt: -1 });
 
-playgroundSchema.pre('validate', function (next) {
+playgroundSchema.pre('validate', function () {
   const allowed = PLAYGROUND_FILES[this.runtime] ?? [];
   const badFiles = (files: { name: string }[]) => {
     const names = files.map(f => f.name);
@@ -90,7 +90,6 @@ playgroundSchema.pre('validate', function (next) {
     this.invalidate('questions', `A playground can hold up to ${MAX_QUESTIONS_PER_PLAYGROUND} questions.`);
   }
   if (!this.title?.trim()) this.title = 'Untitled playground';
-  next();
 });
 
 export default mongoose.model<IPlaygroundDocument>('Playground', playgroundSchema);

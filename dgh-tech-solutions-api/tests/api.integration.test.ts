@@ -409,3 +409,25 @@ test('tasks: an optional time can be set, changed and cleared; it is dropped wit
   const undated = await api('POST', '/tasks', tokens.visitor, { title: 'Someday', dueTime: '10:00' });
   assert.equal(undated.body.data.dueTime, undefined);
 });
+
+test('the free preview size is a whole number from 0 to 50', { skip }, async () => {
+  for (const bad of [51, -1, 2.5, 'lots']) {
+    const r = await api('PUT', `/resources/admin/${ids.quiz}`, tokens.pubB, { previewPageLimit: bad });
+    assert.equal(r.status, 400, `previewPageLimit ${bad} should be refused`);
+  }
+  const create = await api('POST', '/resources/admin', tokens.pubB, { title: 'Too Generous', description: 'd', category: 'Interview Questions', type: 'MULTIPLE_CHOICE', isPaid: true, price: 5, previewPageLimit: 500 });
+  assert.equal(create.status, 400);
+
+  const ok = await api('PUT', `/resources/admin/${ids.quiz}`, tokens.pubB, { previewPageLimit: 50 });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.data.previewPageLimit, 50);
+});
+
+test('a preview size stored above 50 still shows at most 50 items', { skip }, async () => {
+  const quiz = await Resource.create({ title: 'Big Quiz', description: 'd', category: 'Multiple Choice Practice', type: 'MULTIPLE_CHOICE', isPaid: true, price: 5, isPublished: true, previewPageLimit: 1000 });
+  await McqQuestion.collection.insertMany(Array.from({ length: 60 }, (_, i) => ({ resourceId: quiz._id, question: `Q${i}?`, correctAnswer: 'A', phase: 1, order: i })));
+  const r = await api('GET', `/resources/${quiz._id}/questions`);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.isPreview, true);
+  assert.equal(r.body.data.length, 50);
+});

@@ -28,7 +28,7 @@
 .facet {
   border: none; padding: 1.1rem 0 0; border-top: 1px solid var(--line);
   display: flex; flex-direction: column; gap: .1rem;
-  legend { float: left; width: 100%; padding: 0; margin-bottom: .5rem; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  legend { float: left; width: 100%; padding: 0; margin-bottom: .5rem; font-size: .75rem; font-weight: 600; color: var(--muted); }
 }
 .facet__opt {
   display: flex; align-items: center; gap: .6rem; padding: .38rem 0;
@@ -39,9 +39,6 @@
   &.is-disabled { color: var(--subtle); cursor: default; }
 }
 .facet__n { margin-left: auto; font-size: .78rem; color: var(--subtle); }
-.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; font-style: normal; }
-.dot--live { background: var(--live); }
-.dot--self { background: var(--self); }
 
 .filters__help {
   padding: 1rem; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line);

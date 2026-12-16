@@ -1,0 +1,82 @@
+<div class="qs" role="search">
+  <label class="qs__field">
+    <span class="sr-only">Search questions</span>
+    <svg class="qs__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input type="search" class="qs__input" [value]="query()" (input)="onInput($any($event.target).value)" (keydown.escape)="clear()"
+           [placeholder]="placeholder()" autocomplete="off" maxlength="80" aria-controls="qs-results" />
+    @if (searching()) { <span class="qs__spin" aria-hidden="true"></span> }
+  </label>
+
+  <div id="qs-results" class="qs__results" aria-live="polite">
+    @let list = hits();
+    @if (failed()) {
+      <p class="qs__note">Search isn't available right now. Try again in a moment.</p>
+    } @else if (list) {
+      @if (!list.length) {
+        <p class="qs__note">No questions match "{{ query().trim() }}".</p>
+      } @else {
+        <ul class="qs__list">
+          @for (h of list; track h._id) {
+            <li class="qs__hit" [class.is-locked]="h.locked">
+              <div class="qs__main">
+                @if (h.locked) {
+                  <span class="qs__title">@for (p of parts(h.title); track $index) {@if (p.hit) {<mark class="qs__mark">{{ p.text }}</mark>} @else {<span>{{ p.text }}</span>}}</span>
+                } @else {
+                  <a class="qs__title" [routerLink]="['/hands-on', h.slug]">@for (p of parts(h.title); track $index) {@if (p.hit) {<mark class="qs__mark">{{ p.text }}</mark>} @else {<span>{{ p.text }}</span>}}</a>
+                }
+                <span class="qs__meta">
+                  <span class="qs__chip">{{ levelLabels[h.level] }}</span>
+                  @if (h.folder) { <span>{{ h.folder.title }}</span> }
+                  <span class="qs__status" [class.is-passed]="h.status === 'PASSED'">
+                    @if (h.locked) { <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> }
+                    {{ status(h) }}
+                  </span>
+                </span>
+                @if (h.summary) { <span class="qs__sum">@for (p of parts(h.summary); track $index) {@if (p.hit) {<mark class="qs__mark">{{ p.text }}</mark>} @else {<span>{{ p.text }}</span>}}</span> }
+              </div>
+
+              <div class="qs__act">
+                @if (!h.locked) {
+                  <a class="btn btn--secondary qs__btn" [routerLink]="['/hands-on', h.slug]">{{ h.status ? 'Continue' : 'Practice' }}</a>
+                } @else if (!userAuth.isLoggedIn()) {
+                  <a class="btn btn--secondary qs__btn" routerLink="/login" [queryParams]="signInParams()">Sign in to unlock</a>
+                } @else if (h.earlyUnlocksLeft === 0) {
+                  <span class="qs__hint">{{ limitHint(h.earlyUnlock) }}</span>
+                } @else {
+                  <button type="button" class="btn btn--primary qs__btn" (click)="unlock(h)" [disabled]="unlocking() === h.slug">
+                    {{ unlocking() === h.slug ? 'Unlocking…' : 'Unlock and practice' }}
+                  </button>
+                  @if (h.earlyUnlocksLeft !== null) { <span class="qs__hint">{{ h.earlyUnlocksLeft }} of {{ maxEarly }} early unlocks left</span> }
+                }
+              </div>
+
+              @if (refused(); as r) {
+                @if (r.slug === h.slug) {
+                  <div class="qs__refused" role="alert">
+                    <p>{{ r.message }}</p>
+                    @if (r.open.length) {
+                      <p>Still to practice:</p>
+                      <ul class="qs__owed">
+                        @for (o of r.open; track o.slug) {
+                          <li><a [routerLink]="['/hands-on', o.slug]">{{ o.title }}</a> <span>{{ o.attempts }} of {{ practiseAttempts }} tries · locks again {{ when(o.expiresAt) }}</span></li>
+                        }
+                      </ul>
+                    }
+                    @if (r.windowEndsAt) { <p>More unlocks from {{ when(r.windowEndsAt) }}.</p> }
+                  </div>
+                }
+              }
+            </li>
+          }
+        </ul>
+        @if (userAuth.isLoggedIn() && anyLocked(list)) {
+          <p class="qs__note">Unlocking opens only that question. You can request up to {{ maxEarly }} questions early in each path every 24 hours. Give each one {{ practiseAttempts }} tries or a pass within 24 hours to keep it open; otherwise it locks again and you'll need to request it again. The solution still opens after you pass or make 3 attempts.</p>
+          @let info = unlockInfo(list);
+          @if (info && info.toPractise.length) {
+            <p class="qs__note">Still to practice: @for (o of info.toPractise; track o.slug; let last = $last) {<a [routerLink]="['/hands-on', o.slug]">{{ o.title }}</a> ({{ o.attempts }} of {{ practiseAttempts }} tries, locks again {{ when(o.expiresAt) }})@if (!last) {, }}</p>
+          }
+        }
+      }
+    }
+  </div>
+</div>

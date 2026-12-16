@@ -1,4 +1,4 @@
-/** Advanced questions 14–25: production patterns. Forms, media, scrolling, nesting, intrinsic layout, print, components, colour, capstone. */
+/** Advanced questions 14–25: production patterns. Forms, media, scrolling, nesting, intrinsic layout, print, components, color, capstone. */
 import { js, question, test, type HtmlExercise } from './build';
 import { BANNER, PHOTO, PORTRAIT } from './assets';
 
@@ -264,7 +264,7 @@ assert(fs.querySelector('legend') && fs.querySelector('legend').textContent.trim
   assertEqual(_css(_q(d, '.slide'), 'scroll-snap-align'), 'start', 'Slide scroll-snap-align');
   assertEqual(_css(c, 'overscroll-behavior-x'), 'contain', 'overscroll-behavior-x');
 });`),
-      test('The carousel is a labelled, focusable region', js`const c = document.querySelector('.carousel');
+      test('The carousel is a labeled, focusable region', js`const c = document.querySelector('.carousel');
 assertEqual(c.getAttribute('role'), 'region', 'role');
 assertEqual(c.getAttribute('aria-label'), 'Featured trips', 'aria-label');
 assertEqual(c.getAttribute('tabindex'), '0', 'tabindex');`),
@@ -444,7 +444,7 @@ assertEqual(c.getAttribute('tabindex'), '0', 'tabindex');`),
     tests: [
       test('The card looks exactly the same', js`await _at(1000, d => {
   const c = _q(d, '.card');
-  assertEqual(_css(_q(d, '.card h2'), 'color'), _rgb(d, '#0f766e'), 'Heading colour');
+  assertEqual(_css(_q(d, '.card h2'), 'color'), _rgb(d, '#0f766e'), 'Heading color');
   _near(_px(_q(d, '.meta'), 'font-size'), 14, 0.1, '.meta font-size (px)');
   assertEqual(_px(c, 'padding-left'), 32, 'Padding at 1000px (px)');
   const undo = _state(c, 'hover');
@@ -592,7 +592,7 @@ body {
 }, { print: true });
 await _at(800, d => assert(_css(_q(d, 'nav'), 'display') !== 'none', 'On screen the nav should still show'));`),
       test('Print is black on white', js`await _at(800, d => {
-  assertEqual(_css(d.body, 'color'), 'rgb(0, 0, 0)', 'Text colour when printing');
+  assertEqual(_css(d.body, 'color'), 'rgb(0, 0, 0)', 'Text color when printing');
   assertEqual(_css(d.body, 'background-color'), 'rgb(255, 255, 255)', 'Background when printing');
 }, { print: true });`),
       test('Printed links show their address', js`await _at(800, d => {
@@ -674,7 +674,7 @@ await _at(800, d => assert(!/attr|example/.test(_css(_q(d, 'a[href^="http"]'), '
   outline-offset: 2px;
 }`),
     tests: [
-      test('It is still a labelled checkbox, with role="switch"', js`const i = document.querySelector('.switch__input');
+      test('It is still a labeled checkbox, with role="switch"', js`const i = document.querySelector('.switch__input');
 assert(i && i.type === 'checkbox', 'Keep the <input type="checkbox">');
 assertEqual(i.getAttribute('role'), 'switch', 'role of the input');
 assert(i.labels && i.labels.length && /Email alerts/.test(i.labels[0].textContent), 'Keep it inside its label');`),
@@ -693,8 +693,8 @@ assert(i.labels && i.labels.length && /Email alerts/.test(i.labels[0].textConten
   const off = read();
   i.checked = true;
   _settle(d);
-  assertEqual(on[0], _rgb(d, '#15803d'), 'Track colour when on');
-  assertEqual(off[0], _rgb(d, '#94a3b8'), 'Track colour when off');
+  assertEqual(on[0], _rgb(d, '#15803d'), 'Track color when on');
+  assertEqual(off[0], _rgb(d, '#94a3b8'), 'Track color when off');
   _near(on[1] - off[1], 20, 0.5, 'The knob should move 1.25rem when switched on (px)');
   assert(/["']{2}/.test(_css(i, 'content', '::before')), 'Draw the knob with ::before and content: ""');
 });`),
@@ -707,7 +707,7 @@ assert(i.labels && i.labels.length && /Email alerts/.test(i.labels[0].textConten
 });`),
     ],
     hints: [
-      '`appearance: none` removes the native look but keeps the behaviour; `::before` works on it in modern browsers.',
+      '`appearance: none` removes the native look but keeps the behavior; `::before` works on it in modern browsers.',
       'Never rebuild a switch from `<div>`s: you\'d have to re-create keyboard support, form submission and the label click.',
     ],
   }),
@@ -865,7 +865,7 @@ assert(!document.querySelector('.nav .active'), 'Remove the active class: style 
   assertEqual(_px(a, 'border-bottom-width'), 2, 'Current link bottom border (px)');
   assert(Number(_css(_q(d, '.nav a:not([aria-current])'), 'font-weight')) < 700, 'Other links stay normal');
 });`),
-      test('The nav is labelled "Main"', js`assertEqual(document.querySelector('nav.nav').getAttribute('aria-label'), 'Main', 'aria-label of the nav');`),
+      test('The nav is labeled "Main"', js`assertEqual(document.querySelector('nav.nav').getAttribute('aria-label'), 'Main', 'aria-label of the nav');`),
       test('On a phone the links scroll inside the nav', js`await _at(360, d => {
   _noScroll(d);
   const ul = _q(d, '.nav ul'), lis = _qa(d, '.nav li').map(_r);
@@ -880,14 +880,14 @@ assert(!document.querySelector('.nav .active'), 'Remove the active class: style 
   }),
 
   question(L, {
-    n: 24, title: 'Derive colours with color-mix()', slug: 'color-mix', topic: 'theming',
-    summary: 'Generate hover and tint colours from one brand variable with color-mix(), so a theme is one line.',
-    question: 'Derive the button\'s hover colour and the soft badge colours from `--brand`, so changing one variable re-themes everything.',
+    n: 24, title: 'Derive colors with color-mix()', slug: 'color-mix', topic: 'theming',
+    summary: 'Generate hover and tint colors from one brand variable with color-mix(), so a theme is one line.',
+    question: 'Derive the button\'s hover color and the soft badge colors from `--brand`, so changing one variable re-themes everything.',
     details: [
-      '`.btn:hover`: `background-color: color-mix(in srgb, var(--brand), black 20%)`, the brand colour with 20% black mixed in.',
+      '`.btn:hover`: `background-color: color-mix(in srgb, var(--brand), black 20%)`, the brand color with 20% black mixed in.',
       '`.badge`: `background-color: color-mix(in srgb, var(--brand) 12%, white)` (a light tint) and `color: color-mix(in srgb, var(--brand), black 45%)` (a dark shade that stays readable on the tint).',
-      'No hard-coded hex colours in those three declarations: when `--brand` changes, they follow. The tests switch `--brand` to red and check.',
-      '`in oklch` mixes in a perceptual colour space and often gives nicer results; `in srgb` is predictable and fine here.',
+      'No hard-coded hex colors in those three declarations: when `--brand` changes, they follow. The tests switch `--brand` to red and check.',
+      '`in oklch` mixes in a perceptual color space and often gives nicer results; `in srgb` is predictable and fine here.',
     ],
     html: `<button type="button" class="btn">Upgrade</button>
 <span class="badge">New</span>`,
@@ -923,14 +923,14 @@ assert(!document.querySelector('.nav .active'), 'Remove the active class: style 
   color: color-mix(in srgb, var(--brand), black 45%);
 }`),
     tests: [
-      test('Hover is a darker shade of the brand colour', js`await _at(800, d => {
+      test('Hover is a darker shade of the brand color', js`await _at(800, d => {
   const b = _q(d, '.btn');
   const undo = _state(b, 'hover');
   const hover = _pix(d, _css(b, 'background-color'));
   undo();
   const brand = _pix(d, '#0d9488'), want = _pix(d, 'color-mix(in srgb, #0d9488, black 20%)');
-  assert(_lum(hover) < _lum(brand), 'The hover colour should be darker than --brand');
-  hover.forEach((v, i) => _near(v, want[i], 3, 'Hover colour channel ' + 'RGB'[i]));
+  assert(_lum(hover) < _lum(brand), 'The hover color should be darker than --brand');
+  hover.forEach((v, i) => _near(v, want[i], 3, 'Hover color channel ' + 'RGB'[i]));
 });`),
       test('The badge has a light tint and a dark readable text', js`await _at(800, d => {
   const s = _q(d, '.badge');
@@ -947,7 +947,7 @@ assert(!document.querySelector('.nav .active'), 'Remove the active class: style 
     const hover = _pix(d, _css(b, 'background-color'));
     undo();
     const want = _pix(d, 'color-mix(in srgb, #be123c, black 20%)');
-    hover.forEach((v, i) => _near(v, want[i], 3, 'Hover colour channel ' + 'RGB'[i] + ' after changing --brand'));
+    hover.forEach((v, i) => _near(v, want[i], 3, 'Hover color channel ' + 'RGB'[i] + ' after changing --brand'));
     const tint = _pix(d, _css(s, 'background-color'));
     assert(tint[0] > tint[1] + 5, 'The badge tint should turn reddish when --brand is red: use var(--brand) in color-mix()');
   } finally { root.style.removeProperty('--brand'); }
@@ -968,7 +968,7 @@ assert(!document.querySelector('.nav .active'), 'Remove the active class: style 
       'Structure: a skip link as the first element (`<a class="skip-link" href="#main">Skip to content</a>`, shown on focus), `<header>` with `<nav aria-label="Main">`, `<main id="main">`, `<footer>`. Keep exactly one `<h1>`.',
       'Fluid heading: `h1` from `2rem` at phone widths to `3.5rem` on big screens, with `clamp()` and a `rem` + `vw` middle value.',
       'Features: `.features` is a grid of `repeat(auto-fit, minmax(15rem, 1fr))`, one column at 360px and three at 1000px.',
-      'Theme: colours from custom properties (`--bg`, `--text`) with a dark version in `@media (prefers-color-scheme: dark)`; 4.5:1 text contrast in both.',
+      'Theme: colors from custom properties (`--bg`, `--text`) with a dark version in `@media (prefers-color-scheme: dark)`; 4.5:1 text contrast in both.',
       'Motion: the hero fades in with an animation, which is switched off under `prefers-reduced-motion: reduce`.',
       'Focus: links show a visible `:focus-visible` outline. Nothing scrolls sideways at 360px.',
     ],
@@ -1134,7 +1134,7 @@ h1 {
       test('Landmarks, one h1 and a skip link', js`const first = document.body.querySelector('a, button, input');
 assert(first && first.classList.contains('skip-link') && first.getAttribute('href') === '#main', 'Start <body> with <a class="skip-link" href="#main">');
 assert(document.querySelector('main#main'), 'Wrap the content in <main id="main">');
-assert(document.querySelector('header nav[aria-label]'), 'Put a labelled <nav aria-label="Main"> in a <header>');
+assert(document.querySelector('header nav[aria-label]'), 'Put a labeled <nav aria-label="Main"> in a <header>');
 assert(document.querySelector('footer'), 'Use <footer> for the copyright line');
 assertEqual(document.querySelectorAll('h1').length, 1, 'Number of <h1>');
 await _at(1000, d => {

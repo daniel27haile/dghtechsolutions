@@ -7,12 +7,13 @@ import {
 import { DOCUMENT } from '@angular/common';
 import { Resource, ResourceCategory } from '../../../../core/models';
 
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 const PAGE_SIZE = 8;
 
 @Component({
   selector: 'app-resource-contents-modal',
   standalone: true,
-  imports: [],
+  imports: [IconComponent, ],
   templateUrl: './resource-contents-modal.component.html',
   styleUrls: ['./resource-contents-modal.component.scss'],
 })

@@ -17,6 +17,7 @@ import User from '../models/User';
 import Exercise from '../models/Exercise';
 import ExerciseFolder from '../models/ExerciseFolder';
 import { exerciseSamples } from '../scripts/exerciseSamples';
+import { shareToken } from '../services/shareLinks';
 
 const BASE_URI = process.env.TEST_MONGO_URI ?? '';
 const skip = !BASE_URI ? 'TEST_MONGO_URI not set' : !/test/i.test(new URL(BASE_URI).pathname) ? 'TEST_MONGO_URI database name must contain "test"' : false;
@@ -64,12 +65,12 @@ before(async () => {
     Exercise.create({ ...sql, slug, title: slug, level, folderId: folder._id, isPublished: true, sortOrder, ...extra });
   const e1 = await mk('f-easy-1', 'Beginner', 1);
   const e2 = await mk('f-easy-2', 'Beginner', 2);
-  await mk('f-medium-1', 'Intermediate', 1);
+  const m1 = await mk('f-medium-1', 'Intermediate', 1);
   await mk('f-easy-draft', 'Beginner', 3, { isPublished: false });
   await Exercise.create({ ...sql, slug: 'f-in-hidden', title: 'In hidden folder', folderId: hidden._id, isPublished: true });
   await Exercise.create({ ...sql, slug: 'f-standalone', title: 'Standalone', isPublished: true });
 
-  Object.assign(ids, { folder: String(folder._id), hidden: String(hidden._id), e1: String(e1._id), e2: String(e2._id) });
+  Object.assign(ids, { folder: String(folder._id), hidden: String(hidden._id), e1: String(e1._id), e2: String(e2._id), medium1: String(m1._id) });
   Object.assign(tokens, {
     admin: jwt.sign({ id: String(admin._id) }, SECRET, { expiresIn: '1h' }),
     learner: jwt.sign({ id: String(learner._id), type: 'user' }, SECRET, { expiresIn: '1h' }),
@@ -112,9 +113,9 @@ test('folder detail returns levels in order with notes and published questions i
   assert.equal(easy.level, 'Beginner');
   assert.equal(easy.notes[0].title, 'Reading data');
   assert.equal(easy.doneMessage, 'Well done');
-  // Signed out: only the first question is open; the rest keep their place without content.
-  assert.deepEqual(easy.exercises.map((e: any) => [e.slug, e.locked]), [['f-easy-1', false], ['', true]]);
-  assert.deepEqual(medium.exercises.map((e: any) => [e.slug, e.title, e.locked]), [['', '', true]]);
+  // Signed out: the first 3 Easy questions are a free preview; later levels keep their place and title, without content.
+  assert.deepEqual(easy.exercises.map((e: any) => [e.slug, e.locked]), [['f-easy-1', false], ['f-easy-2', false]]);
+  assert.deepEqual(medium.exercises.map((e: any) => [e.slug, !!e.title, e.summary, e.locked]), [['f-medium-1', true, '', true]]);
   assert.deepEqual([easy.locked, medium.locked, advanced.locked], [false, true, true]);
   assert.equal(advanced.exercises.length, 0);
   for (const e of easy.exercises) { assert.equal(e.tests, undefined); assert.equal(e.solutionFiles, undefined); }
@@ -148,14 +149,15 @@ test('questions open one at a time, and each level opens when the one before is 
   let [easy, medium] = d.body.data.levels;
   assert.deepEqual(easy.exercises.map((e: any) => e.locked), [false, false]);
   assert.equal(medium.locked, true);
-  assert.equal(medium.exercises[0].slug, '');
+  assert.equal(medium.exercises[0].summary, '', 'a locked question shows its title only');
 
   const locked = await api('GET', '/exercises/f-medium-1', tokens.learner);
   assert.equal(locked.status, 200);
   assert.equal(locked.body.data.locked, true);
   assert.equal(locked.body.data.lockReason, 'order');
   assert.equal(locked.body.data.blockedBy.slug, 'f-easy-2');
-  assert.equal(locked.body.data.title, '');
+  assert.ok(locked.body.data.title, 'the title stays visible');
+  assert.equal(locked.body.data.summary, '');
   assert.equal(locked.body.data.instructions, undefined);
   assert.equal(locked.body.data.tests, undefined);
 
@@ -165,13 +167,33 @@ test('questions open one at a time, and each level opens when the one before is 
   assert.equal((await api('GET', '/exercises/f-medium-1/solution', tokens.learner)).status, 403);
 
   const list = await api('GET', '/exercises', tokens.learner);
-  assert.ok(!list.body.data.some((e: any) => e.slug === 'f-medium-1'), 'a locked question is not listed by slug');
+  // A locked question is listed by title (as in search) but with none of its content.
+  const lockedRow = list.body.data.find((e: any) => e.slug === 'f-medium-1');
+  assert.deepEqual([lockedRow.locked, !!lockedRow.title, lockedRow.summary, lockedRow.tests, lockedRow.instructions], [true, true, '', undefined, undefined]);
   assert.equal(list.body.data.filter((e: any) => e.locked).length, 1);
 
-  // Signed out, the second question points back to the first.
-  const anon = await api('GET', '/exercises/f-easy-2');
+  // Signed out: the Easy preview is open; past it, a question points back to the first.
+  assert.equal((await api('GET', '/exercises/f-easy-2')).body.data.locked, false);
+  const anon = await api('GET', '/exercises/f-medium-1');
   assert.equal(anon.body.data.lockReason, 'order');
   assert.equal(anon.body.data.blockedBy.slug, 'f-easy-1');
+
+  // Share links: an open question carries a token; a link with it opens that one question for anyone.
+  const easyTok = (await api('GET', '/exercises/f-easy-1')).body.data.shareToken;
+  assert.equal(typeof easyTok, 'string');
+  assert.equal((await api('GET', `/exercises/f-medium-1?share=${easyTok}`)).body.data.locked, true, 'a token opens only its own question');
+  assert.equal((await api('GET', '/exercises/f-medium-1?share=not-a-real-token-xxxxx')).body.data.locked, true);
+  process.env.JWT_SECRET = SECRET;
+  const medTok = shareToken(ids.medium1);
+  const shared = await api('GET', `/exercises/f-medium-1?share=${medTok}`);
+  assert.deepEqual([shared.body.data.locked, shared.body.data.shared, !!shared.body.data.instructions], [false, true, true]);
+  assert.equal((await api('GET', `/exercises/f-medium-1?share=${medTok}`, tokens.learner)).body.data.shared, true);
+  assert.equal((await api('PUT', '/exercises/f-medium-1/progress', tokens.learner, { files: [], share: easyTok })).status, 403);
+  assert.equal((await api('PUT', '/exercises/f-medium-1/progress', tokens.learner, { result: { passed: 0, total: 1 }, share: medTok })).status, 200);
+  // Saved progress keeps it open without the link; the solution still needs a pass or 3 tries.
+  const kept = await api('GET', '/exercises/f-medium-1', tokens.learner);
+  assert.deepEqual([kept.body.data.locked, kept.body.data.shared], [false, false]);
+  assert.equal((await api('GET', '/exercises/f-medium-1/solution', tokens.learner)).body.code, 'SOLUTION_LOCKED');
 
   // Passing the last Easy question unlocks Medium.
   assert.equal((await api('PUT', '/exercises/f-easy-2/progress', tokens.learner, { result: { passed: 2, total: 2 } })).status, 200);
@@ -254,4 +276,33 @@ test('admin: only an empty folder can be deleted; a language change needs an emp
   assert.equal(lang.status, 400);
   const empty = await api('POST', '/exercises/admin/folders', tokens.admin, { title: 'Empty', runtime: 'sql' });
   assert.equal((await api('DELETE', `/exercises/admin/folders/${empty.body.data._id}`, tokens.admin)).status, 200);
+});
+
+test('link previews: questions and paths get their own Open Graph card; hidden ones get the generic card', { skip }, async () => {
+  const text = async (url: string) => { const r = await fetch(BASE + url); return { status: r.status, type: r.headers.get('content-type') ?? '', body: await r.text() }; };
+  const q = await text('/share/hands-on/f-easy-1?share=abcdefghij_klmnopqrst');
+  assert.equal(q.status, 200);
+  assert.match(q.type, /text\/html/);
+  assert.match(q.body, /<meta property="og:title" content="f-easy-1 \| PostgreSQL question · Easy">/);
+  assert.match(q.body, /<meta property="og:url" content="[^"]*\/hands-on\/f-easy-1\?share=abcdefghij_klmnopqrst">/, 'the share token survives the click');
+  assert.match((await text('/share/hands-on/f-easy-1?share=%22%3E%3Cscript%3E')).body, /og:url" content="[^"]*\/hands-on\/f-easy-1">/, 'a bad token is dropped');
+  assert.match((await text('/share/hands-on/f-in-hidden')).body, /og:title" content="Hands-on coding practice/);
+  assert.match((await text('/share/hands-on/f-easy-draft')).body, /og:title" content="Hands-on coding practice/);
+  assert.match((await text('/share/hands-on/playground')).body, /og:title" content="Hands-on coding practice/);
+  const p = await text('/share/hands-on/path/sql-path');
+  assert.match(p.body, /og:title" content="SQL path \| \d+ free practice questions"/);
+
+  // Each card points at its own image, versioned by the last edit.
+  const img = /og:image" content="[^"]*(\/api\/share\/image\/q\/f-easy-1\.png\?v=[a-z0-9]+)"/.exec(q.body);
+  assert.ok(img, 'question card has its own og:image');
+  assert.match(p.body, /og:image" content="[^"]*\/api\/share\/image\/path\/sql-path\.png\?v=/);
+  for (const url of [img![1].replace(/^\/api/, ''), '/share/image/path/sql-path.png', '/share/image/q/f-in-hidden.png', '/share/image/hands-on.png']) {
+    const r = await fetch(BASE + url);
+    const bytes = Buffer.from(await r.arrayBuffer());
+    assert.equal(r.status, 200, url);
+    assert.equal(r.headers.get('content-type'), 'image/png', url);
+    assert.equal(bytes.subarray(1, 4).toString(), 'PNG', url);
+    assert.equal(bytes.readUInt32BE(16), 1200, `${url} width`);
+    assert.equal(bytes.readUInt32BE(20), 630, `${url} height`);
+  }
 });

@@ -376,7 +376,7 @@ export default function App() {
     ],
     hints: [
       'You need two pieces of state: what is being typed, and what was submitted.',
-      'A form\'s default behaviour is to reload the page; `event.preventDefault()` stops it.',
+      'A form\'s default behavior is to reload the page; `event.preventDefault()` stops it.',
       'Copy the typed name into the "submitted" state inside the submit handler.',
     ],
   }),
@@ -628,7 +628,7 @@ export default function App() {
     question: 'Create a dropdown of colors and display the selected color.',
     details: [
       'Show a `<select>` with the options **Red**, **Green** and **Blue** (use the same text as each option\'s value)',
-      'Show a `<p>` reading **Selected color: Red** at the start, and update it when another colour is chosen',
+      'Show a `<p>` reading **Selected color: Red** at the start, and update it when another color is chosen',
     ],
     starter: `import { useState } from 'react';
 
@@ -662,8 +662,8 @@ export default function App() {
 }`,
     tests: [
       test('Offers Red, Green and Blue', `const v = await fresh();\nassertEqual(texts(one(v, 'select', 'a <select>'), 'option'), ['Red', 'Green', 'Blue'], 'The options');`),
-      test('Shows Red at the start', `const v = await fresh();\nassertEqual(${pText('Selected color')}, 'Selected color: Red', 'The selected colour');`),
-      test('Shows the colour that is chosen', `const v = await fresh();\nawait typeInto(one(v, 'select', 'a <select>'), 'Blue');\nassertEqual(${pText('Selected color')}, 'Selected color: Blue', 'After choosing Blue');`),
+      test('Shows Red at the start', `const v = await fresh();\nassertEqual(${pText('Selected color')}, 'Selected color: Red', 'The selected color');`),
+      test('Shows the color that is chosen', `const v = await fresh();\nawait typeInto(one(v, 'select', 'a <select>'), 'Blue');\nassertEqual(${pText('Selected color')}, 'Selected color: Blue', 'After choosing Blue');`),
     ],
     hints: [
       'A `<select>` works like a text input: `value` from state, `onChange` to update it.',
@@ -676,7 +676,7 @@ export default function App() {
     summary: 'Add a checkbox for a newsletter preference and display whether it is selected.',
     question: 'Add a checkbox for a newsletter preference and display whether it is selected.',
     details: [
-      'Show a checkbox labelled **Subscribe to newsletter**, unticked at the start',
+      'Show a checkbox labeled **Subscribe to newsletter**, unticked at the start',
       'Below it, a `<p>` reads **Subscribed: No**, or **Subscribed: Yes** while the box is ticked',
     ],
     starter: `import { useState } from 'react';

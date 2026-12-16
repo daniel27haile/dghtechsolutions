@@ -1,6 +1,6 @@
 ## Level overview
 
-The Medium level is about writing code that works **well**: fast enough for large inputs, correct on edge cases, and organised so it's easy to change. You'll write classic algorithms, data structures, classes and closures, your first async code, and interactive page components.
+The Medium level is about writing code that works **well**: fast enough for large inputs, correct on edge cases, and organized so it's easy to change. You'll write classic algorithms, data structures, classes and closures, your first async code, and interactive page components.
 
 Some tests now use large inputs (100,000 items) with a time limit. A solution that is correct but loops inside a loop will fail them, and that is on purpose.
 

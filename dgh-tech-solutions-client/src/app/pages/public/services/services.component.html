@@ -3,7 +3,6 @@
   <div class="container sv-hero__grid">
     <div>
       <nav class="crumbs" aria-label="Breadcrumb"><a routerLink="/">Home</a><span aria-hidden="true">/</span><span>Services</span></nav>
-      <p class="overline">Services for businesses</p>
       <h1 id="sv-title">{{ content()?.title || 'Software, AI and cloud engineering for growing businesses' }}</h1>
       <p class="lead">{{ content()?.subtitle || 'We design, build and run web applications, AI assistants and cloud infrastructure — with the same engineering standards we teach in our courses.' }}</p>
       <div class="sv-hero__actions">
@@ -47,11 +46,11 @@
           <div class="sv-line__body">
             <div>
               <p class="sv-line__label">What's included</p>
-              <ul class="sv-checks">@for (o of s.outcomes; track o) { <li>{{ o }}</li> }</ul>
+              <ul class="sv-list-plain">@for (o of s.outcomes; track o) { <li>{{ o }}</li> }</ul>
             </div>
             <div>
               <p class="sv-line__label">Typical stack</p>
-              <p class="sv-stack">{{ s.stack.join(' · ') }}</p>
+              <p class="sv-stack">{{ s.stack.join(', ') }}</p>
               <a routerLink="/contact" [queryParams]="{ type: s.contactType, service: s.id }" class="link-arrow sv-line__cta">
                 Discuss this service
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -70,7 +69,6 @@
     <div class="container">
       <div class="section-head">
         <div class="section-head__text">
-          <span class="overline">Packages</span>
           <h2 id="pkg-title">Service packages</h2>
           <p>Defined engagements for common needs.</p>
         </div>
@@ -80,7 +78,7 @@
           <article class="sv-pkg">
             <h3>{{ p.title }}</h3>
             <p>{{ p.shortDescription }}</p>
-            @if (p.features?.length) { <ul class="sv-checks">@for (f of p.features!; track f) { <li>{{ f }}</li> }</ul> }
+            @if (p.features?.length) { <ul class="sv-list-plain">@for (f of p.features!; track f) { <li>{{ f }}</li> }</ul> }
             <a routerLink="/contact" [queryParams]="{ type: 'project', service: p.title }" class="link-arrow">Ask about this package</a>
           </article>
         }
@@ -94,15 +92,13 @@
   <div class="container">
     <div class="section-head">
       <div class="section-head__text">
-        <span class="overline">How we work</span>
         <h2 id="process-title">A clear process from first call to launch</h2>
         <p>No surprises: you see the scope before we start and the progress as we build.</p>
       </div>
     </div>
     <ol class="sv-steps">
-      @for (s of steps; track s.title; let i = $index) {
+      @for (s of steps; track s.title) {
         <li>
-          <span class="sv-steps__n">{{ i + 1 }}</span>
           <h3>{{ s.title }}</h3>
           <p>{{ s.desc }}</p>
         </li>
@@ -116,7 +112,6 @@
   <div class="container">
     <div class="section-head">
       <div class="section-head__text">
-        <span class="overline">Selected work</span>
         <h2 id="work-title">Projects we've delivered</h2>
       </div>
     </div>
@@ -126,7 +121,7 @@
           <p class="sv-work__type">{{ w.type }}</p>
           <h3>{{ w.title }}</h3>
           <p>{{ w.desc }}</p>
-          <p class="sv-stack">{{ w.tags.join(' · ') }}</p>
+          <p class="sv-stack">{{ w.tags.join(', ') }}</p>
         </article>
       }
     </div>
@@ -137,7 +132,6 @@
 <section class="section section--surface" aria-labelledby="stack-title">
   <div class="container sv-split">
     <div>
-      <span class="overline">Technology</span>
       <h2 id="stack-title">Tools we work with every day</h2>
       <p class="sv-muted">We choose established, well-supported technologies so your product stays maintainable long after launch.</p>
     </div>
@@ -156,7 +150,6 @@
 <section class="section" aria-labelledby="faq-title">
   <div class="container sv-split">
     <div>
-      <span class="overline">FAQ</span>
       <h2 id="faq-title">Working with us</h2>
       <div class="sv-faq">
         @for (f of faqs; track f.q; let i = $index) {

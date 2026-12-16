@@ -564,7 +564,7 @@ _eq(await _forbid(['all', 'allSettled', 'race', 'any'], () => promiseAll([1, 'tw
   });
 }`,
     tests: [
-      test('The first to fulfil wins', js`_fn(typeof promiseRace, 'promiseRace');
+      test('The first to fulfill wins', js`_fn(typeof promiseRace, 'promiseRace');
 const c = _clock();
 try {
   const later = (ms, v) => new Promise(r => setTimeout(() => r(v), ms));

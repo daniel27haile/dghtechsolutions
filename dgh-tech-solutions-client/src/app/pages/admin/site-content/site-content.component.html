@@ -2,11 +2,11 @@
 
   <div class="page-header">
     <div>
-      <h1>Site Content</h1>
+      <h1>Site content</h1>
       <p class="page-sub">Edit the text and copy displayed on every public page.</p>
     </div>
     @if (saved()) {
-      <span class="saved-badge">&#10003; Saved!</span>
+      <span class="saved-badge">Changes saved</span>
     }
   </div>
 
@@ -69,7 +69,7 @@
             <!-- Body copy -->
             @if (activeBlock.showBody) {
               <div class="form-group">
-                <label>Body Content</label>
+                <label>Body content</label>
                 <textarea formControlName="body" class="form-control" rows="5"
                           placeholder="Longer body copy shown in this section..."></textarea>
               </div>
@@ -106,24 +106,24 @@
               <div class="field-divider">Call-to-Action Buttons</div>
               <div class="row-2">
                 <div class="form-group">
-                  <label>Primary Button Label</label>
+                  <label>Primary button label</label>
                   <input formControlName="primaryButtonText" class="form-control"
-                         placeholder="e.g. Get Started" />
+                         placeholder="e.g. Get started" />
                 </div>
                 <div class="form-group">
-                  <label>Primary Button URL</label>
+                  <label>Primary button URL</label>
                   <input formControlName="primaryButtonUrl" class="form-control"
                          placeholder="/contact" />
                 </div>
               </div>
               <div class="row-2">
                 <div class="form-group">
-                  <label>Secondary Button Label</label>
+                  <label>Secondary button label</label>
                   <input formControlName="secondaryButtonText" class="form-control"
                          placeholder="e.g. View Services" />
                 </div>
                 <div class="form-group">
-                  <label>Secondary Button URL</label>
+                  <label>Secondary button URL</label>
                   <input formControlName="secondaryButtonUrl" class="form-control"
                          placeholder="/services" />
                 </div>
@@ -135,12 +135,12 @@
               <div class="field-divider">Contact Information</div>
               <div class="row-2">
                 <div class="form-group">
-                  <label>Email Address</label>
+                  <label>Email address</label>
                   <input formControlName="email" class="form-control" type="email"
                          placeholder="info@dghtechsolutions.com" />
                 </div>
                 <div class="form-group">
-                  <label>Phone Number</label>
+                  <label>Phone number</label>
                   <input formControlName="phone" class="form-control"
                          placeholder="+1 (555) 123-4567" />
                 </div>
@@ -152,7 +152,7 @@
                          placeholder="Within 24 hours" />
                 </div>
                 <div class="form-group">
-                  <label>Availability Hours</label>
+                  <label>Availability hours</label>
                   <input formControlName="availability" class="form-control"
                          placeholder="Mon–Fri, 9am–6pm EST" />
                 </div>
@@ -165,7 +165,7 @@
 
             <div class="form-actions">
               <button type="submit" class="btn-save" [disabled]="saving()">
-                {{ saving() ? 'Saving...' : 'Save Changes' }}
+                {{ saving() ? 'Saving...' : 'Save changes' }}
               </button>
               <span class="save-hint">Changes only affect this block.</span>
             </div>

@@ -56,7 +56,7 @@ export const LEVELS: LevelContent[] = [
     notes: [
       { title: 'Overview, state design and forms', content: notes('medium-1-state-forms.md') },
       { title: 'Lists, tables and API data', content: notes('medium-2-lists-data.md') },
-      { title: 'Routing, context, custom hooks and memoisation', content: notes('medium-3-routing-context-hooks.md') },
+      { title: 'Routing, context, custom hooks and memoization', content: notes('medium-3-routing-context-hooks.md') },
     ],
     checklist: notes('medium-checklist.md'),
     doneMessage: "You've finished the Medium level. Sharing state, validating forms, loading data safely and writing your own hooks is what makes React apps grow cleanly. One level to go.",

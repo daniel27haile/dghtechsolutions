@@ -1,40 +1,53 @@
 import { Component, computed, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { IconComponent, IconName } from '../../shared/components/icon/icon.component';
 
-const ADMIN_NAV = [
-  { path: '/admin/dashboard',    label: 'Dashboard',    icon: '⊞' },
-  { path: '/admin/services',     label: 'Services',     icon: '◉' },
-  { path: '/admin/courses',      label: 'Courses',      icon: '▤' },
-  { path: '/admin/enrollments',  label: 'Enrollments',  icon: '◩' },
-  { path: '/admin/exercises',    label: 'Exercises',    icon: '▣' },
-  { path: '/admin/resources',    label: 'Resources',    icon: '◈' },
-  { path: '/admin/progress',     label: 'Progress',     icon: '⊙' },
-  { path: '/admin/coupons',      label: 'Coupons',      icon: '◇' },
-  { path: '/admin/publishers',   label: 'Publishers',   icon: '◐' },
-  { path: '/admin/affiliates',   label: 'Affiliates',   icon: '◑' },
-  { path: '/admin/payouts',      label: 'Payouts',      icon: '◒' },
-  { path: '/admin/messages',     label: 'Messages',     icon: '◎' },
-  { path: '/admin/qr-codes',     label: 'QR Codes',     icon: '▦' },
-  { path: '/admin/site-content', label: 'Site Content', icon: '◫' },
-  { path: '/admin/settings',     label: 'Settings',     icon: '◌' },
+interface NavLink { path: string; label: string; icon: IconName; }
+interface NavGroup { title?: string; links: NavLink[]; }
+
+const ADMIN_NAV: NavGroup[] = [
+  { links: [{ path: '/admin/dashboard', label: 'Dashboard', icon: 'layout-dashboard' }] },
+  { title: 'Teaching', links: [
+    { path: '/admin/courses',     label: 'Courses',          icon: 'graduation-cap' },
+    { path: '/admin/enrollments', label: 'Enrollments',      icon: 'users' },
+    { path: '/admin/exercises',   label: 'Exercises',        icon: 'code' },
+    { path: '/admin/resources',   label: 'Study materials',  icon: 'book-open' },
+    { path: '/admin/progress',    label: 'Progress',         icon: 'trending-up' },
+  ] },
+  { title: 'Learners', links: [
+    { path: '/admin/messages',      label: 'Messages',      icon: 'inbox' },
+    { path: '/admin/announcements', label: 'Announcements', icon: 'megaphone' },
+  ] },
+  { title: 'Business', links: [
+    { path: '/admin/services',   label: 'Services',   icon: 'briefcase' },
+    { path: '/admin/coupons',    label: 'Coupons',    icon: 'badge-percent' },
+    { path: '/admin/publishers', label: 'Publishers', icon: 'file-text' },
+    { path: '/admin/affiliates', label: 'Affiliates', icon: 'handshake' },
+    { path: '/admin/payouts',    label: 'Payouts',    icon: 'wallet' },
+    { path: '/admin/qr-codes',   label: 'QR codes',   icon: 'qr-code' },
+  ] },
+  { title: 'Site', links: [
+    { path: '/admin/site-content', label: 'Site content', icon: 'layout-template' },
+    { path: '/admin/settings',     label: 'Settings',     icon: 'settings' },
+  ] },
 ];
 
-const PUBLISHER_NAV = [
-  { path: '/admin/publisher-dashboard', label: 'Dashboard',    icon: '⊞' },
-  { path: '/admin/resources',           label: 'My Resources', icon: '◈' },
-  { path: '/admin/coupons',             label: 'Coupons',      icon: '◇' },
-  { path: '/admin/payouts',             label: 'Payouts',      icon: '◒' },
-];
+const PUBLISHER_NAV: NavGroup[] = [{ links: [
+  { path: '/admin/publisher-dashboard', label: 'Dashboard',          icon: 'layout-dashboard' },
+  { path: '/admin/resources',           label: 'My study materials', icon: 'book-open' },
+  { path: '/admin/coupons',             label: 'Coupons',            icon: 'badge-percent' },
+  { path: '/admin/payouts',             label: 'Payouts',            icon: 'wallet' },
+] }];
 
-const AFFILIATE_NAV = [
-  { path: '/admin/affiliate-dashboard', label: 'My dashboard', icon: '⊞' },
-];
+const AFFILIATE_NAV: NavGroup[] = [{ links: [
+  { path: '/admin/affiliate-dashboard', label: 'My dashboard', icon: 'layout-dashboard' },
+] }];
 
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent],
   templateUrl: './admin-layout.component.html',
   styleUrls: ['./admin-layout.component.scss'],
 })
@@ -61,7 +74,7 @@ export class AdminLayoutComponent {
   isPublisher = computed(() => this.auth.currentAdmin()?.role === 'publisher');
   isAffiliate = computed(() => this.auth.currentAdmin()?.role === 'affiliate');
   brandLabel  = computed(() => this.isPublisher() ? 'Publisher' : this.isAffiliate() ? 'Affiliate' : 'Admin');
-  navLinks    = computed(() => this.isPublisher() ? PUBLISHER_NAV : this.isAffiliate() ? AFFILIATE_NAV : ADMIN_NAV);
+  navGroups   = computed(() => this.isPublisher() ? PUBLISHER_NAV : this.isAffiliate() ? AFFILIATE_NAV : ADMIN_NAV);
   displayName = computed(() =>
     this.auth.currentAdmin()?.fullName || this.auth.currentAdmin()?.email || this.brandLabel()
   );

@@ -5,7 +5,8 @@ import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models';
 import {
   AdminExercise, AdminExerciseFolder, AdminExerciseRow, AdminFolderRow, ExerciseDetail, ExerciseFile, ExerciseFolderDetail,
-  ExerciseFolderSummary, ExerciseLevel, ExerciseProgress, ExerciseRuntime, ExerciseSummary, PracticeSummary,
+  ExerciseFolderSummary, ExerciseLevel, ExerciseProgress, ExerciseRuntime, ExerciseSearchHit, ExerciseSummary, PracticeSummary,
+  UnlockResult, EarlyQuestions,
 } from '../models/exercise';
 import { localDay } from '../utils/dates';
 
@@ -30,12 +31,25 @@ export class ExerciseService {
     return this.http.get<ApiResponse<ExerciseFolderDetail>>(`${this.base}/folders/${encodeURIComponent(slug)}`);
   }
 
-  get(slug: string): Observable<ApiResponse<ExerciseDetail>> {
-    return this.http.get<ApiResponse<ExerciseDetail>>(`${this.base}/${encodeURIComponent(slug)}`);
+  /** Search every path by title, summary or tag; locked questions are included. */
+  search(q: string, folderId?: string): Observable<ApiResponse<ExerciseSearchHit[]>> {
+    let params = new HttpParams().set('q', q);
+    if (folderId) params = params.set('folder', folderId);
+    return this.http.get<ApiResponse<ExerciseSearchHit[]>>(`${this.base}/search`, { params });
+  }
+
+  /** Open one locked question ahead of its turn (409 UNLOCK_LIMIT when the path's early unlocks are used up). */
+  unlock(slug: string): Observable<ApiResponse<UnlockResult>> {
+    return this.http.post<ApiResponse<UnlockResult>>(`${this.base}/${encodeURIComponent(slug)}/unlock`, {});
+  }
+
+  /** `share`: the token from a share link, which opens the question even when it is locked. */
+  get(slug: string, share?: string | null): Observable<ApiResponse<ExerciseDetail>> {
+    return this.http.get<ApiResponse<ExerciseDetail>>(`${this.base}/${encodeURIComponent(slug)}`, share ? { params: { share } } : {});
   }
 
   /** Save the learner's code and/or the result of a test run ("Check"). */
-  saveProgress(slug: string, body: { files?: ExerciseFile[]; result?: { passed: number; total: number } }): Observable<ApiResponse<ExerciseProgress>> {
+  saveProgress(slug: string, body: { files?: ExerciseFile[]; result?: { passed: number; total: number }; share?: string }): Observable<ApiResponse<ExerciseProgress>> {
     // A check result is logged against the learner's own calendar day (for "this week" activity).
     const payload = body.result ? { ...body, day: localDay() } : body;
     return this.http.put<ApiResponse<ExerciseProgress>>(`${this.base}/${encodeURIComponent(slug)}/progress`, payload);
@@ -44,6 +58,11 @@ export class ExerciseService {
   /** The signed-in learner's practice overview (progress, continue, suggestion, last 7 days). */
   mySummary(): Observable<ApiResponse<PracticeSummary>> {
     return this.http.get<ApiResponse<PracticeSummary>>(`${this.base}/me/summary`, { params: { today: localDay() } });
+  }
+
+  /** The signed-in learner's questions opened early: still to practise, and those that locked again. */
+  myEarly(): Observable<ApiResponse<EarlyQuestions>> {
+    return this.http.get<ApiResponse<EarlyQuestions>>(`${this.base}/me/early`);
   }
 
   solution(slug: string): Observable<ApiResponse<{ files: ExerciseFile[] }>> {

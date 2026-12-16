@@ -33,11 +33,12 @@ browser may ask you to accept it the first time (or run `docker compose exec cad
 ```bash
 docker compose ps                      # status and health
 docker compose logs -f backend         # API logs (also: frontend, caddy)
-docker compose restart backend         # after editing dgh-tech-solutions-api/.env
+docker compose up -d --force-recreate backend   # after editing dgh-tech-solutions-api/.env
+                                       # (`restart` keeps the old environment: it doesn't re-read .env)
 docker compose up -d --build frontend  # rebuild one service
 docker compose down                    # stop everything
 curl -k https://localhost/api/health   # → {"success":true,"db":"connected",...}
-docker compose exec backend npm run preflight   # verify MongoDB / Stripe / S3 configuration
+docker compose exec backend node dist/scripts/preflight.js   # verify MongoDB / Stripe / S3 configuration
 ```
 
 ## Images

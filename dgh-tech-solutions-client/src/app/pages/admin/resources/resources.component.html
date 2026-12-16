@@ -1,10 +1,10 @@
 <div class="admin-page">
   <div class="page-header">
     <div>
-      <h1>{{ isPublisher() ? 'My Resources' : 'Resources' }}</h1>
-      <p class="page-sub">{{ resources().length }} resource{{ resources().length !== 1 ? 's' : '' }}{{ isPublisher() ? '' : ' total' }}</p>
+      <h1>{{ isPublisher() ? 'My study materials' : 'Study materials' }}</h1>
+      <p class="page-sub">{{ resources().length }} {{ resources().length === 1 ? 'item' : 'items' }}{{ isPublisher() ? '' : ' in total' }}</p>
     </div>
-    <button class="btn btn--primary" (click)="openNew()">+ New Resource</button>
+    <button class="btn btn--primary" (click)="openNew()"><app-icon name="plus" [size]="15" /> New study material</button>
   </div>
 
   @if (errorMsg()) {
@@ -18,9 +18,9 @@
     </div>
   } @else if (resources().length === 0) {
     <div class="empty-panel">
-      <p class="empty-title">{{ isPublisher() ? 'No resources yet' : 'No resources yet' }}</p>
-      <p class="empty-text">{{ isPublisher() ? 'Create your first resource to start earning.' : 'Add your first learning resource to get started.' }}</p>
-      <button class="btn btn--primary" (click)="openNew()">+ {{ isPublisher() ? 'Create Resource' : 'Add Resource' }}</button>
+      <p class="empty-title">No study materials yet</p>
+      <p class="empty-text">{{ isPublisher() ? 'Create your first study material to start earning.' : 'Add a PDF guide, quiz, flashcard set or bundle.' }}</p>
+      <button class="btn btn--primary" (click)="openNew()"><app-icon name="plus" [size]="15" /> New study material</button>
     </div>
 
   } @else if (isPublisher()) {
@@ -33,7 +33,7 @@
             <th>Type</th>
             <th>Price</th>
             <th>Students</th>
-            <th>Units Sold</th>
+            <th>Units sold</th>
             <th>Rating</th>
             <th>Revenue</th>
             <th>Status</th>
@@ -88,8 +88,8 @@
               <td class="td-dim updated-cell">{{ r.updatedAt | date:'MMM d, y' }}</td>
               <td class="actions-cell">
                 @if (canEdit(r)) {
-                  <button class="btn-icon" (click)="openEdit(r)" title="Edit">&#9998;</button>
-                  <button class="btn-icon danger" (click)="delete(r._id!)" title="Delete">&#10005;</button>
+                  <button class="btn-icon" (click)="openEdit(r)" title="Edit" aria-label="Edit"><app-icon name="pencil" [size]="15" /></button>
+                  <button class="btn-icon danger" (click)="delete(r._id!)" title="Delete" aria-label="Delete"><app-icon name="trash" [size]="15" /></button>
                 }
               </td>
             </tr>
@@ -142,7 +142,7 @@
               <td>
                 <button class="toggle-btn" [class.active]="r.isFeatured" (click)="toggleFeatured(r)"
                   [title]="r.isFeatured ? 'Remove from featured' : 'Mark as featured'">
-                  {{ r.isFeatured ? '★' : '☆' }}
+                  <app-icon name="star" [size]="16" [filled]="!!r.isFeatured" />
                 </button>
               </td>
               <td>
@@ -152,8 +152,8 @@
               </td>
               <td class="order-cell">{{ r.displayOrder ?? 0 }}</td>
               <td class="actions-cell">
-                <button class="btn-icon" (click)="openEdit(r)" title="Edit resource">&#9998;</button>
-                <button class="btn-icon danger" (click)="delete(r._id!)" title="Delete resource">&#10005;</button>
+                <button class="btn-icon" (click)="openEdit(r)" title="Edit" aria-label="Edit"><app-icon name="pencil" [size]="15" /></button>
+                <button class="btn-icon danger" (click)="delete(r._id!)" title="Delete" aria-label="Delete"><app-icon name="trash" [size]="15" /></button>
               </td>
             </tr>
           }

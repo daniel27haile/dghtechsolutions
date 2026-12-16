@@ -1,6 +1,7 @@
+import { RunConsoleComponent } from '../run-console/run-console.component';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, OnDestroy, ViewChild,
-  computed, inject, signal,
+  computed, inject, signal, viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
@@ -10,7 +11,7 @@ import { ExerciseService } from '../../../../core/services/exercise.service';
 import { UserAuthService } from '../../../../core/services/user-auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
-  ExerciseDetail, ExerciseFile, ExerciseProgress, ExerciseTest, RUNTIME_LABELS,
+  ExerciseDetail, ExerciseFile, ExerciseProgress, ExerciseTest, FREE_PREVIEW, MAX_EARLY_UNLOCKS, PRACTISE_ATTEMPTS, RUNTIME_LABELS,
 } from '../../../../core/models/exercise';
 import { renderInstructions } from '../runtime/instructions';
 import { LogLine, TestResult, mergeFiles } from '../runtime/program';
@@ -20,6 +21,7 @@ import { ExerciseFolderDetail, ExerciseSummary, LEVEL_LABELS } from '../../../..
 import { folderPosition, levelKey } from '../runtime/folders';
 import { SqlResultsComponent } from '../sql-results/sql-results.component';
 import { LangIconComponent } from '../../../../shared/components/lang-icon/lang-icon.component';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { CodeRunner, PythonState, isPreviewRuntime } from '../runtime/code-runner';
 import { Monaco, configureLanguages, editorFontOptions, languageFor, loadMonaco } from '../runtime/monaco';
 import { DesignDoc, Requirements, analyseDesign, parseDesign } from '../runtime/design/model';
@@ -27,6 +29,14 @@ import { serializeDesign } from '../runtime/design/editor';
 import { DesignCanvasComponent } from '../design-canvas/design-canvas.component';
 import { SplitHandleDirective } from '../split-pane/split-handle.directive';
 import { summaryLines } from '../runtime/design/summary';
+import { CoachFinding, coachFindings } from '../runtime/design/coach';
+import { mergeNotes, writeUpForPreview } from '../runtime/design/notes';
+import { renderWriteUp } from '../runtime/design/writeup-render';
+import { WriteUpHtmlDirective } from '../split-pane/write-up-html.directive';
+import { CoachCardsComponent } from '../design-canvas/coach-cards.component';
+import { BriefPanel } from '../split-pane/brief-panel';
+import { ShareMenuComponent } from '../../../../shared/components/share-menu/share-menu.component';
+import { rememberShare, sharedTokenFor } from '../runtime/share';
 
 type OutputTab = 'preview' | 'console' | 'tests';
 type SaveState = 'idle' | 'saving' | 'saved' | 'local' | 'error';
@@ -50,14 +60,20 @@ function clearDraft(slug: string): void {
 export { mergeFiles };
 
 /** Whether the design side panel (write-up) is open; remembered in this browser. */
-function readPaneOpen(): boolean {
-  try { return localStorage.getItem('dgh_design_pane_open') !== '0'; } catch { return true; }
+/** System design layout: the write-up only, both side by side, or the canvas only. */
+export type DesignView = 'doc' | 'both' | 'canvas';
+function readDesignView(): DesignView {
+  try {
+    const v = localStorage.getItem('dgh_design_view');
+    if (v === 'doc' || v === 'both' || v === 'canvas') return v;
+    return localStorage.getItem('dgh_design_pane_open') === '0' ? 'canvas' : 'both';
+  } catch { return 'both'; }
 }
 
 @Component({
   selector: 'app-exercise',
   standalone: true,
-  imports: [RouterLink, SqlResultsComponent, LangIconComponent, DesignCanvasComponent, SplitHandleDirective],
+  imports: [RunConsoleComponent, RouterLink, SqlResultsComponent, LangIconComponent, IconComponent, DesignCanvasComponent, SplitHandleDirective, CoachCardsComponent, WriteUpHtmlDirective, ShareMenuComponent],
   templateUrl: './exercise.component.html',
   styleUrl: './exercise.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -113,6 +129,8 @@ export class ExerciseComponent implements OnDestroy {
   readonly position = signal<{ index: number; total: number; prev: ExerciseSummary | null; next: ExerciseSummary | null } | null>(null);
   /** The exercise's folder (Easy → Medium → Advanced path), when it belongs to one. */
   readonly folder = signal<ExerciseFolderDetail | null>(null);
+  /** Questions in this question's path: the sign-up invitation says how many an account unlocks. */
+  readonly pathTotal = computed(() => this.folder()?.levels.reduce((n, l) => n + l.exercises.length, 0) ?? 0);
   /** Where this question sits in its folder level, counting a pass that just happened. */
   readonly folderPos = computed(() => {
     const f = this.folder(), ex = this.exercise();
@@ -159,19 +177,70 @@ export class ExerciseComponent implements OnDestroy {
   readonly designSummary = computed(() => summaryLines(this.designAnalysis()));
   readonly showCanvas = computed(() => this.isDesign());
   private applyingCanvas = false;
+  private canvasRef = viewChild(DesignCanvasComponent);
+  /** The coach's cards for the Analysis tab (the same ones the canvas shows). */
+  readonly designFindings = computed(() => {
+    const d = this.shownDesign();
+    return d ? coachFindings(d, this.designAnalysis()) : [];
+  });
+  showOnDiagram(f: CoachFinding): void { this.canvasRef()?.show(f.targets); }
+
+  /** The brief on the left: resizable, and can be hidden to give the work more room. */
+  readonly brief = new BriefPanel();
+
+  // ── Write-up: Preview and "Add diagram notes" ──
+  readonly writeUpPreview = signal(false);
+  readonly writeUpHtml = signal('');
+  toggleWriteUpPreview(): void {
+    const on = !this.writeUpPreview();
+    if (on) this.refreshPreview();
+    this.writeUpPreview.set(on);
+  }
+  /** Renders the write-up shown in the editor (yours, or the model answer) and its diagrams. */
+  private refreshPreview(): void {
+    this.writeUpHtml.set(renderWriteUp(writeUpForPreview(this.editor?.getModel()?.getValue() ?? '')));
+  }
+  /** Copies the reasoning written on the diagram into answer.md (only its "Design notes" section). */
+  addDiagramNotes(): void {
+    const model = this.models.get('answer.md'), d = this.designDoc();
+    if (!model || !d || this.viewingSolution()) return;
+    const r = mergeNotes(model.getValue(), d);
+    if (!r.count) { this.toast.show('No reasoning yet. Select a block on the diagram and fill in "Your reasoning".', 'info', 4500); return; }
+    // An edit (not setValue), so Undo in the write-up brings the old text back.
+    model.pushEditOperations([], [{ range: model.getFullModelRange(), text: r.text }], () => null);
+    this.writeUpPreview.set(false);
+    this.showPane('answer.md');
+    this.toast.show(`Added the reasoning from ${r.count} ${r.count === 1 ? 'block or connection' : 'blocks and connections'} to your write-up.`, 'success');
+  }
 
   // ── Design side panel (write-up or JSON) beside the canvas ──
-  readonly paneOpen = signal(readPaneOpen());
+  readonly designView = signal<DesignView>(readDesignView());
+  readonly paneOpen = computed(() => this.designView() !== 'canvas');
+  readonly designViews: { key: DesignView; label: string; title: string }[] = [
+    { key: 'doc', label: 'Document', title: 'Only the write-up' },
+    { key: 'both', label: 'Both', title: 'The diagram and the write-up side by side' },
+    { key: 'canvas', label: 'Canvas', title: 'Only the diagram' },
+  ];
+  setDesignView(v: DesignView): void {
+    this.designView.set(v);
+    try { localStorage.setItem('dgh_design_view', v); } catch { /* storage unavailable */ }
+    if (v !== 'canvas') queueMicrotask(() => this.editor?.layout?.());
+  }
   readonly paneWidth = signal(360);
+  /** Height of the output panel under the editor in px, set by dragging its handle; 0 = the layout's default split. */
+  readonly outputHeight = signal(0);
   readonly workNoun = computed(() => this.isDesign() ? 'design' : 'code');
   setPaneOpen(open: boolean): void {
-    this.paneOpen.set(open);
-    try { localStorage.setItem('dgh_design_pane_open', open ? '1' : '0'); } catch { /* storage unavailable */ }
+    if (open) { if (this.designView() === 'canvas') this.setDesignView('both'); }
+    else this.setDesignView('canvas');
   }
   /** Show answer.md or design.json in the side panel (opening it if hidden). */
   showPane(name: string): void {
+    if (name !== 'answer.md') this.writeUpPreview.set(false);
     this.setPaneOpen(true);
     this.openFile(name);
+    // The model answer is read, not edited: show it formatted.
+    if (name === 'answer.md' && this.viewingSolution()) { this.refreshPreview(); this.writeUpPreview.set(true); }
     queueMicrotask(() => this.editor?.focus());
   }
 
@@ -214,7 +283,9 @@ export class ExerciseComponent implements OnDestroy {
     this.position.set(null);
     this.folder.set(null);
 
-    this.api.get(slug).subscribe({
+    // A share link (?share=…) opens this question; it is remembered for the visit so saves still work.
+    const share = rememberShare(slug, this.route.snapshot.queryParamMap.get('share'));
+    this.api.get(slug, share).subscribe({
       next: res => {
         if (seq !== this.loadSeq) return;
         const ex = res.data!;
@@ -305,7 +376,7 @@ export class ExerciseComponent implements OnDestroy {
             fixedOverflowWidgets: true,
             ariaLabel: 'Code editor',
           });
-          this.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => this.zone.run(() => this.execute('run')));
+          this.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => this.zone.run(() => this.execute(this.isDesign() ? 'check' : 'run')));
           this.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter, () => this.zone.run(() => this.execute('check')));
           this.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => this.zone.run(() => this.flushSave()));
         }
@@ -399,7 +470,8 @@ export class ExerciseComponent implements OnDestroy {
       return;
     }
     this.saveState.set('saving');
-    this.api.saveProgress(ex.slug, { files, ...(result ? { result } : {}) }).subscribe({
+    const share = ex.shared ? sharedTokenFor(ex.slug) : null;
+    this.api.saveProgress(ex.slug, { files, ...(result ? { result } : {}), ...(share ? { share } : {}) }).subscribe({
       next: res => {
         if (this.exercise()?.slug !== ex.slug) return;
         this.progress.set(res.data ?? null);
@@ -418,6 +490,43 @@ export class ExerciseComponent implements OnDestroy {
   }
 
   signInParams(): Record<string, string> { return { returnUrl: this.router.url }; }
+
+  // ── Opening a locked question early (interview prep) ─────────────────────
+  readonly maxEarly = MAX_EARLY_UNLOCKS;
+  readonly freePreview = FREE_PREVIEW;
+
+  // ── Sharing ───────────────────────────────────────────────────────────────
+  /** Link that opens this question for whoever follows it (even if it is still locked for them). */
+  shareUrl(ex: ExerciseDetail): string { return `/hands-on/${ex.slug}` + (ex.shareToken ? `?share=${encodeURIComponent(ex.shareToken)}` : ''); }
+  /** Message for sharing right after a pass. */
+  challengeText(ex: ExerciseDetail): string {
+    const what = ex.runtime === 'design' ? 'System design' : this.labels[ex.runtime];
+    return `I just solved "${ex.title}" (${what}, ${this.levelLabels[ex.level]}) on DGH Tech Solutions. Can you?`;
+  }
+  shareText(ex: ExerciseDetail): string {
+    const what = ex.runtime === 'design' ? 'design question' : `${this.labels[ex.runtime]} question`;
+    return `Try this ${what} on DGH Tech Solutions: ${ex.title}`;
+  }
+  readonly practiseAttempts = PRACTISE_ATTEMPTS;
+  /** When an early-opened question locks again, e.g. "Sat 14:05". */
+  practiseByLabel(iso: string): string {
+    return new Date(iso).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+  readonly unlocking = signal(false);
+
+  unlockEarly(slug: string): void {
+    if (this.unlocking()) return;
+    this.unlocking.set(true);
+    this.api.unlock(slug).subscribe({
+      next: () => { this.unlocking.set(false); this.toast.show('Question unlocked. Good luck with the practice!', 'success'); this.load(slug); },
+      error: err => {
+        this.unlocking.set(false);
+        const body = err?.error ?? {};
+        const open = (body.open ?? []).map((o: { title: string }) => o.title).join(', ');
+        this.toast.show((body.message || 'This question could not be opened.') + (open ? ` Opened early: ${open}.` : ''), 'error', 7000);
+      },
+    });
+  }
 
   // ── Running ────────────────────────────────────────────────────────────────
   private resetOutput(): void {
@@ -525,11 +634,13 @@ export class ExerciseComponent implements OnDestroy {
     this.viewingSolution.set(true);
     this.editor?.updateOptions({ readOnly: true });
     this.openFile(this.activeFile() || this.fileNames()[0]);
+    if (this.activeFile() === 'answer.md') { this.refreshPreview(); this.writeUpPreview.set(true); }
   }
 
   closeSolution(): void {
     if (!this.viewingSolution()) return;
     this.viewingSolution.set(false);
+    this.writeUpPreview.set(false);
     this.editor?.updateOptions({ readOnly: false });
     const name = this.activeFile();
     this.activeFile.set('');
@@ -553,6 +664,7 @@ export class ExerciseComponent implements OnDestroy {
     this.designDoc.set(null);
     this.solutionDesign.set(null);
     this.designError.set('');
+    this.writeUpPreview.set(false);
     this.saveState.set('idle');
     this.editorState.set('loading');
     // Python stays warm across exercises; it is only stopped when the page closes.

@@ -40,6 +40,12 @@
 
 .field-error { font-size: .78rem; color: var(--clr-danger); }
 
+.opt-in {
+  display: flex; gap: .6rem; align-items: flex-start; cursor: pointer;
+  font-size: .85rem; line-height: 1.45; color: var(--muted);
+  input { margin: .15rem 0 0; width: 16px; height: 16px; accent-color: var(--brand); flex-shrink: 0; cursor: pointer; }
+}
+
 .btn-auth {
   margin-top: .5rem; padding: .85rem; border: none; border-radius: 12px;
   background: var(--clr-primary); color: #fff; font-size: 1rem;

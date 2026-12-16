@@ -29,11 +29,11 @@ type FormMode = 'create' | 'edit' | null;
           <h2 class="form-title">{{ formMode() === 'create' ? 'Create Publisher' : 'Edit Publisher' }}</h2>
           <div class="row-2">
             <div class="form-group">
-              <label>Full Name *</label>
+              <label>Full name *</label>
               <input class="form-control" [(ngModel)]="f.fullName" placeholder="Jane Doe" />
             </div>
             <div class="form-group">
-              <label>Publisher Display Name</label>
+              <label>Publisher display name</label>
               <input class="form-control" [(ngModel)]="f.publisherName" placeholder="Jane's Tech Hub" />
             </div>
           </div>
@@ -67,7 +67,7 @@ type FormMode = 'create' | 'edit' | null;
           @if (formError()) { <div class="alert-error">{{ formError() }}</div> }
           <div class="form-actions">
             <button class="btn btn-primary btn-sm" [disabled]="formSaving()" (click)="submitForm()">
-              {{ formSaving() ? 'Saving...' : (formMode() === 'create' ? 'Create Publisher' : 'Save Changes') }}
+              {{ formSaving() ? 'Saving...' : (formMode() === 'create' ? 'Create Publisher' : 'Save changes') }}
             </button>
             <button class="btn btn-ghost btn-sm" (click)="closeForm()">Cancel</button>
           </div>
@@ -88,7 +88,7 @@ type FormMode = 'create' | 'edit' | null;
               <tr>
                 <th>Name</th>
                 <th>Email</th>
-                <th>Publisher Name</th>
+                <th>Publisher name</th>
                 <th>Affiliate commission</th>
                 <th>Status</th>
                 <th>Joined</th>
@@ -141,7 +141,7 @@ type FormMode = 'create' | 'edit' | null;
     .table-wrap { background:#fff; border:1px solid #e5e7eb; border-radius:12px; overflow-x:auto; }
     .data-table { width:100%; border-collapse:collapse; font-size:var(--fs-md); }
     .data-table thead tr { background:#f9fafb; border-bottom:1px solid #e5e7eb; }
-    .data-table th { padding:.75rem 1rem; text-align:left; font-size:var(--fs-sm); font-weight:700; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; }
+    .data-table th { padding:.75rem 1rem; text-align:left; font-size:var(--fs-sm); font-weight:700; color:var(--clr-text-muted); white-space:nowrap; }
     .data-table td { padding:.85rem 1rem; border-bottom:1px solid #f3f4f6; vertical-align:middle; }
     .data-table tr:last-child td { border-bottom:none; }
     .row-inactive td { opacity:.55; }

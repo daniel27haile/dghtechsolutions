@@ -161,11 +161,11 @@ export const redirect = async (req: Request, res: Response, next: NextFunction):
       res.status(404).send('QR code not found or inactive.'); return;
     }
 
+    // Only what the scan statistics use (time and code). The visitor's IP address and browser string
+    // were stored here before but never read; not keeping them is what the privacy policy promises.
     QrScan.create({
       qrCodeId:  qrCode._id,
-      userAgent: req.get('user-agent')?.slice(0, 500) || '',
       referrer:  req.get('referrer')?.slice(0, 500)  || '',
-      ip:        req.ip?.slice(0, 45) || '',
     }).catch(() => { /* ignore scan recording errors */ });
 
     res.redirect(302, qrCode.destinationUrl);

@@ -1,6 +1,6 @@
 /**
  * The "System Design: Beginner to Advanced" exercise folder: details, its three levels
- * (Easy 20, Medium 25, Advanced 30 questions) and their notes.
+ * (Easy 20, Medium 27, Advanced 35 questions) and their notes.
  *
  * Every question is runtime "design": a diagram (design.json) checked by the in-browser analysis,
  * plus an ungraded write-up (answer.md). See build.ts. Verify with
@@ -65,6 +65,6 @@ export const LEVELS: LevelContent[] = [
       { title: 'Events, reliability, security and operations', content: notes('advanced-2-events-operations.md') },
     ],
     checklist: notes('advanced-checklist.md'),
-    doneMessage: "You've finished the Advanced level and the whole path: 75 designs, from connecting a client to a database to multi-region systems with error budgets, sagas and data residency. You can now reason about the trade-offs senior engineers make every day. Well done.",
+    doneMessage: "You've finished the Advanced level and the whole path: 82 designs, from connecting a client to a database to multi-region systems, sagas, data residency and the classic interview systems (file sync, video streaming, ride-hailing, a web crawler). You can now reason about the trade-offs senior engineers make every day. Well done.",
   },
 ];

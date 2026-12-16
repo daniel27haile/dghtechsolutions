@@ -6,7 +6,8 @@ import mongoose, { Schema, Document, Types } from 'mongoose';
  * is client-side: fine for practice, not for certification.
  *
  * - javascript / typescript: files run in a Web Worker; tests are JavaScript.
- * - python: files run in Pyodide (WebAssembly) in a Web Worker; tests are Python.
+ * - python: files run in Pyodide (WebAssembly) in a Web Worker; tests are Python. NumPy, pandas,
+ *   Matplotlib and scikit-learn can be imported (the client serves them; see py-packages.json).
  * - web / react: files render in a sandboxed iframe; tests are JavaScript run
  *   against the rendered page (document, window).
  * - sql: PostgreSQL (PGlite, WebAssembly) in a Web Worker. `setupSql` creates the
@@ -26,7 +27,8 @@ export const RUNTIME_FILE_PATTERN: Record<ExerciseRuntime, RegExp> = {
   javascript: /^[\w-]+\.js$/,
   typescript: /^[\w-]+\.ts$/,
   // input.txt: the lines a program's input() calls read, as if the learner typed them.
-  python:     /^(?:[\w-]+\.py|input\.txt)$/,
+  // .csv: data files a program reads (pandas.read_csv('sales.csv')).
+  python:     /^(?:[\w-]+\.(?:py|csv)|input\.txt)$/,
   web:        /^[\w-]+\.(html|css|js)$/,
   react:      /^[\w-]+\.(jsx|tsx|css)$/,
   sql:        /^[\w-]+\.sql$/,
@@ -40,7 +42,9 @@ export const RUNTIME_FILE_PATTERN: Record<ExerciseRuntime, RegExp> = {
 export const DESIGN_BLOCK_TYPES = [
   'client', 'cdn', 'loadBalancer', 'apiGateway', 'appServer', 'worker', 'realtimeGateway', 'authService', 'idService',
   'cache', 'sqlDatabase', 'nosqlStore', 'objectStorage', 'searchIndex', 'queue', 'scheduler', 'externalService',
-  'monitoring', 'secretsManager',
+  'monitoring', 'secretsManager', 'llmApi', 'gpuModelServer', 'modelGateway', 'semanticCache', 'embeddingService',
+  'vectorDatabase', 'reranker', 'guardrails', 'agentOrchestrator', 'featureStore', 'modelRegistry', 'trainingPipeline',
+  'evaluationPipeline',
 ] as const;
 export const MAX_DESIGN_BLOCKS = 60;
 export const MAX_DESIGN_CONNECTIONS = 120;
@@ -150,7 +154,7 @@ const exerciseSchema = new Schema<IExerciseDocument>(
 
 exerciseSchema.index({ isPublished: 1, sortOrder: 1 });
 
-exerciseSchema.pre('validate', function (next) {
+exerciseSchema.pre('validate', function () {
   if (this.isModified('slug') && this.slug) this.slug = slugify(this.slug);
   if (!this.slug) this.slug = slugify(this.title) || `exercise-${String(this._id).slice(-8)}`;
 
@@ -169,7 +173,6 @@ exerciseSchema.pre('validate', function (next) {
       if (problem) { this.invalidate('starterFiles', problem); break; }
     }
   }
-  next();
 });
 
 export default mongoose.model<IExerciseDocument>('Exercise', exerciseSchema);

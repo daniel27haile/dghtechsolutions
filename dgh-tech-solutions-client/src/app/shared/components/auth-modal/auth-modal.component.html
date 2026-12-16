@@ -39,7 +39,7 @@
         <!-- Context message for checkout -->
         @if (authModalSvc.pendingAction() === 'checkout') {
           <div class="am-context">
-            <span class="am-context__icon" aria-hidden="true">🔒</span>
+            <app-icon class="am-context__icon" name="lock" [size]="16" />
             <div class="am-context__text">
               <strong>Your cart is saved.</strong>
               Sign in or create an account to complete your purchase.
@@ -59,7 +59,7 @@
             type="button"
             (click)="switchTab('signin')"
           >
-            Sign In
+            Sign in
           </button>
           <button
             class="am-tab"
@@ -71,7 +71,7 @@
             type="button"
             (click)="switchTab('signup')"
           >
-            Create Account
+            Create account
           </button>
         </div>
 
@@ -152,7 +152,7 @@
 
             <form [formGroup]="signupForm" (ngSubmit)="submitSignup()" novalidate class="am-form">
               <div class="am-field">
-                <label class="am-label" for="am-name">Full Name</label>
+                <label class="am-label" for="am-name">Full name</label>
                 <input
                   id="am-name"
                   type="text"
@@ -208,12 +208,17 @@
                 }
               </div>
 
+              <label class="am-opt-in">
+                <input type="checkbox" formControlName="announcements" />
+                <span>Email me about new courses and live classes. Unsubscribe anytime.</span>
+              </label>
+
               <button
                 type="submit"
                 class="am-btn-primary"
                 [disabled]="loadingSignup()"
               >
-                {{ loadingSignup() ? 'Creating account…' : 'Create Account' }}
+                {{ loadingSignup() ? 'Creating account…' : 'Create account' }}
               </button>
             </form>
           </div>

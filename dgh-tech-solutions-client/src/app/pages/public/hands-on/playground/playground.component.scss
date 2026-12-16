@@ -89,3 +89,7 @@
 @media (max-width: 640px), (pointer: coarse) {
   .pg-input, .pg-notes__area { font-size: 16px; }
 }
+
+// Header of the left panel (title + hide button), same height as the exercise page's tabs.
+.pg-info-head { align-items: center; min-height: 44px; }
+.pg-info-head__title { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--ink); }

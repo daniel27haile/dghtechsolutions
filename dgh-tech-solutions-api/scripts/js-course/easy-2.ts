@@ -123,7 +123,7 @@ _eq(numbersUpTo(-3), [], 'numbersUpTo(-3)');`),
     n: 29, title: 'Object keys', slug: 'object-keys', topic: 'objects', minutes: 5,
     summary: 'Loop over an object\'s property names.',
     question: 'Write a function that returns the keys of an object as an array.',
-    details: ['Write `getKeys(obj)` that returns an array of the property names, in the object\'s order', 'Practise the loop: use `for…in` (then compare with `Object.keys`)'],
+    details: ['Write `getKeys(obj)` that returns an array of the property names, in the object\'s order', 'Practice the loop: use `for…in` (then compare with `Object.keys`)'],
     example: js`console.log(getKeys({ name: 'Ada', age: 36 }));  // ["name", "age"]`,
     starter: js`function getKeys(obj) {
   // Collect the property names
@@ -618,7 +618,7 @@ _eq(formatMinutes(600), '10h 0m', 'formatMinutes(600)');`),
       test('Under an hour', js`_eq(formatMinutes(45), '0h 45m', 'formatMinutes(45)');
 _eq(formatMinutes(0), '0h 0m', 'formatMinutes(0)');`),
     ],
-    hints: ['Same maths as the last question, then build the text with a template literal.'],
+    hints: ['Same math as the last question, then build the text with a template literal.'],
   }),
   q({
     n: 44, title: 'Letter grade', slug: 'letter-grade', topic: 'conditions',

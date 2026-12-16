@@ -763,7 +763,7 @@ for i in range(4):
 _eq(seen, [], 'calls kept arriving faster than the wait, so nothing ran yet')
 await asyncio.sleep(0.15)
 _eq(seen, [3], 'after the calls stopped')`),
-      test('Explains the behaviour in a comment', py`assert '#' in _source().split('def debounce')[0], 'add a comment above debounce explaining what happens while calls keep arriving'`),
+      test('Explains the behavior in a comment', py`assert '#' in _source().split('def debounce')[0], 'add a comment above debounce explaining what happens while calls keep arriving'`),
     ],
     hints: ['Remember the pending timer handle in the decorator; cancel it before scheduling a new one.', '`loop.call_later(wait, lambda: fn(*args, **kwargs))` runs the function later with these arguments.', 'Tests wait with `await asyncio.sleep(...)`, which lets the scheduled call run.'],
   }),

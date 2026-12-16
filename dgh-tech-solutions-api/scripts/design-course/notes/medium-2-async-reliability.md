@@ -71,7 +71,7 @@ A database primary will fail one day. With a replica and **automatic failover**,
 - Writes are retried briefly, then shown as "couldn't save, please try again", or queued if that's safe.
 - A read-only banner is better than a broken page.
 
-Practise failover regularly; an untested failover is a hope, not a plan.
+Practice failover regularly; an untested failover is a hope, not a plan.
 
 ## Monitoring
 
