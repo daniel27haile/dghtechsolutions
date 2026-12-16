@@ -2,7 +2,6 @@
 <header class="ct-head">
   <div class="container">
     <nav class="crumbs" aria-label="Breadcrumb"><a routerLink="/">Home</a><span aria-hidden="true">/</span><span>Contact</span></nav>
-    <p class="overline">Contact</p>
     <h1>{{ content()?.title || 'How can we help?' }}</h1>
     <p class="lead">{{ content()?.subtitle || 'Ask about a course, request a project, arrange team training or get help with your account. We reply within one business day.' }}</p>
   </div>
@@ -27,7 +26,7 @@
           <div class="ct-done__next">
             @switch (s.type) {
               @case ('course') { <a routerLink="/resources" class="btn btn--secondary">Keep browsing courses</a> }
-              @case ('support') { @if (userAuth.isLoggedIn()) { <a routerLink="/workspace/courses" class="btn btn--secondary">Go to My Courses</a> } }
+              @case ('support') { @if (userAuth.isLoggedIn()) { <a routerLink="/workspace/courses" class="btn btn--secondary">Go to My courses</a> } }
               @case ('project') { <a routerLink="/services" class="btn btn--secondary">Explore our services</a> }
             }
             <button type="button" class="btn btn--primary" (click)="startOver()">Send another message</button>
@@ -233,7 +232,7 @@
         <ul class="ct-links">
           <li><a routerLink="/resources">Browse courses and schedules</a></li>
           @if (userAuth.isLoggedIn()) {
-            <li><a routerLink="/workspace/courses">Open My Courses</a></li>
+            <li><a routerLink="/workspace/courses">Open My courses</a></li>
           } @else {
             <li><a routerLink="/login">Sign in to your account</a></li>
           }
@@ -248,7 +247,6 @@
 <section class="section section--surface" aria-labelledby="ct-faq-title">
   <div class="container ct-faq">
     <div>
-      <p class="overline">FAQ</p>
       <h2 id="ct-faq-title">Before you write</h2>
       <p class="ct-faq__lead">Quick answers to the questions we hear most.</p>
     </div>

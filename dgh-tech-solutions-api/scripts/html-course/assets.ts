@@ -1,6 +1,6 @@
 /**
  * Small inline images (SVG data URIs) for the questions, so pages never load anything from the network.
- * They are plain coloured shapes; what matters in the questions is the markup around them.
+ * They are plain colored shapes; what matters in the questions is the markup around them.
  * Spaces are encoded as %20, so the URIs also work inside srcset (where a space separates candidates).
  */
 const svg = (viewBox: string, body: string) =>

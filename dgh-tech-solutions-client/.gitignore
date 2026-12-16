@@ -5,3 +5,9 @@ dist/
 .env
 README.md
 
+
+# Local marketing/review screenshots — not used by the site; never commit or ship them.
+/src/assets/screenshots/
+
+# Python libraries for the hands-on runner, downloaded at build time (scripts/pyodide-packages/fetch.mjs).
+/vendor/

@@ -4,15 +4,16 @@ import { Router, RouterLink } from '@angular/router';
 import { AffiliateService } from '../../../../core/services/affiliate.service';
 import { CouponEditorComponent } from '../coupon-editor.component';
 
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 @Component({
   selector: 'app-affiliate-form',
   standalone: true,
-  imports: [FormsModule, RouterLink, CouponEditorComponent],
+  imports: [IconComponent, FormsModule, RouterLink, CouponEditorComponent],
   template: `
     <div class="aff aff--narrow">
       <header class="aff__head">
         <div>
-          <a routerLink="/admin/affiliates" class="aff__back">← Affiliates</a>
+          <a routerLink="/admin/affiliates" class="aff__back"><app-icon name="arrow-left" [size]="15" /> Affiliates</a>
           <h1>New affiliate</h1>
           <p>Create the account after you approve the person, then send them their username and password.</p>
         </div>

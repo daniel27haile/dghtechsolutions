@@ -7,6 +7,7 @@ import { Resource, McqQuestion, ShortAnswerCard, ResourcePricing, ResourceLabels
 import { AuthService } from '../../../../core/services/auth.service';
 import { AffiliateService, PAYER_LABEL } from '../../../../core/services/affiliate.service';
 
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 /** One entry per non-empty line. */
 const lines = (v: unknown): string[] => String(v ?? '').split('\n').map(s => s.trim()).filter(Boolean);
 
@@ -19,7 +20,7 @@ function fileLink(c: AbstractControl): { fileLink: true } | null {
 @Component({
   selector: 'app-resource-form',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [IconComponent, ReactiveFormsModule],
   templateUrl: './resource-form.component.html',
   styleUrls: ['./resource-form.component.scss'],
 })

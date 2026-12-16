@@ -37,7 +37,7 @@ const courses = [
       'Model relational and document data in MongoDB with Mongoose',
       'Build responsive, accessible Angular applications with standalone components and signals',
       'Implement JWT authentication, role-based access and Stripe payments',
-      'Containerise and deploy an application with Docker and GitHub Actions',
+      'Containerize and deploy an application with Docker and GitHub Actions',
     ],
     requirements: ['Comfortable with JavaScript fundamentals', 'A laptop that can run Node.js 18+'],
     audience: ['Front-end developers moving to full-stack', 'Junior developers preparing for mid-level roles', 'Career changers with some coding experience'],
@@ -51,7 +51,7 @@ const courses = [
       { title: 'Building the API', summary: 'Express architecture, validation, error handling.', lessons: [
         { title: 'Routing and controllers', duration: '22 min', isPreview: false },
         { title: 'Validation and error middleware', duration: '19 min', isPreview: false },
-        { title: 'MongoDB data modelling', duration: '31 min', isPreview: false },
+        { title: 'MongoDB data modeling', duration: '31 min', isPreview: false },
       ] },
       { title: 'Angular front end', summary: 'Components, routing, forms and state with signals.', lessons: [
         { title: 'Standalone components and routing', duration: '26 min', isPreview: false },
@@ -134,7 +134,7 @@ const courses = [
   {
     title: 'System Design Interview Preparation',
     subtitle: 'A structured approach to designing scalable systems — and explaining them under pressure.',
-    description: 'Learn a repeatable framework for system design interviews and practise it on the problems interviewers ask most often.',
+    description: 'Learn a repeatable framework for system design interviews and practice it on the problems interviewers ask most often.',
     category: 'Interview Preparation',
     level: 'Advanced',
     tags: ['System Design', 'Architecture', 'Interviews'],

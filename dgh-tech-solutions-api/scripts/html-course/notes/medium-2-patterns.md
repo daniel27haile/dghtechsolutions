@@ -52,7 +52,7 @@ Use `:where()` for base and reset styles that should be easy to override. Both a
 - They're inherited and live in the page, so you can change them per component, in media queries, or from JavaScript (`el.style.setProperty('--brand', …)`). Sass variables can't do any of that.
 - `var(--x, fallback)` gives a default.
 - Names are case-sensitive. An invalid value makes the property fall back to its inherited or initial value, not to the previous declaration.
-- Use them for design tokens (colours, spacing, radii, font sizes) and theming.
+- Use them for design tokens (colors, spacing, radii, font sizes) and theming.
 
 ## Transitions and transforms
 
@@ -78,7 +78,7 @@ Use `:where()` for base and reset styles that should be easy to override. Both a
 
 - **Describe** fields with `aria-describedby="hint-id error-id"`: screen readers read the hint and the error after the label.
 - Mark a wrong value with `aria-invalid="true"`, and style that attribute so the look and the meaning can't disagree.
-- Error text says what is wrong **and how to fix it** ("Enter an email address like name@example.com"), starts with "Error:" or has an icon, and never relies on colour alone.
+- Error text says what is wrong **and how to fix it** ("Enter an email address like name@example.com"), starts with "Error:" or has an icon, and never relies on color alone.
 - Keep labels visible above fields. On phones, labels above inputs scan best; side-by-side labels need a fixed label column (grid: `grid-template-columns: 10rem 1fr`).
 - `:user-invalid` (supported in current browsers) matches only after the user has interacted, unlike `:invalid`, which shouts at empty forms on load.
 

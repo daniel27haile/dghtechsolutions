@@ -13,7 +13,7 @@
           <span class="cart-drawer__badge">{{ itemCount() }}</span>
         }
       </h2>
-      <button class="cart-drawer__close" type="button" (click)="close()" aria-label="Close cart">&#10005;</button>
+      <button class="cart-drawer__close" type="button" (click)="close()" aria-label="Close cart"><app-icon name="x" [size]="16" /></button>
     </div>
 
     @if (userAuth.isLoggedIn()) {
@@ -64,7 +64,7 @@
                     }
                   </div>
                 </div>
-                <button class="cart-item__remove" type="button" [attr.aria-label]="'Remove ' + item.title + ' from cart'" (click)="remove(item.resourceId)">&#10005;</button>
+                <button class="cart-item__remove" type="button" [attr.aria-label]="'Remove ' + item.title + ' from cart'" (click)="remove(item.resourceId)"><app-icon name="x" [size]="16" /></button>
               </li>
             }
           </ul>
@@ -75,7 +75,7 @@
               <div class="cart-coupon__applied">
                 <span class="cart-coupon__code">{{ cartSvc.cart().couponCode }}</span>
                 <span class="cart-coupon__saved">-${{ cartSvc.cart().couponDiscount.toFixed(2) }}</span>
-                <button class="cart-coupon__remove" type="button" (click)="removeCoupon()" aria-label="Remove coupon">&#10005;</button>
+                <button class="cart-coupon__remove" type="button" (click)="removeCoupon()" aria-label="Remove coupon"><app-icon name="x" [size]="16" /></button>
               </div>
             } @else {
               <div class="cart-coupon__form">
@@ -107,7 +107,7 @@
           <button class="btn btn--primary cart-drawer__checkout" type="button" (click)="checkout()" [disabled]="checkingOut()">
             {{ checkingOut() ? 'Redirecting to checkout...' : 'Checkout — $' + cartSvc.cart().total.toFixed(2) }}
           </button>
-          <button class="cart-drawer__continue" type="button" (click)="close()">Continue Browsing</button>
+          <button class="cart-drawer__continue" type="button" (click)="close()">Continue browsing</button>
         </div>
       }
 
@@ -151,7 +151,7 @@
                     }
                   </div>
                 </div>
-                <button class="cart-item__remove" type="button" [attr.aria-label]="'Remove ' + item.title + ' from cart'" (click)="remove(item.resourceId)">&#10005;</button>
+                <button class="cart-item__remove" type="button" [attr.aria-label]="'Remove ' + item.title + ' from cart'" (click)="remove(item.resourceId)"><app-icon name="x" [size]="16" /></button>
               </li>
             }
           </ul>
@@ -162,9 +162,9 @@
             <div class="cart-summary__row cart-summary__row--total"><span>Total</span><span>${{ guestSubtotal().toFixed(2) }}</span></div>
           </div>
           <button class="btn btn--primary cart-drawer__checkout" type="button" (click)="checkout()">
-            Sign In to Checkout
+            Sign in to checkout
           </button>
-          <button class="cart-drawer__continue" type="button" (click)="close()">Continue Browsing</button>
+          <button class="cart-drawer__continue" type="button" (click)="close()">Continue browsing</button>
         </div>
       }
 

@@ -12,6 +12,10 @@ export interface IExerciseProgressDocument extends Document {
   attempts: number;
   lastResult: { passed: number; total: number } | null;
   passedAt: Date | null;
+  /** Opened ahead of its turn from search ("Unlock this question"); see services/exerciseFolders earlyUnlockState. */
+  unlockedEarly: boolean;
+  /** When it was opened early (starts or joins a 24-hour unlock window). Older rows fall back to createdAt. */
+  unlockedEarlyAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -28,6 +32,8 @@ const progressSchema = new Schema<IExerciseProgressDocument>(
     attempts:   { type: Number, default: 0, min: 0 },
     lastResult: { type: resultSchema, default: null },
     passedAt:   { type: Date, default: null },
+    unlockedEarly: { type: Boolean, default: false },
+    unlockedEarlyAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

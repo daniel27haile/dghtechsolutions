@@ -18,7 +18,7 @@ const urgentOnly = async () => { for (let i = 0; i < 5; i++) await Promise.resol
 
 export const advancedPart1: ReactExercise[] = [
   q({
-    n: 1, title: 'Virtualised data table', slug: 'virtualized-table', topic: 'performance', minutes: 45,
+    n: 1, title: 'Virtualized data table', slug: 'virtualized-table', topic: 'performance', minutes: 45,
     summary: 'Render 10,000 rows by only putting the visible ones in the page, with sorting and selection.',
     question: 'Render 10,000 rows while keeping scrolling responsive. Add sorting and row selection.',
     details: [
@@ -246,7 +246,7 @@ assertEqual(all(v, 'li').length, 200, 'At most 200 items shown');`),
     details: [
       'Export `Chart`, which takes `color` and `onRender`, and wraps what it shows in `<Profiler id="Chart" onRender={onRender}>`. It shows a `<p>` **Chart in <color>**',
       '`App` takes an optional `onRender` prop (default: a function that logs `id`, `phase` and `actualDuration` to the console). It has a **Note** text field (unrelated state) and a **Change colour** button that switches between **blue** and **green**',
-      'Typing in **Note** must not re-render `Chart` (so its Profiler reports nothing). Changing the colour must re-render it once',
+      'Typing in **Note** must not re-render `Chart` (so its Profiler reports nothing). Changing the color must re-render it once',
       'Add a comment at the top of `App.tsx` explaining how you verified it',
     ],
     exportsNote: 'Export `Chart` as well as `App`. The tests render `App` with their own `onRender` and count the Profiler\'s reports.',
@@ -307,7 +307,7 @@ const v = await render(h(App, { onRender }));
 assertEqual(reports, ['Chart:mount'], 'Profiler reports after mounting');
 for (const text of ['a', 'ab', 'abc']) await typeInto(field(v, 'Note'), text);
 assertEqual(reports, ['Chart:mount'], 'Profiler reports after typing three characters');`),
-      t('Changing the colour re-renders Chart once', js`const App = appModule().default;
+      t('Changing the color re-renders Chart once', js`const App = appModule().default;
 const reports = [];
 const v = await render(h(App, { onRender: (id, phase) => reports.push(id + ':' + phase) }));
 await click(button(v, 'Change colour'));
@@ -476,7 +476,7 @@ assert(seen.length >= 3 && seen.every(a => a === seen[0]), 'useCounterActions() 
     ],
   }),
   q({
-    n: 5, title: 'Measure memoisation', slug: 'measure-memo', topic: 'performance', minutes: 35,
+    n: 5, title: 'Measure memoization', slug: 'measure-memo', topic: 'performance', minutes: 35,
     summary: 'Build the same computed list with and without useMemo, and measure the difference.',
     question: 'Build two versions of a computed product list, one using useMemo and one without. Measure whether memoization helps.',
     details: [
@@ -602,9 +602,9 @@ for (const name of ['WithoutMemo', 'WithMemo']) {
 }`),
     ],
     hints: [
-      'Count inside the calculation (inside the `useMemo` callback for the memoised version), so the number means "calculations", not "renders".',
+      'Count inside the calculation (inside the `useMemo` callback for the memoized version), so the number means "calculations", not "renders".',
       '`performance.now()` before and after the calculation gives its time in milliseconds.',
-      'Memoisation has a cost too (storing results, comparing dependencies). Measure before adding it everywhere.',
+      'Memoization has a cost too (storing results, comparing dependencies). Measure before adding it everywhere.',
     ],
   }),
   q({
@@ -612,7 +612,7 @@ for (const name of ['WithoutMemo', 'WithMemo']) {
     summary: 'Use useDeferredValue so the input stays responsive while expensive results render.',
     question: 'Use useDeferredValue to keep a search input responsive while rendering expensive results.',
     details: [
-      'An input with `aria-label="Search"` and a memoised `SlowResults` component that receives the **deferred** query (from `useDeferredValue`) and renders 300 matching rows from a generated list of words',
+      'An input with `aria-label="Search"` and a memoized `SlowResults` component that receives the **deferred** query (from `useDeferredValue`) and renders 300 matching rows from a generated list of words',
       '`SlowResults` shows `<h2>` **Results for "<query>"** (`Results for ""` at first) above the rows',
       'While the deferred query is behind the input, give the results wrapper `aria-busy="true"` and `opacity: 0.5`',
     ],
@@ -1478,7 +1478,7 @@ await withFetch(async url => json({ url }), async () => {
     ],
     hints: [
       'A `Map` declared outside the component lives as long as the page, so it is shared by every component and every mount.',
-      'Read the cache in `useState`\'s initialiser so the first render already has data.',
+      'Read the cache in `useState`\'s initializer so the first render already has data.',
       'Only overwrite the cache when a fetch succeeds.',
     ],
   }),
@@ -1488,7 +1488,7 @@ await withFetch(async url => json({ url }), async () => {
     question: 'Let users edit an item before the server responds. Restore the previous value if the request fails.',
     details: [
       '`EditableTitle` takes `initialTitle` and `saveTitle(title)`, an async function that returns the saved title or throws',
-      'It shows `<h2>` with the title and an **Edit** button. Editing shows a field labelled **Title** and a **Save** button',
+      'It shows `<h2>` with the title and an **Edit** button. Editing shows a field labeled **Title** and a **Save** button',
       'On **Save**, show the new title in the `<h2>` **at once** with `<p role="status">` **Saving…**. When the request succeeds, use the title the server returned. If it fails, put the previous title back and show `<p role="alert">` **Could not save. Your change was undone.**',
     ],
     exports: ['EditableTitle'],
@@ -1596,7 +1596,7 @@ assertEqual(texts(v, '[role="alert"]'), ['Could not save. Your change was undone
     summary: 'Two quick edits to the same item: an older response must never overwrite the latest change.',
     question: 'Handle two updates to the same item so an older response cannot overwrite the latest user change.',
     details: [
-      '`NoteEditor` takes `initialText` and `saveNote(text)` (async, returns the saved text or throws). It has a field labelled **Note**, a **Save** button and a `<p>` **Saved: <text>** with the last text the server confirmed',
+      '`NoteEditor` takes `initialText` and `saveNote(text)` (async, returns the saved text or throws). It has a field labeled **Note**, a **Save** button and a `<p>` **Saved: <text>** with the last text the server confirmed',
       'Users may press **Save** again before the first save finishes. Number each save: only the response for the **latest** save may change what is shown (both the field and **Saved:**)',
       'If an older save fails, ignore it. If the latest save fails, keep the user\'s text in the field and show `<p role="alert">` **Your latest change was not saved**',
     ],
@@ -1972,7 +1972,7 @@ try {
     summary: 'Keep changes made while offline, and send them in order when the connection returns.',
     question: 'Store user changes while offline and submit them when connectivity returns.',
     details: [
-      '`OfflineNotes` takes `saveNote(text)` (async). A field labelled **New note** and an **Add** button add a note to the list (`<li>`) at once',
+      '`OfflineNotes` takes `saveNote(text)` (async). A field labeled **New note** and an **Add** button add a note to the list (`<li>`) at once',
       'If `navigator.onLine` is true, save the note straight away. If it is false, or the save fails, keep it in a queue and mark its `<li>` with **(pending)**',
       'When the `online` event fires, send the queued notes **one at a time, in order**. Stop at the first failure and keep the rest queued. Show `<p role="status">` **Offline: 2 changes waiting** while offline with a non-empty queue',
     ],
@@ -2761,7 +2761,7 @@ assert(texts(v, 'p').includes('Went down'), 'Trend after subtracting');`),
     details: [
       'Export `useLatestCallback<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R`',
       'The returned function keeps **the same identity** for the life of the component, and when called it runs the **latest** `fn` (from the most recent render) with the same arguments, returning its result',
-      '`App` passes such a callback to a memoised `SaveButton` (which counts its renders: `<p>` **SaveButton renders: 1**). Typing in a **Draft** field must not re-render `SaveButton`, and clicking **Save** shows `<p>` **Saved: <latest draft>**',
+      '`App` passes such a callback to a memoized `SaveButton` (which counts its renders: `<p>` **SaveButton renders: 1**). Typing in a **Draft** field must not re-render `SaveButton`, and clicking **Save** shows `<p>` **Saved: <latest draft>**',
     ],
     exportsNote: 'Export `useLatestCallback` as well as `App`.',
     starter: js`import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';

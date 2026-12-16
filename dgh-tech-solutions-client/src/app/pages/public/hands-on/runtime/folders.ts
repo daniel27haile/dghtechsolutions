@@ -32,7 +32,8 @@ export function levelState(level: Pick<FolderLevelDetail, 'level' | 'exercises' 
   const started = passed > 0 || level.exercises.some(e => e.status === 'IN_PROGRESS');
   return {
     level: level.level, label: levelLabel(level.level), key: levelKey(level.level), total, passed,
-    state: total === 0 ? 'empty' : passed === total ? 'done' : started ? 'started' : level.locked ? 'locked' : 'new',
+    // A locked level stays locked even when a question in it was opened early (and started or passed).
+    state: total === 0 ? 'empty' : level.locked ? 'locked' : passed === total ? 'done' : started ? 'started' : 'new',
   };
 }
 

@@ -3,10 +3,11 @@ import { RouterLink } from '@angular/router';
 import { QrCodeService } from '../../../core/services/qr-code.service';
 import { QrCode } from '../../../core/models';
 
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 @Component({
   selector: 'app-admin-qr-codes',
   standalone: true,
-  imports: [RouterLink],
+  imports: [IconComponent, RouterLink],
   templateUrl: './qr-codes.component.html',
   styleUrls: ['./qr-codes.component.scss'],
 })

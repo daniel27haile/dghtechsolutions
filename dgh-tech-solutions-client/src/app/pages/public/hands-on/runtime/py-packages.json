@@ -1,0 +1,4 @@
+{
+  "$comment": "Python libraries learners can import, served from our own server. scripts/pyodide-packages/fetch.mjs downloads them (and what they depend on) at build time; the Python runner refuses any other library with a clear message. Add a name from node_modules/pyodide/pyodide-lock.json to offer it.",
+  "packages": ["numpy", "pandas", "matplotlib", "scikit-learn"]
+}

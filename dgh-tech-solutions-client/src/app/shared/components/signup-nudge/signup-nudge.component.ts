@@ -40,7 +40,7 @@ const DISMISSED_KEY = 'dgh_signup_nudge_dismissed';
         </ul>
 
         <button class="sn-cta" type="button" (click)="openSignup()">
-          Create Free Account
+          Create free account
         </button>
         <button class="sn-dismiss" type="button" (click)="dismiss()">
           Not interested

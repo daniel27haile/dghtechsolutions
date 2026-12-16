@@ -15,4 +15,4 @@ You've mastered this path when you can tick every item below.
 - You can design tracing, canary deployments, tenant isolation, secret rotation and data residency.
 - You can right-size a system for cost and explain the headroom you kept.
 
-Final self-test: on a blank canvas, design a ride-hailing backend (driver locations at 50,000 updates/s, 5,000 ride requests/s, payments, two regions, 99.99%). Write the full seven-step answer in 45 minutes, including what happens when a region fails mid-ride. If you can defend every block and every setting, you've completed the path.
+Final self-test: on a blank canvas, design a ride-hailing backend (driver locations at 50,000 updates/s, 5,000 ride requests/s, payments, two regions, 99.99%). Write the full ten-step answer in 45 minutes, including what happens when a region fails mid-ride. If you can defend every block and every setting, you've completed the path.

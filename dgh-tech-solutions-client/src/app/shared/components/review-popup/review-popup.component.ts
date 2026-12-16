@@ -9,10 +9,11 @@ import { ReviewService } from '../../../core/services/review.service';
 import { Review } from '../../../core/models';
 import { StarRatingComponent } from '../star-rating/star-rating.component';
 
+import { IconComponent } from '../icon/icon.component';
 @Component({
   selector: 'app-review-popup',
   standalone: true,
-  imports: [FormsModule, StarRatingComponent],
+  imports: [IconComponent, FormsModule, StarRatingComponent],
   templateUrl: './review-popup.component.html',
   styleUrls: ['./review-popup.component.scss'],
 })

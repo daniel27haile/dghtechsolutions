@@ -6,10 +6,11 @@ import { PublisherService } from '../../../core/services/publisher.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { Resource, PublisherSale } from '../../../core/models';
 
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 @Component({
   selector: 'app-admin-resources',
   standalone: true,
-  imports: [SlicePipe, CurrencyPipe, DatePipe],
+  imports: [IconComponent, SlicePipe, CurrencyPipe, DatePipe],
   templateUrl: './resources.component.html',
   styleUrls: ['./resources.component.scss'],
 })

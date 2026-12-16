@@ -6,7 +6,7 @@ import { Component } from '@angular/core';
   template: `
     <div class="legal-page">
       <div class="container">
-        <h1>Terms of Service</h1>
+        <h1>Terms of service</h1>
         <p class="updated">Last updated: January 1, 2026</p>
 
         <h2>1. Acceptance of Terms</h2>

@@ -18,7 +18,6 @@ import { SiteContentSection } from '../../../core/models';
         <nav class="crumbs" aria-label="Breadcrumb"><a routerLink="/">Home</a><span aria-hidden="true">/</span><span>About</span></nav>
         <div class="ab-hero__grid">
           <div>
-            <p class="overline">About DGH Tech Solutions</p>
             <h1 id="ab-title">{{ content()?.title || 'Engineers who build software — and teach others to build it' }}</h1>
           </div>
           <p class="lead ab-hero__lead">{{ content()?.subtitle || 'DGH Tech Solutions is a software development and training company. We build web applications, AI assistants and cloud infrastructure for businesses, and we teach those same skills through self-paced courses, live online classes and study materials.' }}</p>
@@ -35,7 +34,6 @@ import { SiteContentSection } from '../../../core/models';
     <section class="section" aria-labelledby="story-title">
       <div class="container ab-split">
         <div>
-          <span class="overline">Our story</span>
           <h2 id="story-title">Why DGH exists</h2>
         </div>
         <div class="ab-prose">
@@ -57,7 +55,7 @@ import { SiteContentSection } from '../../../core/models';
         <div class="ab-mvv">
           @for (m of mvv; track m.heading) {
             <div>
-              <p class="overline">{{ m.heading }}</p>
+              <h3 class="ab-mvv__title">{{ m.heading }}</h3>
               <p class="ab-mvv__text">{{ m.body }}</p>
             </div>
           }
@@ -69,14 +67,12 @@ import { SiteContentSection } from '../../../core/models';
     <section class="section" aria-labelledby="principles-title">
       <div class="container ab-split">
         <div>
-          <span class="overline">How we work</span>
           <h2 id="principles-title">Principles we hold ourselves to</h2>
           <p class="ab-muted">The same standards apply whether we're shipping a client project or publishing a lesson.</p>
         </div>
         <ol class="ab-principles">
-          @for (p of principles; track p.title; let i = $index) {
+          @for (p of principles; track p.title) {
             <li>
-              <span class="ab-principles__n">{{ (i + 1).toString().padStart(2, '0') }}</span>
               <div><h3>{{ p.title }}</h3><p>{{ p.body }}</p></div>
             </li>
           }
@@ -89,15 +85,15 @@ import { SiteContentSection } from '../../../core/models';
       <div class="container">
         <div class="section-head">
           <div class="section-head__text">
-            <span class="overline">What we offer</span>
             <h2 id="offer-title">Two ways to work with us</h2>
           </div>
         </div>
         <div class="ab-offer">
           <article>
             <p class="ab-offer__kicker">For learners</p>
-            <h3>Courses, hands-on coding &amp; study materials</h3>
-            <p>Self-paced courses you can start today, instructor-led live classes with a cohort, coding exercises with instant tests in JavaScript, TypeScript, Python, HTML &amp; CSS, React and PostgreSQL, system design practice on a diagram canvas, a playground for your own practice, and study materials — PDF guides, quizzes and flashcards — for interview preparation.</p>
+            <h3>Courses, hands-on practice &amp; a free workspace</h3>
+            <p>Self-paced courses and live online classes with a small cohort. Coding exercises with instant tests in JavaScript, TypeScript, Python, HTML &amp; CSS, React and SQL, with step-by-step paths from easy to advanced. System design and AI system design questions you answer on a diagram canvas, a playground for your own code, and study materials for interview preparation.</p>
+            <p>Every account also gets a free workspace to plan study, track job applications and interviews, and see how the search is going.</p>
             <div class="ab-offer__links">
               <a routerLink="/resources" class="btn btn--primary">Browse courses</a>
               <a routerLink="/hands-on" class="btn btn--secondary">Hands-on coding</a>
@@ -120,7 +116,6 @@ import { SiteContentSection } from '../../../core/models';
     <section class="section" aria-labelledby="exp-title">
       <div class="container ab-split">
         <div>
-          <span class="overline">Expertise</span>
           <h2 id="exp-title">What we know well</h2>
           <p class="ab-muted">The technologies we build with are the ones we teach.</p>
         </div>
@@ -166,14 +161,14 @@ import { SiteContentSection } from '../../../core/models';
     .ab-body { white-space: pre-line; }
 
     .ab-mvv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3rem; @media (max-width: 860px) { grid-template-columns: 1fr; gap: 2rem; } > div { padding-top: 1.25rem; border-top: 2px solid var(--ink); } }
-    .ab-mvv__text { margin: 0; font-size: 1.1rem; line-height: 1.65; color: var(--ink); }
+    .ab-mvv__title { margin: 0 0 .5rem; font-size: var(--fs-base); font-weight: 700; color: var(--ink); }
+    .ab-mvv__text { margin: 0; font-size: 1.1rem; line-height: 1.65; color: var(--body); }
 
     .ab-principles { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
     .ab-principles li { display: flex; gap: 1.5rem; padding: 1.5rem 0; border-bottom: 1px solid var(--line); h3 { font-size: 1.1rem; margin: 0 0 .35rem; } p { margin: 0; color: var(--body); } }
-    .ab-principles__n { width: 2rem; flex-shrink: 0; font-family: var(--font-display); font-weight: 700; color: var(--brand); font-size: .9rem; padding-top: .15rem; }
 
     .ab-offer { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; @media (max-width: 760px) { grid-template-columns: 1fr; } }
-    .ab-offer article { display: flex; flex-direction: column; padding: 2rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); h3 { font-size: 1.35rem; margin: 0 0 .75rem; } p { color: var(--body); margin: 0 0 1.5rem; } @media (max-width: 560px) { padding: 1.5rem; } }
+    .ab-offer article { display: flex; flex-direction: column; padding: 2rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); h3 { font-size: 1.35rem; margin: 0 0 .75rem; } p { color: var(--body); margin: 0 0 1rem; } p:last-of-type { margin-bottom: 1.5rem; } @media (max-width: 560px) { padding: 1.5rem; } }
     .ab-offer__kicker { margin: 0 0 .5rem !important; font-size: .8rem; font-weight: 600; color: var(--brand) !important; }
     .ab-offer__links { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: auto; }
 
@@ -202,18 +197,18 @@ export class AboutComponent implements OnInit {
   ];
 
   readonly principles = [
-    { title: 'Teach what we practise', body: 'Course content comes from patterns we use on client projects, not from theory alone.' },
+    { title: 'Teach what we practice', body: 'Course content comes from patterns we use on client projects, not from theory alone.' },
     { title: 'Be precise about scope', body: 'Projects start with a written scope; courses state exactly what they cover and who they are for.' },
     { title: 'Build things people can maintain', body: 'Readable code, documentation and clean handovers matter as much as the launch.' },
     { title: 'Respect people\'s time', body: 'Focused lessons, clear schedules and replies within one business day.' },
   ];
 
   readonly expertise = [
-    { group: 'Web development', items: 'Angular, React, TypeScript, Node.js, Express, REST APIs' },
-    { group: 'Data', items: 'MongoDB, data modelling, authentication and access control' },
+    { group: 'Web development', items: 'Angular, React, TypeScript, JavaScript, HTML & CSS, Node.js, Express, REST APIs' },
+    { group: 'Data', items: 'PostgreSQL and SQL, MongoDB, data modeling, authentication and access control' },
     { group: 'Cloud & DevOps', items: 'AWS, Docker, GitHub Actions, CI/CD, Nginx' },
-    { group: 'AI integration', items: 'Claude and OpenAI APIs, retrieval, assistants, automation' },
-    { group: 'Engineering practice', items: 'System design, data structures, software architecture' },
+    { group: 'AI integration', items: 'LLM APIs, retrieval over your own content, assistants, automation' },
+    { group: 'Engineering practice', items: 'System design, AI system design, software architecture, testing' },
     { group: 'Career preparation', items: 'Technical interviews, certifications, portfolio projects' },
   ];
 

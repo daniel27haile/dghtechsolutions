@@ -4,7 +4,7 @@
       <h1>Services</h1>
       <p class="page-sub">{{ services().length }} service{{ services().length !== 1 ? 's' : '' }} total</p>
     </div>
-    <button class="btn btn-primary" (click)="openNew()">+ New Service</button>
+    <button class="btn btn-primary" (click)="openNew()"><app-icon name="plus" [size]="15" /> New service</button>
   </div>
 
   @if (errorMsg()) {
@@ -18,10 +18,10 @@
     </div>
   } @else if (services().length === 0) {
     <div class="empty-panel">
-      <div class="empty-icon">◉</div>
+      <app-icon class="empty-icon" name="briefcase" [size]="32" [stroke]="1.5" />
       <p class="empty-title">No services yet</p>
       <p class="empty-text">Add your first service to showcase what you offer.</p>
-      <button class="btn btn-primary" (click)="openNew()">+ Add Service</button>
+      <button class="btn btn-primary" (click)="openNew()"><app-icon name="plus" [size]="15" /> Add service</button>
     </div>
   } @else {
     <div class="table-wrap">
@@ -50,8 +50,8 @@
               </td>
               <td class="order-cell">{{ s.sortOrder ?? 0 }}</td>
               <td class="actions-cell">
-                <button class="btn-icon" (click)="openEdit(s)" title="Edit service">&#9998;</button>
-                <button class="btn-icon danger" (click)="delete(s._id!)" title="Delete service">&#10005;</button>
+                <button class="btn-icon" (click)="openEdit(s)" title="Edit" aria-label="Edit"><app-icon name="pencil" [size]="15" /></button>
+                <button class="btn-icon danger" (click)="delete(s._id!)" title="Delete" aria-label="Delete"><app-icon name="trash" [size]="15" /></button>
               </td>
             </tr>
           }

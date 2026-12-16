@@ -106,7 +106,7 @@ export class ContactComponent implements OnInit {
 
   readonly contactEmail = computed(() => this.meta('email') || this.settings()?.email || 'info@dghtechsolutions.com');
   readonly contactPhone = computed(() => this.meta('phone') || this.settings()?.phone || '');
-  readonly contactLocation = computed(() => this.meta('location') || this.settings()?.location || 'Seattle, WA · Remote');
+  readonly contactLocation = computed(() => this.meta('location') || this.settings()?.location || 'Seattle, WA and remote');
   readonly responseTime = computed(() => this.meta('responseTime') || 'Within one business day');
   readonly availability = computed(() => this.meta('availability') || 'Monday–Friday');
 
@@ -117,6 +117,7 @@ export class ContactComponent implements OnInit {
     { q: 'Can you build a website or application for my business?', a: 'Yes. Choose “Project or service request”, pick the closest service and describe your goals. We will follow up to schedule a free discovery call.' },
     { q: 'Do you offer private training for teams?', a: 'Yes. Choose “Team training”, tell us your team size and the skills you want to build, and we will propose a schedule and curriculum.' },
     { q: 'Do you work with clients remotely?', a: 'Yes. We work with clients across the US and internationally, and all planning and delivery can be handled remotely.' },
+    { q: 'How do I stop announcement emails?', a: 'Use the Unsubscribe link at the bottom of any announcement, or turn “Email announcements” off in Profile and settings. We only send them to learners who asked for them.' },
   ];
 
   ngOnInit(): void {

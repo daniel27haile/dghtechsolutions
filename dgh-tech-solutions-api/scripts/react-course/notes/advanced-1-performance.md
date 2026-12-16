@@ -57,7 +57,7 @@ const select = useCallback((id: number) => setSelectedId(id), []);
 
 `memo` skips a render when every prop is `Object.is`-equal to last time. A new array or function created in the parent's render is never equal, so `memo` only works together with `useMemo`/`useCallback` (or with values that are stable anyway, like state setters).
 
-The tradeoff: every memoised component compares props on each parent render, and dependency arrays are one more thing to get wrong. Use them where the Profiler shows a real cost.
+The tradeoff: every memoized component compares props on each parent render, and dependency arrays are one more thing to get wrong. Use them where the Profiler shows a real cost.
 
 Often a better fix is **structure**: move state down into the component that uses it (a search box that owns its own text doesn't re-render the list beside it), or pass expensive children as `children` so they are created by a parent that doesn't re-render.
 
@@ -104,7 +104,7 @@ Use a transition for navigation too: wrapping a tab change in `startTransition` 
 
 ## Detailed lesson notes: loading less
 
-### Virtualisation
+### Virtualization
 
 A list of 10,000 rows doesn't need 10,000 DOM nodes: only the rows in view. Give a scroll container a fixed height, track `scrollTop`, and render only the visible slice inside a spacer as tall as the whole list:
 
@@ -158,7 +158,7 @@ useEffect(() => {
 
 ## Common mistakes
 
-- Optimising without measuring, or measuring without changing only one thing at a time.
+- Optimizing without measuring, or measuring without changing only one thing at a time.
 - Wrapping a component in `memo` but passing it a new array or function every render.
 - Creating `lazy(...)` components inside a component body.
 - Rendering thousands of rows when only twenty are visible.

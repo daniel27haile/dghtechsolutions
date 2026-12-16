@@ -79,9 +79,22 @@
       }
     </header>
 
-    <div class="ex-work" [class.ex-work--preview]="isPreview()" [class.ex-work--design]="isDesign()">
+    <div class="ex-work" [class.ex-work--preview]="isPreview()" [class.ex-work--design]="isDesign()"
+         [class.is-brief-closed]="!brief.open()" [style.--brief-w.px]="brief.width()">
+      @if (!brief.open()) {
+        <button type="button" class="ex-info-rail" (click)="brief.setOpen(true)" aria-label="Show questions and notes" title="Show questions and notes">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          <span>Notes</span>
+        </button>
+      } @else {
       <!-- Questions and notes -->
       <aside class="ex-info" aria-label="Questions and notes">
+        <div class="ex-tabs pg-info-head">
+          <span class="pg-info-head__title">{{ isSaved() && questions().length ? 'Questions & notes' : 'Notes' }}</span>
+          <button type="button" class="ex-info__hide" (click)="brief.setOpen(false)" aria-label="Hide questions and notes" title="Hide (more room to work)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+          </button>
+        </div>
         <div class="ex-info__body pg-notes">
           @if (isSaved() && questions().length) {
             <app-question-list [questions]="questions()" [activeId]="activeQ()" [busy]="qBusy()"
@@ -102,15 +115,20 @@
           }
         </div>
       </aside>
+      <div class="ex-brief-handle" appSplitHandle side="before" [(width)]="brief.width" [min]="260" [maxShare]="0.4" [defaultWidth]="340"
+           storageKey="dgh_brief_w" aria-label="Resize questions and notes"></div>
+      }
 
       <!-- Editor + output -->
       <section class="ex-code" [attr.aria-label]="isDesign() ? 'Design' : 'Code'">
         <div class="ex-toolbar">
           @if (isDesign()) {
               <span class="ex-design-title">Diagram</span>
-              @if (!paneOpen()) {
-                <button type="button" class="btn btn--ghost btn--sm" (click)="setPaneOpen(true)">Show write-up</button>
-              }
+              <div class="ex-seg ex-viewseg" role="group" aria-label="Layout">
+                @for (v of designViews; track v.key) {
+                  <button type="button" [class.is-active]="designView() === v.key" [attr.aria-pressed]="designView() === v.key" [title]="v.title" (click)="setDesignView(v.key)">{{ v.label }}</button>
+                }
+              </div>
             } @else {
             <div class="ex-files" role="tablist" aria-label="Files">
             @for (name of fileNames(); track name; let i = $index) {
@@ -130,10 +148,13 @@
               }
             </span>
             <button type="button" class="btn btn--ghost btn--sm" (click)="resetCode()" [disabled]="editorState() !== 'ready' || running()" [title]="'Replace with the starter ' + workNoun()">Reset</button>
+            <!-- Design: the analysis is live and work saves itself, so there is nothing to run. -->
+            @if (!isDesign()) {
             <button type="button" class="btn btn--primary btn--sm" (click)="run()" [disabled]="editorState() !== 'ready' || running()" [attr.aria-busy]="running()" [title]="'Run (' + shortcut + '+Enter)'">
               @if (running()) { <span class="ex-spinner ex-spinner--sm" aria-hidden="true"></span> Running… } @else {
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5Z"/></svg> Run }
             </button>
+            }
           </div>
         </div>
 
@@ -144,7 +165,7 @@
           </div>
         }
 
-        <div class="ex-editor" [class.ex-editor--split]="isDesign()" [class.is-pane-closed]="isDesign() && !paneOpen()">
+        <div class="ex-editor" [class.ex-editor--split]="isDesign()" [class.is-pane-closed]="isDesign() && !paneOpen()" [class.is-doc-only]="isDesign() && designView() === 'doc'" data-dc-fullscreen>
           @if (isDesign()) {
             <div class="ex-split__canvas">
               @if (editorState() === 'ready') {
@@ -175,11 +196,21 @@
                   <button type="button" [class.is-active]="activeFile() === 'answer.md'" [attr.aria-pressed]="activeFile() === 'answer.md'" (click)="showPane('answer.md')">Write-up</button>
                   <button type="button" [class.is-active]="activeFile() === 'design.json'" [attr.aria-pressed]="activeFile() === 'design.json'" (click)="showPane('design.json')" title="The diagram as JSON (edits update the canvas)">JSON</button>
                 </div>
-                <span class="ex-panehead__note">{{ activeFile() === 'answer.md' ? 'Not graded: explain your choices' : 'Edits here update the diagram' }}</span>
+                @if (activeFile() === 'answer.md') {
+                  <span class="ex-panehead__tools">
+                    <button type="button" class="ex-panehead__btn" (click)="toggleWriteUpPreview()" [attr.aria-pressed]="writeUpPreview()">{{ writeUpPreview() ? 'Edit' : 'Preview' }}</button>
+                    <button type="button" class="ex-panehead__btn" (click)="addDiagramNotes()" title="Add diagram notes: copy the reasoning from the diagram's blocks into a Design notes section">+ Notes</button>
+                  </span>
+                } @else {
+                  <span class="ex-panehead__note">Edits here update the diagram</span>
+                }
                 <button type="button" class="ex-panehead__close" (click)="setPaneOpen(false)" aria-label="Hide the side panel" title="Hide">×</button>
               </div>
             }
-            <div #editorHost class="ex-editor__host"></div>
+            <div #editorHost class="ex-editor__host" [class.is-hidden]="writeUpPreview() && activeFile() === 'answer.md'"></div>
+            @if (writeUpPreview() && activeFile() === 'answer.md') {
+              <div class="ex-writeup-preview ex-prose" tabindex="0" aria-label="Write-up preview" [appWriteUpHtml]="writeUpHtml()"></div>
+            }
           </div>
           @if (loading() || editorState() === 'loading') {
             <div class="ex-editor__overlay" role="status"><span class="ex-spinner" aria-hidden="true"></span> Loading editor…</div>
@@ -191,7 +222,9 @@
           }
         </div>
 
-        <div class="ex-output">
+        <div class="ex-output-handle" appSplitHandle orientation="horizontal" [(width)]="outputHeight" [min]="120" [maxShare]="0.7" [defaultWidth]="0"
+             storageKey="dgh_output_h" aria-label="Resize the output panel" title="Drag to resize. Double-click to reset."></div>
+        <div class="ex-output" [class.is-sized]="outputHeight() > 0" [style.--ex-out-h]="outputHeight() ? outputHeight() + 'px' : null">
           <div class="ex-tabs ex-tabs--output" role="tablist" aria-label="Output">
             @if (isPreview()) {
               <button type="button" role="tab" id="pg-ot-p" aria-controls="pg-op-p" [attr.aria-selected]="outputTab() === 'preview'" [class.is-active]="outputTab() === 'preview'" (click)="outputTab.set('preview')">Preview</button>
@@ -202,7 +235,7 @@
             <span class="ex-output__status">
               @if ((runtime() === 'python' || runtime() === 'sql') && pythonState() === 'loading') { Starting {{ runtime() === 'sql' ? 'PostgreSQL' : 'Python' }}… }
               @else if ((runtime() === 'python' || runtime() === 'sql') && pythonState() === 'error') { {{ runtime() === 'sql' ? 'PostgreSQL' : 'Python' }} unavailable }
-              @else if (lastDuration() !== null) { Finished in {{ lastDuration() }} ms }
+              @else if (lastDuration() !== null && !isDesign()) { Finished in {{ lastDuration() }} ms }
             </span>
           </div>
 
@@ -227,8 +260,13 @@
                       </div>
                     }
                   </dl>
-                  @if (a.issues.length) {
-                    <ul class="ex-analysis__issues">@for (i of a.issues; track $index) { <li>{{ i }}</li> }</ul>
+                  <h3 class="ex-coach-title">What to look at next</h3>
+                  @if (designFindings().length) {
+                    <app-coach-cards class="ex-coach" [findings]="designFindings()" (show)="showOnDiagram($event)" />
+                  } @else if (designDoc()?.nodes?.length) {
+                    <p class="ex-muted">The coach found no problems against your targets.</p>
+                  } @else {
+                    <p class="ex-muted">Add blocks on the canvas; the coach points out problems as you build.</p>
                   }
                 } @else {
                   <p class="ex-empty">The analysis appears here once the diagram loads.</p>
@@ -239,8 +277,7 @@
                 </p>
               }
               @if (logs().length) {
-                <pre class="ex-console">@for (l of logs(); track $index) {<span [class]="'ex-log ex-log--' + l.level">{{ l.text }}</span>
-}</pre>
+                <app-run-console [logs]="logs()" />
               }
               @if (sqlOutput(); as out) { <app-sql-results [output]="out" /> }
               @if (logsTruncated()) { <p class="ex-muted ex-trunc">Output was cut off after {{ logs().length }} lines.</p> }

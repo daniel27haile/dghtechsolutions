@@ -17,6 +17,7 @@ export class UserSignupComponent {
     name:     ['', [Validators.required, Validators.minLength(2)]],
     email:    ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(8)]],
+    announcements: [false],
   });
 
   loading  = signal(false);
@@ -41,8 +42,8 @@ export class UserSignupComponent {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     this.loading.set(true);
     this.errorMsg.set('');
-    const { name, email, password } = this.form.value;
-    this.userAuth.register(name!, email!, password!).subscribe({
+    const { name, email, password, announcements } = this.form.value;
+    this.userAuth.register(name!, email!, password!, !!announcements).subscribe({
       next: () => {
         const hadGuestItems = this.cartSvc.guestItems().length > 0;
         this.cartSvc.mergeGuestCart().subscribe(() => {

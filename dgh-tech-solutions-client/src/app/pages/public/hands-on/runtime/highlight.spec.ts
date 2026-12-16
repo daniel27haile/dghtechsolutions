@@ -83,6 +83,11 @@ describe('hands-on: code highlighting', () => {
     expect(highlight('<b>x</b>', 'cobol')).toBe('&lt;b&gt;x&lt;/b&gt;');
   });
 
+  it('colours HTTP methods, paths, status codes and field names, and leaves other words plain', () => {
+    expect(highlight('POST /links { long_url } → 201 redirect', 'http')).toBe(
+      '<span class="hl-kw">POST</span> <span class="hl-str">/links</span> { <span class="hl-attr">long_url</span> } → <span class="hl-num">201</span> redirect');
+    expect(highlight('GET /{code}', 'http')).toBe('<span class="hl-kw">GET</span> <span class="hl-str">/{code}</span>');
+  });
   it('renders a fence with a language as a highlighted block, and a plain fence as before', () => {
     expect(renderInstructions('```sql\nSELECT 1;\n```')).toBe('<pre class="hl-code"><code class="hl" data-lang="sql"><span class="hl-kw">SELECT</span> <span class="hl-num">1</span>;</code></pre>');
     expect(renderInstructions('```\nSELECT 1;\n```')).toBe('<pre><code>SELECT 1;</code></pre>');

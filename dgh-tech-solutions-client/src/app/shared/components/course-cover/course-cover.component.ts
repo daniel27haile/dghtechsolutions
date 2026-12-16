@@ -15,17 +15,13 @@ const FALLBACK: [string, string, string][] = [
 @Component({
   selector: 'app-course-cover',
   standalone: true,
+  host: { '[class.cover--compact]': 'compact' },
   template: `
     @if (src && !failed()) {
       <img class="cover__img" [src]="src" [alt]="alt" loading="lazy" (error)="failed.set(true)" />
     } @else {
       @let p = palette();
       <div class="cover__art" [style.background]="p[0]" aria-hidden="true">
-        <svg class="cover__pattern" viewBox="0 0 320 180" preserveAspectRatio="xMaxYMid slice">
-          <g fill="none" [attr.stroke]="p[1]" stroke-opacity=".28" stroke-width="1">
-            <circle cx="300" cy="20" r="70" /><circle cx="300" cy="20" r="110" /><circle cx="300" cy="20" r="150" />
-          </g>
-        </svg>
         <span class="cover__icon" [style.color]="p[1]">
           @switch (p[2]) {
             @case ('code')  { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg> }
@@ -35,40 +31,23 @@ const FALLBACK: [string, string, string][] = [
             @default        { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> }
           }
         </span>
-        @if (!compact) { <span class="cover__cat">{{ category }}</span> }
       </div>
     }
   `,
   styles: [`
     :host { display: block; position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #e2e8f0; }
     .cover__img { width: 100%; height: 100%; object-fit: cover; }
-    .cover__art {
-      position: absolute; inset: 0;
-      display: flex; flex-direction: column; justify-content: flex-end; gap: .6rem;
-      padding: 1.1rem 1.25rem;
-    }
-    .cover__pattern { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .cover__icon {
-      position: relative;
-      width: 44px; height: 44px; border-radius: 10px;
-      display: flex; align-items: center; justify-content: center;
-      background: rgba(255,255,255,.08);
-      border: 1px solid rgba(255,255,255,.12);
-    }
-    .cover__icon svg { width: 24px; height: 24px; }
-    .cover__cat {
-      position: relative;
-      font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
-      color: rgba(255,255,255,.75);
-    }
-    :host-context(.cover--compact) .cover__art, .cover__art:has(> .cover__icon:last-child) { justify-content: center; align-items: center; padding: .5rem; }
+    .cover__art { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    .cover__icon { display: flex; opacity: .9; }
+    .cover__icon svg { width: 44px; height: 44px; }
+    :host(.cover--compact) .cover__icon svg, :host-context(.cover--compact) .cover__icon svg { width: 22px; height: 22px; }
   `],
 })
 export class CourseCoverComponent {
   @Input() src = '';
   @Input() alt = '';
   @Input() title = '';
-  /** Hide the label (for small thumbnails). */
+  /** Small thumbnails (smaller icon). */
   @Input() compact = false;
   @Input() set category(v: string) { this._category.set(v ?? ''); }
   get category(): string { return this._category(); }

@@ -63,7 +63,7 @@
               </span>
               <span>
                 <strong>Hands-on coding</strong>
-                <span>Write and test real code in your browser</span>
+                <span>Code and system design, checked in your browser</span>
               </span>
             </a>
             <a routerLink="/resources" class="link-arrow mega__all">View all courses
@@ -136,8 +136,8 @@
                 <strong>{{ userAuth.currentUser()?.name }}</strong>
                 <span>{{ userAuth.currentUser()?.email }}</span>
               </div>
-              <a role="menuitem" routerLink="/workspace/courses">My Courses</a>
-              <a role="menuitem" routerLink="/workspace/library">My Library</a>
+              <a role="menuitem" routerLink="/workspace/courses">My courses</a>
+              <a role="menuitem" routerLink="/workspace/library">My library</a>
               <a role="menuitem" routerLink="/workspace/overview">Workspace</a>
               <a role="menuitem" routerLink="/workspace/profile">Profile &amp; settings</a>
               <button role="menuitem" type="button" (click)="logout()">Sign out</button>
@@ -191,7 +191,7 @@
     <a routerLink="/about" routerLinkActive="is-active">About</a>
     <a routerLink="/contact" routerLinkActive="is-active">Contact</a>
     @if (userAuth.isLoggedIn()) {
-      <a routerLink="/workspace/courses" routerLinkActive="is-active">My Courses</a>
+      <a routerLink="/workspace/courses" routerLinkActive="is-active">My courses</a>
       <a routerLink="/workspace/overview" routerLinkActive="is-active">Workspace</a>
     }
   </nav>

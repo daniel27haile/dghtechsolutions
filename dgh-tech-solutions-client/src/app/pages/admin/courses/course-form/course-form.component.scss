@@ -31,7 +31,7 @@
 
 .mod { border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; margin-bottom: .75rem; background: var(--surface); }
 .mod__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
-.mod__num { font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.mod__num { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
 .mod__tools { display: flex; gap: .25rem; }
 .lessons { margin-top: .75rem; padding-left: .75rem; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: .5rem; }
 .lesson { display: grid; grid-template-columns: minmax(0, 1fr) 100px auto auto; gap: .5rem; align-items: center; 

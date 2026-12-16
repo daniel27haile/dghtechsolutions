@@ -22,7 +22,7 @@
           <span>{{ f.title }}</span>
         </nav>
         <div class="pt-head__row">
-          <app-lang-icon [runtime]="f.runtime" size="xl" />
+          <app-lang-icon [runtime]="f.runtime" [icon]="f.icon" size="xl" />
           <div class="pt-head__text">
             <h1>{{ f.title }}</h1>
             @if (f.summary) { <p class="lead">{{ f.summary }}</p> }
@@ -33,7 +33,9 @@
             <a class="btn btn--primary" [routerLink]="['/hands-on/path', f.slug, c.key]">{{ levelCta(c) }}</a>
           }
           <span class="pt-head__meta">{{ totals().total }} {{ totals().total === 1 ? 'question' : 'questions' }} · {{ labels[f.runtime] }} · Free</span>
+          <app-share-menu class="pt-share" [url]="'/hands-on/path/' + f.slug" [text]="'Practice ' + f.title + ' on DGH Tech Solutions, free in your browser'" heading="Share this path" />
         </div>
+        <app-question-search class="pt-search" [folderId]="f._id" placeholder="Search this path, e.g. a topic for your interview" />
         @if (userAuth.isLoggedIn() && totals().total) {
           <div class="pt-progress">
             <span class="pt-bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" [attr.aria-valuemax]="totals().total" [attr.aria-valuenow]="totals().passed">
@@ -182,11 +184,29 @@
                 @if (current(); as c) { <a class="btn btn--secondary" [routerLink]="['/hands-on/path', f.slug, c.key]">Start with {{ c.label }}</a> }
               </div>
             }
+            @let early = openEarly(lv);
+            @let listOpen = isListOpen(info.key, lv);
+            <details class="pt-all" [open]="listOpen">
+              <summary class="pt-all__toggle" [attr.aria-expanded]="listOpen" (click)="toggleList(info.key, lv, $event)">
+                <svg class="pt-all__chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                {{ listOpen ? 'Hide the' : 'See the' }} {{ lv.exercises.length }} questions in this level
+                @if (early.length) { <span class="badge badge--primary">{{ early.length }} open</span> }
+              </summary>
+              <p class="pt-all__note">{{ unlockNote() }}</p>
+              @if (early.length) {
+                <p class="pt-all__note">You opened {{ early.length === 1 ? 'one question' : early.length + ' questions' }} here early. After 3 tries or a pass, a question stays open for good; until then it locks again 24 hours after you opened it.</p>
+              }
+              <ol class="pt-steps">
+                @for (e of lv.exercises; track e._id; let i = $index) {
+                  <li><ng-container *ngTemplateOutlet="step; context: { $implicit: e, i: i, hint: 'Opens when you reach the ' + info.label + ' level.' }" /></li>
+                }
+              </ol>
+            </details>
           </div>
         } @else if (!info.total) {
           <div class="pt-empty">
             <h2>The {{ info.label }} level is coming soon</h2>
-            <p>Its notes and questions are being written. In the meantime, keep practising the earlier levels.</p>
+            <p>Its notes and questions are being written. In the meantime, keep practicing the earlier levels.</p>
             @if (current(); as c) { <a class="btn btn--primary" [routerLink]="['/hands-on/path', f.slug, c.key]">Go to {{ c.label }}</a> }
           </div>
         } @else {
@@ -286,37 +306,12 @@
               @if (pages() > 1) {
                 <p class="pt-range" id="pt-range" aria-live="polite">Questions {{ pageStart() + 1 }}–{{ pageStart() + pageQuestions().length }} of {{ lv.exercises.length }}</p>
               }
+              @if (userAuth.isLoggedIn() && hasLockedQuestions(lv)) { <p class="pt-unlock-note">{{ unlockNote() }}</p> }
               <ol class="pt-steps" #qlist [attr.start]="pageStart() + 1" [attr.aria-describedby]="pages() > 1 ? 'pt-range' : null">
                 @for (e of pageQuestions(); track e._id; let k = $index) {
                   @let i = pageStart() + k;
                   <li>
-                    @if (e.locked) {
-                      <div class="pt-step is-locked">
-                        <span class="pt-step__num" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
-                        <span class="pt-step__main">
-                          <strong>Question {{ i + 1 }}</strong>
-                          <span class="pt-step__sum">{{ i === 0 ? 'Finish the ' + (previousLabel() || 'previous') + ' level to unlock it.' : 'Pass question ' + i + ' to unlock it.' }}</span>
-                        </span>
-                        <span class="pt-step__end"><span class="sr-only">Locked</span></span>
-                      </div>
-                    } @else {
-                    <a class="pt-step" [routerLink]="['/hands-on', e.slug]" [class.is-next]="e.slug === levelNext()?.slug && info.state !== 'done'">
-                      <span class="pt-step__num" [class.is-done]="e.status === 'PASSED'" [class.is-wip]="e.status === 'IN_PROGRESS'" aria-hidden="true">
-                        @if (e.status === 'PASSED') {
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                        } @else { {{ i + 1 }} }
-                      </span>
-                      <span class="pt-step__main">
-                        <strong>{{ e.title }}</strong>
-                        @if (e.summary) { <span class="pt-step__sum">{{ e.summary }}</span> }
-                      </span>
-                      <span class="pt-step__end">
-                        @if (e.status === 'PASSED') { <span class="badge badge--success">Passed</span> }
-                        @else if (e.status === 'IN_PROGRESS') { <span class="badge badge--primary">In progress</span> }
-                        <svg class="pt-step__go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-                      </span>
-                    </a>
-                    }
+                    <ng-container *ngTemplateOutlet="step; context: { $implicit: e, i: i, hint: i === 0 ? 'Finish the ' + (previousLabel() || 'previous') + ' level to unlock it.' : 'Pass question ' + i + ' to unlock it.', next: e.slug === levelNext()?.slug && info.state !== 'done' }" />
                   </li>
                 }
               </ol>
@@ -378,3 +373,41 @@
     </section>
   }
 }
+
+<!-- One question row: locked (title, why it's locked, "Unlock early") or open (a link to it). -->
+<ng-template #step let-e let-i="i" let-hint="hint" let-next="next">
+  @if (e.locked) {
+    <div class="pt-step is-locked">
+      <span class="pt-step__num" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+      <span class="pt-step__main">
+        <strong>{{ e.title || 'Question ' + (i + 1) }}</strong>
+        <span class="pt-step__sum">{{ hint }}</span>
+      </span>
+      <span class="pt-step__end">
+        <span class="sr-only">Locked</span>
+        @if (userAuth.isLoggedIn() && e.slug && canUnlock()) {
+          <button type="button" class="btn btn--secondary pt-step__unlock" (click)="unlockEarly(e)" [disabled]="unlocking() === e.slug"
+                  [attr.aria-label]="'Unlock early: ' + e.title">{{ unlocking() === e.slug ? 'Unlocking…' : 'Unlock early' }}</button>
+        }
+      </span>
+    </div>
+  } @else {
+    <a class="pt-step" [routerLink]="['/hands-on', e.slug]" [class.is-next]="next">
+      <span class="pt-step__num" [class.is-done]="e.status === 'PASSED'" [class.is-wip]="e.status === 'IN_PROGRESS'" aria-hidden="true">
+        @if (e.status === 'PASSED') {
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        } @else { {{ i + 1 }} }
+      </span>
+      <span class="pt-step__main">
+        <strong>{{ e.title }}</strong>
+        @if (e.summary) { <span class="pt-step__sum">{{ e.summary }}</span> }
+      </span>
+      <span class="pt-step__end">
+        @if (e.status === 'PASSED') { <span class="badge badge--success">Passed</span> }
+        @else if (e.status === 'IN_PROGRESS') { <span class="badge badge--primary">In progress</span> }
+        @if (e.unlockedEarly) { <span class="badge badge--muted">Opened early</span> }
+        <svg class="pt-step__go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </span>
+    </a>
+  }
+</ng-template>

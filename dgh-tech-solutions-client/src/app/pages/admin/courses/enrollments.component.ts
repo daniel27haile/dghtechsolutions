@@ -37,7 +37,7 @@ import { ADMIN_COURSE_STYLES } from './admin-courses.styles';
           <option value="">All statuses</option>
           <option value="ACTIVE">Active</option>
           <option value="PENDING">Pending payment</option>
-          <option value="CANCELLED">Cancelled</option>
+          <option value="CANCELLED">Canceled</option>
           <option value="REFUNDED">Refunded</option>
         </select>
       </div>
@@ -130,7 +130,7 @@ export class AdminEnrollmentsComponent implements OnInit {
   }
 
   statusLabel(s: string): string {
-    return ({ ACTIVE: 'Active', PENDING: 'Pending payment', CANCELLED: 'Cancelled', REFUNDED: 'Refunded' } as Record<string, string>)[s] ?? s;
+    return ({ ACTIVE: 'Active', PENDING: 'Pending payment', CANCELLED: 'Canceled', REFUNDED: 'Refunded' } as Record<string, string>)[s] ?? s;
   }
 
   setStatus(e: Enrollment, status: 'ACTIVE' | 'CANCELLED'): void {

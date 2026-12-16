@@ -10,4 +10,4 @@ You're ready for the Medium level when you can tick every item below.
 - You use `box-sizing: border-box`, `rem` for type, and `max-width` instead of fixed widths.
 - Your pages pass 4.5:1 contrast, show a visible focus ring, and don't scroll sideways at 360px.
 
-Self-test: in a blank editor, build a small "event" page: a heading, a date in `<time>`, a photo with a caption, a list of three speakers, and a sign-up form with name, email and a submit button. Style it as a centred card that's readable on a phone. If you need no notes and it passes a quick keyboard test (Tab through everything), you're ready.
+Self-test: in a blank editor, build a small "event" page: a heading, a date in `<time>`, a photo with a caption, a list of three speakers, and a sign-up form with name, email and a submit button. Style it as a centered card that's readable on a phone. If you need no notes and it passes a quick keyboard test (Tab through everything), you're ready.

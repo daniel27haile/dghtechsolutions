@@ -5,14 +5,16 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ExerciseService } from '../../../../core/services/exercise.service';
 import { HasUnsavedChanges } from '../../../../core/guards/unsaved-changes.guard';
 import {
-  AdminExerciseFolder, AdminFolderLevel, ExerciseLevel, ExerciseRuntime, LEVELS, RUNTIME_LABELS,
+  AdminExerciseFolder, AdminFolderLevel, ExerciseLevel, ExerciseRuntime, LEVELS, RUNTIME_LABELS, FOLDER_ICONS, FOLDER_ICON_LABELS,
 } from '../../../../core/models/exercise';
 import { renderInstructions } from '../../../public/hands-on/runtime/instructions';
 
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 type FolderQuestion = NonNullable<AdminExerciseFolder['exercises']>[number];
 
 const blankLevel = (level: ExerciseLevel): AdminFolderLevel => ({ level, intro: '', notes: [], checklist: '', doneMessage: '' });
 const blankFolder = (): AdminExerciseFolder => ({
+  icon: '',
   title: '', slug: '', runtime: 'sql', summary: '', isPublished: false, sortOrder: 0,
   levels: LEVELS.map(l => blankLevel(l.value)),
 });
@@ -25,7 +27,7 @@ const blankFolder = (): AdminExerciseFolder => ({
 @Component({
   selector: 'app-admin-folder-form',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe],
+  imports: [IconComponent, FormsModule, RouterLink, DatePipe, DecimalPipe],
   templateUrl: './folder-form.component.html',
   styleUrls: ['../exercise-form/exercise-form.component.scss', './folder-form.component.scss'],
 })
@@ -35,6 +37,8 @@ export class AdminFolderFormComponent implements OnInit, HasUnsavedChanges {
   private router = inject(Router);
 
   readonly labels = RUNTIME_LABELS;
+  readonly icons = FOLDER_ICONS;
+  readonly iconLabels = FOLDER_ICON_LABELS;
   readonly runtimes = Object.keys(RUNTIME_LABELS) as ExerciseRuntime[];
   readonly levels = LEVELS;
 
@@ -85,7 +89,7 @@ export class AdminFolderFormComponent implements OnInit, HasUnsavedChanges {
         this.savedSnapshot = JSON.stringify(this.payload());
         this.loading.set(false);
       },
-      error: () => { this.error.set('Could not load this folder.'); this.loading.set(false); },
+      error: () => { this.error.set('Could not load this path.'); this.loading.set(false); },
     });
   }
 
@@ -152,6 +156,7 @@ export class AdminFolderFormComponent implements OnInit, HasUnsavedChanges {
       title: this.m.title.trim(),
       slug: this.m.slug.trim(),
       runtime: this.m.runtime,
+      icon: this.m.runtime === 'python' ? (this.m.icon ?? '') : '',
       summary: this.m.summary.trim(),
       isPublished: this.m.isPublished,
       sortOrder: Number(this.m.sortOrder) || 0,
@@ -196,7 +201,7 @@ export class AdminFolderFormComponent implements OnInit, HasUnsavedChanges {
       },
       error: err => {
         this.saving.set(false);
-        this.error.set(err?.error?.message || 'Could not save the folder.');
+        this.error.set(err?.error?.message || 'Could not save the path.');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       },
     });
@@ -205,13 +210,13 @@ export class AdminFolderFormComponent implements OnInit, HasUnsavedChanges {
   remove(): void {
     if (!this.id) return;
     if (this.questions().length) {
-      this.error.set(`This folder still has ${this.questions().length} questions. Move them to another folder (or delete them) first.`);
+      this.error.set(`This path still has ${this.questions().length} questions. Move them to another path (or delete them) first.`);
       return;
     }
-    if (!confirm(`Delete the folder "${this.m.title}"? This cannot be undone.`)) return;
+    if (!confirm(`Delete the path "${this.m.title}"? This cannot be undone.`)) return;
     this.svc.adminDeleteFolder(this.id).subscribe({
       next: () => { this.savedSnapshot = JSON.stringify(this.payload()); this.router.navigate(['/admin/exercises']); },
-      error: err => this.error.set(err?.error?.message || 'Could not delete the folder.'),
+      error: err => this.error.set(err?.error?.message || 'Could not delete the path.'),
     });
   }
 }

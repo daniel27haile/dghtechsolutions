@@ -47,6 +47,10 @@
               </a>
             </span>
           }
+          @if (!ex.locked && ex.shareToken) {
+            <app-share-menu [url]="shareUrl(ex)" [text]="shareText(ex)" heading="Share this question"
+                            note="Anyone with this link can open and try this question, even if it is further along their path." />
+          }
         </div>
       </div>
     </header>
@@ -59,11 +63,18 @@
           @if (userAuth.isLoggedIn()) {
             <p>Questions open one at a time. Pass <strong>{{ ex.blockedBy?.title || 'the earlier questions' }}</strong> first and this one unlocks.</p>
           } @else {
-            <p>Questions open one at a time as you pass them. Sign in so your passes are saved, then start from the first question.</p>
+            <p>The first {{ freePreview }} Easy questions of every path are free to try without an account. Sign in (it's free) to keep going: questions then open one at a time as you pass them, and your work is saved.</p>
+          }
+          @if (userAuth.isLoggedIn()) {
+            <p class="ex-locked__early">Preparing for an interview? You can open up to {{ maxEarly }} questions in a path early every 24 hours. Give each one {{ practiseAttempts }} tries or a pass within 24 hours to keep it open; otherwise it locks again. Only this question opens; the solution still needs a pass or 3 attempts.</p>
           }
           <div class="ex-locked__actions">
-            @if (ex.blockedBy; as b) { <a [routerLink]="['/hands-on', b.slug]" class="btn btn--primary">{{ userAuth.isLoggedIn() ? 'Go to ' + b.title : 'Start with question 1' }}</a> }
-            @if (!userAuth.isLoggedIn()) { <a routerLink="/login" [queryParams]="signInParams()" class="btn btn--secondary">Sign in</a> }
+            @if (!userAuth.isLoggedIn()) { <a routerLink="/signup" [queryParams]="signInParams()" class="btn btn--primary">Create free account</a> }
+            @if (ex.blockedBy; as b) { <a [routerLink]="['/hands-on', b.slug]" [class]="userAuth.isLoggedIn() ? 'btn btn--primary' : 'btn btn--secondary'">{{ userAuth.isLoggedIn() ? 'Go to ' + b.title : 'Start with question 1' }}</a> }
+            @if (userAuth.isLoggedIn()) {
+              <button type="button" class="btn btn--secondary" (click)="unlockEarly(ex.slug)" [disabled]="unlocking()">{{ unlocking() ? 'Unlocking…' : 'Unlock this question now' }}</button>
+            }
+            @if (!userAuth.isLoggedIn()) { <a routerLink="/login" [queryParams]="signInParams()" class="btn btn--ghost">Sign in</a> }
             @if (ex.folder; as fo) { <a [routerLink]="['/hands-on/path', fo.slug, levelKey(ex.level)]" class="btn btn--ghost">See the {{ levelLabels[ex.level] }} level</a> }
           </div>
         </div>
@@ -82,7 +93,14 @@
         </div>
       </section>
     } @else {
-      <div class="ex-work" [class.ex-work--preview]="isPreviewRuntime()" [class.ex-work--design]="isDesign()">
+      <div class="ex-work" [class.ex-work--preview]="isPreviewRuntime()" [class.ex-work--design]="isDesign()"
+           [class.is-brief-closed]="!brief.open()" [style.--brief-w.px]="brief.width()">
+        @if (!brief.open()) {
+          <button type="button" class="ex-info-rail" (click)="brief.setOpen(true)" aria-label="Show the brief" title="Show the brief">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            <span>Brief</span>
+          </button>
+        } @else {
         <!-- Instructions / hints -->
         <aside class="ex-info" aria-label="Exercise brief">
           <div class="ex-tabs" role="tablist" aria-label="Exercise brief">
@@ -90,14 +108,36 @@
             <button type="button" role="tab" id="ex-lt-h" aria-controls="ex-lp-h" [attr.aria-selected]="leftTab() === 'hints'" [class.is-active]="leftTab() === 'hints'" (click)="leftTab.set('hints')">
               Hints @if (ex.hints?.length) { <span class="ex-count">{{ ex.hints!.length }}</span> }
             </button>
+            <button type="button" class="ex-info__hide" (click)="brief.setOpen(false)" aria-label="Hide the brief" title="Hide the brief (more room to work)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+            </button>
           </div>
 
           @if (leftTab() === 'instructions') {
             <div class="ex-info__body" role="tabpanel" id="ex-lp-i" aria-labelledby="ex-lt-i" tabindex="0">
+              @if (ex.shared) {
+                <p class="ex-shared" role="note">
+                  <strong>Shared with you.</strong>
+                  @if (userAuth.isLoggedIn()) {
+                    Your first test run saves it to your path, so it stays open.
+                  } @else {
+                    Try it here, no account needed.
+                    <a routerLink="/signup" [queryParams]="signInParams()">Create a free account</a>@if (pathTotal()) { to unlock all {{ pathTotal() }} questions in this path} and save your progress,
+                    or <a routerLink="/login" [queryParams]="signInParams()">sign in</a>.
+                  }
+                </p>
+              }
+              @let early = progress();
+              @if (early?.practiseBy) {
+                <p class="ex-early" role="note">
+                  <strong>Opened early.</strong> Give it {{ practiseAttempts }} tries or a pass by {{ practiseByLabel(early!.practiseBy!) }} to keep it open
+                  ({{ early!.attempts }} of {{ practiseAttempts }} so far). Otherwise it locks again and you'll need to request it again.
+                </p>
+              }
               <div class="ex-prose" [innerHTML]="instructionsHtml()"></div>
               @if (ex.runtime === 'sql' && ex.setupSql) {
                 <details class="ex-setup" open>
-                  <summary>Database setup</summary>
+                  <summary>Database setup <svg class="ex-setup__chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
                   <p class="ex-muted">Runs before your SQL on every run, on a fresh database.</p>
                   <pre><code>{{ ex.setupSql }}</code></pre>
                 </details>
@@ -151,15 +191,20 @@
             </div>
           }
         </aside>
+        <div class="ex-brief-handle" appSplitHandle side="before" [(width)]="brief.width" [min]="260" [maxShare]="0.4" [defaultWidth]="340"
+             storageKey="dgh_brief_w" aria-label="Resize the brief"></div>
+        }
 
         <!-- Editor + output -->
         <section class="ex-code" [attr.aria-label]="isDesign() ? 'Design' : 'Code'">
           <div class="ex-toolbar">
             @if (isDesign()) {
               <span class="ex-design-title">Diagram</span>
-              @if (!paneOpen()) {
-                <button type="button" class="btn btn--ghost btn--sm" (click)="setPaneOpen(true)">Show write-up</button>
-              }
+              <div class="ex-seg ex-viewseg" role="group" aria-label="Layout">
+                @for (v of designViews; track v.key) {
+                  <button type="button" [class.is-active]="designView() === v.key" [attr.aria-pressed]="designView() === v.key" [title]="v.title" (click)="setDesignView(v.key)">{{ v.label }}</button>
+                }
+              </div>
             } @else {
             <div class="ex-files" role="tablist" aria-label="Files">
               @for (name of fileNames(); track name; let i = $index) {
@@ -180,10 +225,13 @@
                 }
               </span>
               <button type="button" class="btn btn--ghost btn--sm" (click)="resetCode()" [disabled]="editorState() !== 'ready' || !!running()" [title]="'Restore the starter ' + workNoun()">Reset</button>
+              <!-- Design: the analysis is live and work saves itself, so there is no Run, only Run tests. -->
+              @if (!isDesign()) {
               <button type="button" class="btn btn--secondary btn--sm" (click)="execute('run')" [disabled]="editorState() !== 'ready' || !!running()" [attr.aria-busy]="running() === 'run'" [title]="'Run (' + shortcut + '+Enter)'">
                 @if (running() === 'run') { <span class="ex-spinner ex-spinner--sm" aria-hidden="true"></span> Running… } @else {
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5Z"/></svg> Run }
               </button>
+              }
               @if (ex.tests?.length) {
                 <button type="button" class="btn btn--primary btn--sm" (click)="execute('check')" [disabled]="editorState() !== 'ready' || !!running()" [attr.aria-busy]="running() === 'check'" [title]="'Run tests (' + shortcut + '+Shift+Enter)'">
                   @if (running() === 'check') { <span class="ex-spinner ex-spinner--sm" aria-hidden="true"></span> Testing… } @else { Run tests }
@@ -206,7 +254,7 @@
             </div>
           }
 
-          <div class="ex-editor" [class.ex-editor--split]="isDesign()" [class.is-pane-closed]="isDesign() && !paneOpen()">
+          <div class="ex-editor" [class.ex-editor--split]="isDesign()" [class.is-pane-closed]="isDesign() && !paneOpen()" [class.is-doc-only]="isDesign() && designView() === 'doc'" data-dc-fullscreen>
             @if (isDesign()) {
               <div class="ex-split__canvas">
                 @if (editorState() === 'ready') {
@@ -237,11 +285,23 @@
                     <button type="button" [class.is-active]="activeFile() === 'answer.md'" [attr.aria-pressed]="activeFile() === 'answer.md'" (click)="showPane('answer.md')">Write-up</button>
                     <button type="button" [class.is-active]="activeFile() === 'design.json'" [attr.aria-pressed]="activeFile() === 'design.json'" (click)="showPane('design.json')" title="The diagram as JSON (edits update the canvas)">JSON</button>
                   </div>
-                  <span class="ex-panehead__note">{{ activeFile() === 'answer.md' ? 'Not graded: explain your choices' : 'Edits here update the diagram' }}</span>
+                  @if (activeFile() === 'answer.md') {
+                    <span class="ex-panehead__tools">
+                      <button type="button" class="ex-panehead__btn" (click)="toggleWriteUpPreview()" [attr.aria-pressed]="writeUpPreview()">{{ writeUpPreview() ? (viewingSolution() ? 'Markdown' : 'Edit') : 'Preview' }}</button>
+                      @if (!viewingSolution()) {
+                        <button type="button" class="ex-panehead__btn" (click)="addDiagramNotes()" title="Add diagram notes: copy the reasoning from the diagram's blocks into a Design notes section">+ Notes</button>
+                      }
+                    </span>
+                  } @else {
+                    <span class="ex-panehead__note">Edits here update the diagram</span>
+                  }
                   <button type="button" class="ex-panehead__close" (click)="setPaneOpen(false)" aria-label="Hide the side panel" title="Hide">×</button>
                 </div>
               }
-              <div #editorHost class="ex-editor__host"></div>
+              <div #editorHost class="ex-editor__host" [class.is-hidden]="writeUpPreview() && activeFile() === 'answer.md'"></div>
+              @if (writeUpPreview() && activeFile() === 'answer.md') {
+                <div class="ex-writeup-preview ex-prose" tabindex="0" aria-label="Write-up preview" [appWriteUpHtml]="writeUpHtml()"></div>
+              }
             </div>
             @if (editorState() === 'loading') {
               <div class="ex-editor__overlay" role="status"><span class="ex-spinner" aria-hidden="true"></span> Loading editor…</div>
@@ -253,7 +313,9 @@
             }
           </div>
 
-          <div class="ex-output">
+          <div class="ex-output-handle" appSplitHandle orientation="horizontal" [(width)]="outputHeight" [min]="120" [maxShare]="0.7" [defaultWidth]="0"
+               storageKey="dgh_output_h" aria-label="Resize the output panel" title="Drag to resize. Double-click to reset."></div>
+          <div class="ex-output" [class.is-sized]="outputHeight() > 0" [style.--ex-out-h]="outputHeight() ? outputHeight() + 'px' : null">
             <div class="ex-tabs ex-tabs--output" role="tablist" aria-label="Output">
               @if (isPreviewRuntime()) {
                 <button type="button" role="tab" id="ex-ot-p" aria-controls="ex-op-p" [attr.aria-selected]="outputTab() === 'preview'" [class.is-active]="outputTab() === 'preview'" (click)="outputTab.set('preview')">Preview</button>
@@ -269,7 +331,7 @@
               <span class="ex-output__status">
                 @if ((ex.runtime === 'python' || ex.runtime === 'sql') && pythonState() === 'loading') { Starting {{ ex.runtime === 'sql' ? 'PostgreSQL' : 'Python' }}… }
                 @else if ((ex.runtime === 'python' || ex.runtime === 'sql') && pythonState() === 'error') { {{ ex.runtime === 'sql' ? 'PostgreSQL' : 'Python' }} unavailable }
-                @else if (lastDuration() !== null) { Finished in {{ lastDuration() }} ms }
+                @else if (lastDuration() !== null && !isDesign()) { Finished in {{ lastDuration() }} ms }
               </span>
             </div>
 
@@ -295,11 +357,11 @@
                         </div>
                       }
                     </dl>
-                    @if (a.issues.length) {
-                      <ul class="ex-analysis__issues">@for (i of a.issues; track $index) { <li>{{ i }}</li> }</ul>
-                    }
-                    @if (a.disconnected.length) {
-                      <p class="ex-muted">Not connected: {{ a.disconnected.length }} {{ a.disconnected.length === 1 ? 'block' : 'blocks' }}.</p>
+                    <h3 class="ex-coach-title">What to look at next</h3>
+                    @if (designFindings().length) {
+                      <app-coach-cards class="ex-coach" [findings]="designFindings()" (show)="showOnDiagram($event)" />
+                    } @else {
+                      <p class="ex-muted">The coach found no problems. Press <strong>Run tests</strong> to check your design against the question.</p>
                     }
                   } @else {
                     <p class="ex-empty">The analysis appears here once the diagram loads.</p>
@@ -310,8 +372,7 @@
                   </p>
                 }
                 @if (logs().length) {
-                  <pre class="ex-console">@for (l of logs(); track $index) {<span [class]="'ex-log ex-log--' + l.level">{{ l.text }}</span>
-}</pre>
+                  <app-run-console [logs]="logs()" />
                 }
                 @if (sqlOutput(); as out) { <app-sql-results [output]="out" /> }
                 @if (logsTruncated()) { <p class="ex-muted ex-trunc">Output was cut off after {{ logs().length }} lines.</p> }
@@ -324,12 +385,25 @@
                     @if (allPassed()) {
                       <div class="ex-passed" role="status">
                         <strong>All {{ r.length }} tests passed.</strong>
-                        <span>@if (userAuth.isLoggedIn()) { Your progress is saved. } @else { <a routerLink="/login" [queryParams]="signInParams()">Sign in</a> to record it. }</span>
+                        @if (userAuth.isLoggedIn()) {
+                          <span>Your progress is saved.</span>
+                        } @else {
+                          <span class="ex-join">
+                            Nice work. Create a free account to save this pass@if (ex.folder && pathTotal()) { and keep going through all {{ pathTotal() }} questions in {{ ex.folder.title }}}.
+                          </span>
+                          <a routerLink="/signup" [queryParams]="signInParams()" class="btn btn--primary btn--sm">Create free account</a>
+                          <a routerLink="/login" [queryParams]="signInParams()" class="btn btn--ghost btn--sm">Sign in</a>
+                        }
+                        @if (ex.shareToken) {
+                          <app-share-menu class="ex-challenge" [url]="shareUrl(ex)" [text]="challengeText(ex)"
+                                          label="Challenge a friend" heading="Challenge a friend to solve it"
+                                          note="Your friend can open this question straight away, even without an account." />
+                        }
                         @if (folderPos(); as fp) {
                           @if (fp.next && !fp.next.locked) {
-                            <a [routerLink]="['/hands-on', fp.next.slug]" class="btn btn--primary btn--sm">Next question unlocked →</a>
+                            <a [routerLink]="['/hands-on', fp.next.slug]" class="btn btn--primary btn--sm">Next question unlocked <app-icon name="arrow-right" [size]="14" /></a>
                           } @else if (fp.next && !userAuth.isLoggedIn()) {
-                            <span class="ex-done-track">Sign in to save this pass and unlock the next question.</span>
+                            <!-- the sign-up invitation above covers it -->
                           } @else if (fp.next) {
                             <span class="ex-done-track">Unlocking the next question…</span>
                           } @else if (!fp.levelDone && fp.firstOpen) {
@@ -375,7 +449,7 @@
                     <ul class="ex-results">
                       @for (t of r; track $index) {
                         <li [class.is-ok]="t.ok">
-                          <span class="ex-results__icon" aria-hidden="true">{{ t.ok ? '✓' : '✕' }}</span>
+                          <app-icon class="ex-results__icon" [name]="t.ok ? 'check' : 'x'" [size]="14" [stroke]="2.5" />
                           <div>
                             <span class="sr-only">{{ t.ok ? 'Passed:' : 'Failed:' }}</span>
                             {{ t.name }}

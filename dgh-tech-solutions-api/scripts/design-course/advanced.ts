@@ -1,7 +1,7 @@
 /**
- * System Design, Advanced level: 30 questions in three parts: partitioning, replication and
+ * System Design, Advanced level: 35 questions in four parts: partitioning, replication and
  * consistency (1–10), messaging and event-driven systems (11–18), reliability, security and
- * operations (19–30).
+ * operations (19–30), interview classics (31–35).
  */
 import { D, DesignExercise, E, N, question, tNeed, tQueue, test } from './build';
 
@@ -24,6 +24,7 @@ export const advancedQuestions: DesignExercise[] = [
   // ── Partitioning, replication and consistency ─────────────────────────
   q({
     n: 1, slug: 'distributed-kv-store', topic: 'partitioning', title: 'A distributed key-value store for profiles',
+    keywords: ['key value store', 'dynamo', 'cassandra', 'distributed database', 'interview'],
     summary: 'Partition 45,000 requests a second across nodes, keep three copies, read with a quorum.',
     scenario: 'User profiles outgrew a single SQL server: 40,000 reads and 5,000 writes a second, and losing a server must not lose data or stop reads.',
     requirements: { readRps: 40000, writeRps: 5000, p99Ms: 50, availability: 99.95 },
@@ -50,6 +51,7 @@ export const advancedQuestions: DesignExercise[] = [
 
   q({
     n: 2, slug: 'hot-key', topic: 'partitioning', title: 'One hot key',
+    keywords: ['celebrity', 'viral', 'hot partition'],
     summary: 'A viral post is read 30,000 times a second, and every read lands on one partition.',
     scenario: 'A celebrity\'s post goes viral: 30,000 reads a second for one key. Every read goes to the one partition (one node, 10,000 reads/s) holding that key, so adding nodes doesn\'t help.',
     requirements: { readRps: 30000, writeRps: 100, p99Ms: 50 },
@@ -97,6 +99,7 @@ export const advancedQuestions: DesignExercise[] = [
 
   q({
     n: 4, slug: 'global-users', topic: 'multi-region', title: 'Serving users worldwide',
+    keywords: ['multi-region', 'global', 'cdn'],
     summary: 'Static files from a CDN, app servers in two regions, each with a local cache.',
     scenario: 'Half the users are in Europe and see slow pages: everything is served from one US region. Pages load 40 images each (50,000 static requests a second), plus 6,000 API reads and 300 writes.',
     requirements: { readRps: 6000, writeRps: 300, staticRps: 50000, p99Ms: 100 },
@@ -129,6 +132,7 @@ export const advancedQuestions: DesignExercise[] = [
 
   q({
     n: 5, slug: 'shopping-cart', topic: 'consistency', title: 'A shopping cart that never loses an item',
+    keywords: ['amazon cart', 'e-commerce', 'crdt'],
     summary: 'Highly available writes, with concurrent changes merged instead of overwritten.',
     scenario: 'Customers add items from several devices; during a network blip two copies of a cart can accept changes at once. With last-write-wins, items silently disappear.',
     requirements: { readRps: 6000, writeRps: 2000, p99Ms: 50, availability: 99.95 },
@@ -151,6 +155,7 @@ export const advancedQuestions: DesignExercise[] = [
 
   q({
     n: 6, slug: 'counters-at-scale', topic: 'partitioning', title: 'Like and view counters at scale',
+    keywords: ['like counter', 'view counter', 'youtube views'],
     summary: '20,000 increments a second on a few popular posts. Buffer, batch and spread the counts.',
     scenario: 'Every like and view increments a counter row in SQL: 20,000 increments a second, mostly on a few popular posts. The rows are locked constantly and the database falls over.',
     requirements: { readRps: 20000, writeRps: 20000, p99Ms: 100 },
@@ -179,6 +184,7 @@ export const advancedQuestions: DesignExercise[] = [
 
   q({
     n: 7, slug: 'unique-ids', topic: 'partitioning', title: 'Unique IDs without a bottleneck',
+    keywords: ['id generator', 'snowflake', 'unique id', 'interview'],
     summary: 'One shared counter can\'t scale or survive failure. Generate sortable IDs anywhere.',
     scenario: 'Every new record (20,000 a second) gets its ID from one auto-increment counter on one server. It\'s a bottleneck and a single point of failure.',
     requirements: { readRps: 1000, writeRps: 20000, p99Ms: 50 },
@@ -201,6 +207,7 @@ export const advancedQuestions: DesignExercise[] = [
 
   q({
     n: 8, slug: 'flash-sale-inventory', topic: 'consistency', title: 'A flash sale without overselling',
+    keywords: ['ticketmaster', 'ticket booking', 'inventory', 'e-commerce', 'interview'],
     summary: '1,000 units, 6,000 shoppers a second. Never sell the same unit twice.',
     scenario: 'A flash sale: 1,000 units of a product, 6,000 product-page reads and 500 purchase attempts a second. Last time, 1,140 units were sold: concurrent updates overwrote each other\'s stock decrements.',
     requirements: { readRps: 6000, writeRps: 500, p99Ms: 100, availability: 99.9 },
@@ -367,6 +374,7 @@ export const advancedQuestions: DesignExercise[] = [
 
   q({
     n: 14, slug: 'booking-saga', topic: 'workflows', title: 'A travel booking saga',
+    keywords: ['travel booking', 'expedia', 'saga', 'distributed transaction'],
     summary: 'Book a flight, a hotel and a car across three services, and undo cleanly if one fails.',
     scenario: 'A trip books a flight, a hotel and a car from three partner services, called one after another inside the request. If the car fails, the flight and hotel stay booked and the customer is charged for half a trip.',
     requirements: { writeRps: 200, readRps: 1000, p99Ms: 150 },
@@ -477,6 +485,7 @@ export const advancedQuestions: DesignExercise[] = [
 
   q({
     n: 18, slug: 'ledger', topic: 'events', title: 'A payments ledger',
+    keywords: ['payment system', 'wallet', 'banking', 'double entry', 'interview'],
     summary: 'Per-account ordering, append-only entries, no duplicates and point-in-time recovery.',
     scenario: 'A wallet app moves money between accounts: 2,000 transfers a second. Balances must never go wrong: no lost, duplicated or reordered entries, and full history for audits.',
     requirements: { writeRps: 2000, p99Ms: 100 },
@@ -611,6 +620,7 @@ export const advancedQuestions: DesignExercise[] = [
 
   q({
     n: 23, slug: 'distributed-tracing', topic: 'operations', title: 'Observability across microservices',
+    keywords: ['observability', 'monitoring', 'tracing'],
     summary: 'A request crosses four services. Trace it end to end and alert on what users feel.',
     scenario: 'A checkout request passes through the API, orders, inventory and pricing services. When it\'s slow, each team says their service looks fine.',
     requirements: { readRps: 1000, writeRps: 200, p99Ms: 150 },
@@ -675,7 +685,7 @@ export const advancedQuestions: DesignExercise[] = [
       'The gateway validates the token (signature, expiry) on every request and forwards the user and tenant claims.',
       'tenant_id comes from the verified token, never from the body or URL.',
       'Row-level security: the database itself filters by the session\'s tenant, so a forgotten WHERE can\'t leak data. Database-per-tenant gives the strongest isolation for large/regulated customers at higher cost.',
-      'Authorisation (roles per tenant) in the auth service; audit log of cross-tenant admin access.',
+      'Authorization (roles per tenant) in the auth service; audit log of cross-tenant admin access.',
     ],
     starter: D([C, LB, app(4), db({ replicas: 1 })], web),
     solution: D([C, N('gw', 'apiGateway', { auth: true }), app(4), N('auth', 'authService', { instances: 2 }), db({ replicas: 1, tenancy: 'row-level' })], ['c>gw', 'gw>app', 'app>auth', 'app>db']),
@@ -772,14 +782,14 @@ export const advancedQuestions: DesignExercise[] = [
     scenario: 'A new contract requires that EU customers\' personal data is stored and processed only in the EU. Today every user is served from us-east.',
     requirements: { readRps: 4000, writeRps: 400, p99Ms: 100 },
     task: [
-      'Serve **EU users** (a separate Client block labelled "EU users") from a stack where **every block is in eu-west**.',
+      'Serve **EU users** (a separate Client block labeled "EU users") from a stack where **every block is in eu-west**.',
       'US users keep their own stack in a US region.',
     ],
     think: ['How do you decide a user\'s home region, and what happens when they travel?', 'Which shared services (logging, analytics, support tools) could leak EU data out of the region?'],
     answer: [
       'Each account has a home region set at sign-up; a global routing layer (holding no personal data) sends requests there.',
       'EU stack: load balancer, app servers, database, backups and logs all in eu-west.',
-      'Travelling EU users are still routed to eu-west (slower, but compliant).',
+      'Traveling EU users are still routed to eu-west (slower, but compliant).',
       'Watch the leaks: logs, analytics, support tools and third-party processors must be EU-hosted or receive no personal data.',
     ],
     starter: D([N('eu', 'client', {}, 'EU users'), N('us', 'client', {}, 'US users'), N('lb', 'loadBalancer', at('us-east')), app(4, at('us-east')), db({ replicas: 1, region: 'us-east' })],
@@ -822,5 +832,174 @@ export const advancedQuestions: DesignExercise[] = [
       dlq, tQueue,
     ],
     hints: ['Each queue gets every message meant for its provider: 1,000/s each.', '1,000 ÷ 50 per worker → 20 workers per pool at 100%.'],
+  }),
+  // ── Interview classics ──────────────────────────────────────────────────
+  q({
+    n: 31, slug: 'file-storage-sync', topic: 'storage', title: 'A file storage and sync service',
+    keywords: ['file storage', 'cloud drive', 'dropbox', 'google drive', 'onedrive', 'file sync', 'interview'],
+    summary: 'Files in object storage, metadata in a sharded database, changes pushed to the user\'s other devices.',
+    scenario: 'A cloud drive: people store files and see them on every device. 20,000 metadata reads a second (folder listings, sync checks), 2,000 file changes a second, and 30,000 file downloads a second. A change on a laptop must reach the phone within seconds, and no file may ever be lost.',
+    requirements: { readRps: 20000, writeRps: 2000, staticRps: 30000, p99Ms: 200, availability: 99.95 },
+    task: [
+      'Store file contents in **Object storage** with **resumable uploads** and **old versions** kept; serve downloads through a **CDN**.',
+      'Keep file metadata (names, folders, versions) in a SQL database **sharded by user_id**, with a replica and failover, and a **Cache** in front.',
+      'Tell the user\'s other devices about changes: **App → Queue → Workers → Realtime gateway**.',
+    ],
+    think: ['Why split files into chunks (e.g. 4 MB), and how do chunk hashes save upload time and storage?', 'Two devices edit the same file offline: what does sync do when they reconnect?'],
+    answer: [
+      'Files are split into chunks addressed by their hash: an edit uploads only changed chunks, and identical chunks are stored once (deduplication).',
+      'Metadata (file → list of chunk hashes, version) is the source of truth, sharded by user_id; the change log per user drives sync.',
+      'Clients keep a cursor in the change log; a push over the realtime gateway tells them to pull changes now.',
+      'Conflicting edits are never merged silently: keep both ("report (Ada\'s laptop).docx") and let the user choose.',
+    ],
+    starter: D([C, LB, app(10), db(), N('files', 'objectStorage')], [...web, 'app>files']),
+    solution: D([C, N('cdn', 'cdn', { hitRate: 0.5 }), LB, app(30), N('cache', 'cache', { nodes: 2 }, 'Metadata cache'),
+      db({ shards: 4, shardKey: 'user_id', replicas: 1, failover: true }, 'File metadata'), N('files', 'objectStorage', { multipart: true, versioning: true }, 'File chunks'),
+      N('q', 'queue'), N('w', 'worker', { instances: 50 }, 'Sync notifier'), N('rt', 'realtimeGateway', { instances: 2 }, 'Device connections')],
+      ['c>cdn', 'cdn>files', 'c>lb', 'lb>app', 'app>cache', 'app>db', 'app>files', 'app>q', 'q>w', 'w>rt']),
+    tests: [
+      test('File contents live in object storage with resumable uploads and versions', "var f = one('objectStorage'); assert(f && linked('appServer', 'objectStorage'), 'Store file contents in Object storage.'); assert(prop(f, 'multipart') === true && prop(f, 'versioning') === true, 'Turn on Resumable (multipart) uploads and Keep old versions on the object storage.');"),
+      test('Downloads come from a CDN', "assert(linked('client', 'cdn') && linked('cdn', 'objectStorage'), 'Serve downloads Client → CDN → Object storage.');"),
+      test('Metadata is sharded by user', "var d = one('sqlDatabase'); assert(d && prop(d, 'shards') > 1 && /user/i.test(String(prop(d, 'shardKey'))), 'Shard the metadata database by user_id.');"),
+      test('Other devices hear about changes', "assert(linked('appServer', 'queue') && linked('worker', 'realtimeGateway'), 'Send changes App server → Queue → Workers → Realtime gateway.');"),
+      tQueue,
+    ],
+    standard: ['load', 'latency', 'availability', 'spof'],
+    hints: ['2,000 writes on one primary is 200%: shards share the writes.', 'Private files cache poorly on a CDN: assume about 50% hits.'],
+  }),
+
+  q({
+    n: 32, slug: 'global-booking', topic: 'multi-region', title: 'A global hotel booking system',
+    keywords: ['booking system', 'hotel booking', 'reservation', 'ticket booking', 'airbnb', 'booking.com', 'global', 'interview'],
+    summary: 'Two regions for speed and survival, each hotel owned by one region\'s database, so a room is never sold twice.',
+    scenario: 'A hotel booking site serves travelers worldwide: 30,000 availability searches a second and 500 bookings a second. It must stay up through a regional outage (99.99%), and the same room must never be booked twice for the same night, even when two people in different continents click at once.',
+    requirements: { readRps: 30000, writeRps: 500, p99Ms: 200, availability: 99.99 },
+    task: [
+      'Run the stack in **two regions** (load balancer, app servers, cache, database).',
+      'Cache availability searches (at least **90% hits**) in each region.',
+      'Replicate between the regions\' databases, and add a **unique constraint on room + night** so double bookings are impossible.',
+    ],
+    think: ['If both regions accept bookings for the same hotel, how could a room be sold twice? How does a "home region per hotel" prevent it?', 'Search can show a room as free when it was just booked. Where must the final check happen?'],
+    answer: [
+      'Each hotel has a home region; its bookings are written only there (partitioned ownership), so one database decides each room.',
+      'A booking inserts one row per (room_id, night) under a unique constraint: the second insert fails and that user is told the room is gone.',
+      'Searches read cached, slightly stale availability (90% hits); the booking itself re-checks on the home primary.',
+      'Each region carries all traffic if the other fails; the surviving region promotes its replica of the failed region\'s hotels.',
+    ],
+    starter: D([C, LB, app(32), N('cache', 'cache', { nodes: 2, hitRate: 0.9 }), db({ replicas: 2, failover: true })], [...web, 'app>cache']),
+    solution: D([C, N('lb1', 'loadBalancer', at('us-east')), N('lb2', 'loadBalancer', at('eu-west')),
+      app(20, at('us-east'), 'app1', 'App servers (US)'), app(20, at('eu-west'), 'app2', 'App servers (EU)'),
+      N('cache1', 'cache', { nodes: 2, hitRate: 0.9, region: 'us-east' }, 'Availability cache (US)'), N('cache2', 'cache', { nodes: 2, hitRate: 0.9, region: 'eu-west' }, 'Availability cache (EU)'),
+      db({ replicas: 2, failover: true, region: 'us-east', uniqueKeys: 'room_id, night' }, 'Bookings (US hotels)', 'db1'), db({ replicas: 2, failover: true, region: 'eu-west', uniqueKeys: 'room_id, night' }, 'Bookings (EU hotels)', 'db2')],
+      ['c>lb1', 'c>lb2', 'lb1>app1', 'lb2>app2', 'app1>cache1', 'app2>cache2', 'app1>db1', 'app2>db2', 'db1>db2']),
+    tests: [
+      test('The stack runs in two regions', "assert(regions('loadBalancer').length >= 2 && regions('appServer').length >= 2 && regions('sqlDatabase').length >= 2, 'Run a load balancer, app servers and a database in each of two regions.');"),
+      test('Searches are cached in each region', "var cs = all('cache'); assert(cs.length >= 2 && cs.every(function (c) { return prop(c, 'hitRate') >= 0.9; }), 'Add a Cache in each region with a hit rate of at least 0.9.');"),
+      test('Data is replicated across regions', "assert(linked('sqlDatabase', 'sqlDatabase'), 'Connect one region\\'s database to the other\\'s to replicate.');"),
+      test('A room can\'t be booked twice for the same night', "assert(all('sqlDatabase').every(function (d) { var k = String(prop(d, 'uniqueKeys') || ''); return /room/i.test(k) && /night|date/i.test(k); }), 'Add a unique constraint on room_id + night on every bookings database.');"),
+    ],
+    hints: ['One region tops out below 99.99% on the canvas.', 'Each region gets half of the searches: 15,000 + 250 requests/s.'],
+  }),
+
+  q({
+    n: 33, slug: 'video-streaming', topic: 'storage', title: 'A video streaming platform',
+    keywords: ['video streaming', 'youtube', 'netflix', 'video upload', 'transcoding', 'cdn', 'interview'],
+    summary: 'Video segments from a CDN, uploads transcoded by workers in the background, metadata behind a cache.',
+    scenario: 'A video platform: viewers request 500,000 video segments a second (a few seconds of video each), 20,000 page and API reads a second, and creators upload 50 videos a second. Playback must start quickly everywhere, and uploads must be processed into several qualities (1080p, 720p, 480p).',
+    requirements: { readRps: 20000, writeRps: 50, staticRps: 500000, p99Ms: 200, availability: 99.95 },
+    task: [
+      'Serve video segments from a **CDN** with at least **95% hits**, backed by **Object storage**.',
+      'Store uploads in object storage with **resumable uploads**, then **Queue → Workers** transcode them and write the results back to object storage.',
+      'Put a **Cache** in front of the metadata database for pages and the API.',
+    ],
+    think: ['Why cut video into short segments at several bitrates (adaptive streaming), and what does the player do on a slow network?', 'A new video goes viral within minutes: what happens at the CDN, and how do you protect object storage?'],
+    answer: [
+      'Transcode each upload into segments (2 to 6 s) at several bitrates plus a manifest; the player switches bitrate as bandwidth changes.',
+      'Segments are immutable, so they cache perfectly: 98% CDN hits leave 10,000 segment requests a second for object storage.',
+      'Uploads: resumable to object storage, then a transcode job per video on a queue; the video is "processing" until all renditions exist.',
+      'Metadata and view counts are separate concerns: counts go through a queue (see the counters exercise), metadata is cached.',
+    ],
+    starter: D([C, LB, app(25), db({ replicas: 2, failover: true }), N('files', 'objectStorage')], [...web, 'app>files', 'c>files']),
+    solution: D([C, N('cdn', 'cdn', { hitRate: 0.98 }), LB, app(28), N('cache', 'cache', { nodes: 2, hitRate: 0.9 }), db({ replicas: 2, failover: true }, 'Video metadata'),
+      N('files', 'objectStorage', { multipart: true }, 'Videos and segments'), N('q', 'queue', { dlq: true }, 'Transcode jobs'), N('w', 'worker', { instances: 64, jobRate: 1 }, 'Transcoders')],
+      ['c>cdn', 'cdn>files', 'c>lb', 'lb>app', 'app>cache', 'app>db', 'app>files', 'app>q', 'q>w', 'w>files', 'w>db']),
+    tests: [
+      test('Segments come from a CDN with at least 95% hits', "var c = one('cdn'); assert(c && linked('client', 'cdn') && linked('cdn', 'objectStorage'), 'Serve video Client → CDN → Object storage.'); assert(prop(c, 'hitRate') >= 0.95, 'Set the CDN hit rate to at least 0.95: segments never change, so they cache very well.');"),
+      test('Uploads are resumable', "assert(prop(one('objectStorage'), 'multipart') === true, 'Turn on Resumable (multipart) uploads: videos are large.');"),
+      test('Transcoding runs in the background', "assert(linked('appServer', 'queue') && linked('queue', 'worker') && linked('worker', 'objectStorage') && !linked('appServer', 'worker'), 'Transcode App server → Queue → Workers → Object storage, never inside the upload request.');"),
+      test('Metadata reads use a cache', "assert(linked('appServer', 'cache'), 'Put a Cache in front of the metadata database.');"),
+      tQueue,
+    ],
+    standard: ['load', 'latency', 'availability', 'spof'],
+    hints: ['500,000 segments ÷ 100,000 per object storage = 500% without a CDN.', 'Treat one transcode job as about a second of worker time on the canvas.'],
+  }),
+
+  q({
+    n: 34, slug: 'ride-hailing', topic: 'realtime', title: 'Matching riders with nearby drivers',
+    keywords: ['ride hailing', 'ride sharing', 'uber', 'lyft', 'nearby', 'proximity', 'geospatial', 'location', 'interview'],
+    summary: 'Driver locations stream into an in-memory geo index; matching reads it, and trips are saved through a queue.',
+    scenario: 'A ride-hailing app: 200,000 online drivers send their location every 4 seconds (50,000 updates a second), and riders make 5,000 ride requests a second, each needing the nearest available drivers within a couple of kilometres. Today locations are written to SQL and found with a distance query, which can\'t keep up.',
+    requirements: { readRps: 5000, writeRps: 50000, p99Ms: 200, availability: 99.95 },
+    task: [
+      'Drivers send locations over a **Realtime gateway** (set the Client → Realtime gateway connection to carry **Writes**, and Client → Load balancer to carry **Reads**).',
+      'Keep current locations in a **Cache** used as a geo index (at least 2 nodes); location updates never touch the database.',
+      'Ride requests are matched from the cache; trip records go **App → Queue** (carrying **Reads**: one per request) **→ Workers → a sharded database**.',
+    ],
+    think: ['How do geohashes (or a grid of cells) turn "drivers within 2 km" into a lookup of a few keys?', 'Two riders are offered the same driver at once: how do you make sure only one gets them?'],
+    answer: [
+      'Location index: driver ids grouped by geohash cell in memory (e.g. Redis GEO); a lookup reads the rider\'s cell and its neighbors.',
+      'Locations are ephemeral (overwritten every 4 s): they belong in memory, not in a database; losing them costs 4 seconds.',
+      'Offering a driver is an atomic claim (set-if-not-exists with a short expiry): only one rider can hold the offer.',
+      'Trips are durable business records: written through a queue to a database sharded by city or trip id.',
+    ],
+    starter: D([C, LB, app(10), db({ replicas: 1, failover: true })], web),
+    solution: D([C, N('rt', 'realtimeGateway', { instances: 14 }, 'Driver connections'), LB, N('loc', 'appServer', { instances: 70 }, 'Location and matching service'),
+      N('geo', 'cache', { nodes: 2, hitRate: 0.99 }, 'Geo index (driver locations)'), N('q', 'queue', { partitions: 2 }, 'Trip events'), N('w', 'worker', { instances: 32, jobRate: 200 }, 'Trip writers'),
+      db({ shards: 8, shardKey: 'city_id', replicas: 1, failover: true }, 'Trips')],
+      [E('c>rt', { traffic: 'writes' }), E('c>lb', { traffic: 'reads' }), 'rt>loc', 'lb>loc', 'loc>geo', E('loc>q', { traffic: 'reads' }), 'q>w', 'w>db']),
+    tests: [
+      test('Drivers stream locations through a realtime gateway', "assert(linked('client', 'realtimeGateway') && linked('realtimeGateway', 'appServer'), 'Connect Client → Realtime gateway → App servers for driver locations.');"),
+      test('Locations live in an in-memory geo index', "var g = one('cache'); assert(g && linked('appServer', 'cache') && prop(g, 'nodes') >= 2, 'Keep driver locations in a Cache with at least 2 nodes.');"),
+      test('Location updates stay out of the database', "assert(all('sqlDatabase').every(function (d) { return d.load.writes <= 10000; }), 'Don\\'t send 50,000 location updates a second to SQL: only trips belong there.');"),
+      test('Trips are saved through a queue to a sharded database', "var d = one('sqlDatabase'); assert(linked('appServer', 'queue') && linked('worker', 'sqlDatabase'), 'Save trips App server → Queue → Workers → database.'); assert(d && prop(d, 'shards') > 1 && String(prop(d, 'shardKey') || '').trim(), 'Shard the trips database (for example by city_id).');"),
+      tQueue,
+    ],
+    standard: ['load', 'latency', 'availability', 'spof'],
+    hints: ['55,000 requests ÷ 1,000 per app server = 55 at 100%.', 'Each realtime gateway instance holds 5,000 updates a second.'],
+  }),
+
+  q({
+    n: 35, slug: 'web-crawler', topic: 'queues', title: 'A web crawler',
+    keywords: ['web crawler', 'crawler', 'spider', 'scraper', 'search engine', 'url frontier', 'interview'],
+    summary: 'A URL frontier queue keyed by site, polite fetchers with timeouts, pages in object storage, a seen-set to skip duplicates.',
+    scenario: 'A search engine needs to crawl about 5 billion pages a month: roughly 2,000 pages a second. Fetching a page takes up to a few seconds, websites must not be hammered (one request at a time per site), and the same URL must not be fetched again and again.',
+    requirements: { jobsRps: 2000, writeRps: 10 },
+    task: [
+      'Operators add seed URLs through a small API (**Client → Load balancer → App servers → Queue**).',
+      'A **Scheduler** feeds URLs into a **Queue** (the URL frontier) with **per-key ordering by host**, and a **dead-letter queue**.',
+      '**Workers** fetch pages from the websites (an **External service**) with a **timeout** and **retries with backoff**.',
+      'Workers save pages to **Object storage** and record seen URLs in a **NoSQL store**, so a URL is fetched once.',
+    ],
+    think: ['How does keying the frontier by host give politeness (one request at a time per site) without slowing the whole crawler?', 'How do you detect duplicate content at different URLs?'],
+    answer: [
+      'Frontier: a queue partitioned and ordered by host, so each site\'s URLs are fetched one after another with a delay, while 2,000 sites are crawled in parallel.',
+      'Seen-set: a NoSQL table (or a Bloom filter in front of it) keyed by normalized URL; content hashes catch duplicates at different URLs.',
+      'Fetchers obey robots.txt, use timeouts (10 s) and backoff, and give up after a few tries (dead-letter queue).',
+      'Each fetch waits on the network, so a worker keeps many fetches in flight: about 10 pages a second per worker.',
+    ],
+    starter: D([C, LB, app(2), N('sch', 'scheduler'), N('w', 'worker', { instances: 20, jobRate: 10 }, 'Fetchers'), N('web', 'externalService', { capacity: 100000, latencyMs: 500 }, 'Websites'), db()],
+      ['c>lb', 'lb>app', 'app>db', 'sch>w', 'w>web', 'w>db']),
+    solution: D([C, LB, app(2, {}, 'app', 'Seed URL API'), N('sch', 'scheduler'), N('q', 'queue', { partitions: 1, ordering: 'per-key', orderingKey: 'host', dlq: true }, 'URL frontier'),
+      N('w', 'worker', { instances: 260, jobRate: 10 }, 'Fetchers'), N('web', 'externalService', { capacity: 100000, latencyMs: 500 }, 'Websites'),
+      N('pages', 'objectStorage', {}, 'Raw pages'), N('seen', 'nosqlStore', { nodes: 3, partitionKey: 'url_hash' }, 'Seen URLs')],
+      ['c>lb', 'lb>app', 'app>q', 'sch>q', 'q>w', E('w>web', { timeoutMs: 10000, retries: 2, backoff: true }), 'w>pages', 'w>seen']),
+    tests: [
+      test('The URL frontier is a queue ordered by host', "var q = one('queue'); assert(q && linked('scheduler', 'queue') && linked('queue', 'worker'), 'Feed URLs Scheduler → Queue → Workers.'); assert(prop(q, 'ordering') === 'per-key' && /host|domain|site/i.test(String(prop(q, 'orderingKey'))), 'Set per-key ordering by host on the frontier queue, so each site gets one request at a time.');"),
+      test('Fetches are polite and bounded', edgeHas('worker', 'externalService', 'p.timeoutMs > 0 && p.timeoutMs <= 30000 && p.backoff === true', 'Set a timeout (30 s or less) and retries with backoff on Workers → Websites.')),
+      test('Pages are stored and duplicates skipped', "assert(linked('worker', 'objectStorage') && linked('worker', 'nosqlStore'), 'Save pages to Object storage and record seen URLs in a NoSQL store.');"),
+      dlq, tQueue,
+    ],
+    standard: ['load'],
+    hints: ['2,000 pages ÷ 10 per worker = 200 workers at 100%.', 'The scheduler starts 2,000 crawl jobs a second (Jobs per second in the requirements).'],
   }),
 ];

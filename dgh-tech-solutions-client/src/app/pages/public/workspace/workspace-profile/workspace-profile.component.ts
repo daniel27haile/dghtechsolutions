@@ -9,7 +9,7 @@ import { ToastService } from '../../../../core/services/toast.service';
   imports: [],
   template: `
     <div class="profile-page">
-      <h1 class="profile-title">Profile & Settings</h1>
+      <h1 class="profile-title">Profile and settings</h1>
 
       <!-- User info card -->
       <div class="profile-card">
@@ -57,17 +57,17 @@ import { ToastService } from '../../../../core/services/toast.service';
           <div class="settings-section-body">
             @if (!pwSuccess()) {
               <div class="form-field">
-                <label class="form-label">Current Password</label>
+                <label class="form-label">Current password</label>
                 <input class="form-input" type="password" placeholder="••••••••"
                        [value]="currentPw()" (input)="currentPw.set($any($event.target).value)" />
               </div>
               <div class="form-field">
-                <label class="form-label">New Password</label>
+                <label class="form-label">New password</label>
                 <input class="form-input" type="password" placeholder="Min 8 characters"
                        [value]="newPw()" (input)="newPw.set($any($event.target).value)" />
               </div>
               <div class="form-field">
-                <label class="form-label">Confirm New Password</label>
+                <label class="form-label">Confirm new password</label>
                 <input class="form-input" type="password" placeholder="Repeat new password"
                        [value]="confirmPw()" (input)="confirmPw.set($any($event.target).value)" />
               </div>
@@ -83,6 +83,22 @@ import { ToastService } from '../../../../core/services/toast.service';
             }
           </div>
         }
+      </div>
+
+      <!-- Email announcements -->
+      <div class="settings-section">
+        <div class="settings-row">
+          <div class="settings-row-text">
+            <span class="settings-section-title" id="ann-label">Email announcements</span>
+            <span class="settings-row-sub" id="ann-desc">New courses and live classes. Turn it off anytime.</span>
+          </div>
+          <button type="button" class="switch" role="switch"
+                  [attr.aria-checked]="announcements()" aria-labelledby="ann-label" aria-describedby="ann-desc"
+                  [disabled]="annSaving()" (click)="toggleAnnouncements()">
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+        @if (annError()) { <p class="form-error settings-row-error">{{ annError() }}</p> }
       </div>
 
       <!-- Sign out -->
@@ -134,7 +150,6 @@ import { ToastService } from '../../../../core/services/toast.service';
       display: flex;
       align-items: center;
       justify-content: center;
-      text-transform: uppercase;
       flex-shrink: 0;
       box-shadow: 0 2px 8px rgba(37,99,235,.35);
     }
@@ -154,6 +169,24 @@ import { ToastService } from '../../../../core/services/toast.service';
     }
 
     .settings-section--danger { border-color: #fecaca; }
+
+    .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; }
+    .settings-row-text { display: flex; flex-direction: column; gap: 0.2rem; }
+    .settings-row-sub { font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; }
+    .settings-row-error { padding: 0 1.25rem 1rem; }
+
+    .switch {
+      position: relative; flex-shrink: 0; width: 44px; height: 24px; padding: 0;
+      border: 0; border-radius: 999px; background: #cbd5e1; cursor: pointer; transition: background 0.15s;
+      &[aria-checked="true"] { background: var(--brand); }
+      &:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+      &:disabled { opacity: 0.6; cursor: default; }
+    }
+    .switch-knob {
+      position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+      background: #fff; box-shadow: 0 1px 2px rgba(15,23,42,.2); transition: transform 0.15s;
+    }
+    .switch[aria-checked="true"] .switch-knob { transform: translateX(20px); }
 
     .settings-section--danger .settings-section-header:hover { background: #fef2f2; }
 
@@ -292,6 +325,27 @@ export class WorkspaceProfileComponent {
       error: (e: { error?: { message?: string } }) => {
         this.nameSaving.set(false);
         this.nameError.set(e?.error?.message || 'Failed to update name.');
+      },
+    });
+  }
+
+  // Announcement emails
+  announcements = computed(() => !!this.userAuth.currentUser()?.announcements);
+  annSaving     = signal(false);
+  annError      = signal('');
+
+  toggleAnnouncements(): void {
+    const on = !this.announcements();
+    this.annSaving.set(true);
+    this.annError.set('');
+    this.userAuth.setAnnouncements(on).subscribe({
+      next: () => {
+        this.annSaving.set(false);
+        this.toastSvc.show(on ? 'You\'ll get announcement emails.' : 'Announcement emails turned off.', 'success');
+      },
+      error: () => {
+        this.annSaving.set(false);
+        this.annError.set('Couldn\'t save that. Please try again.');
       },
     });
   }

@@ -50,7 +50,7 @@
 }
 .bell__label {
   display: flex; align-items: center; gap: .4rem; margin: 0; padding: .45rem 1rem .3rem;
-  font-size: var(--fs-xs); font-weight: var(--fw-bold); letter-spacing: .04em; text-transform: uppercase;
+  font-size: var(--fs-xs); font-weight: var(--fw-bold);
   color: var(--muted);
   span {
     min-width: 18px; padding: 0 5px; border-radius: 9px; text-align: center;

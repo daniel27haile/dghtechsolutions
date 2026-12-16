@@ -1,6 +1,7 @@
 /**
  * Renders exercise instructions written in a small, safe subset of Markdown:
- * paragraphs, "- " lists, `inline code`, **bold** and ``` fenced code blocks.
+ * paragraphs, "- " bullet lists, "1. " numbered lists, `inline code`, **bold** and ``` fenced code blocks.
+ * A numbered list keeps its first number (a list that starts at 4 shows 4, 5, 6…).
  * A fence with a known language (```sql, ```jsx, ```tsx …) is syntax-highlighted (see highlight.ts).
  * A ```figure name fence inserts a built-in diagram (see figures.ts); its body is ignored.
  * All text is HTML-escaped first; only the tags produced here are emitted.
@@ -24,17 +25,28 @@ function inline(s: string): string {
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 }
 
+/** A bullet ("- ", "* ") or numbered ("1. ", "1) ") list item: [marker, text]. */
+const LIST_ITEM = /^\s*([-*]|\d{1,3}[.)])\s+(.*)$/;
+
 export function renderInstructions(text: string | undefined | null, opts: RenderOptions = {}): string {
   if (!text) return '';
   const out: string[] = [];
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
   let para: string[] = [];
   let list: string[] = [];
+  let ordered = false;
+  let start = 1;
   const flushPara = () => {
     if (para.length) out.push(`<p>${opts.lineBreaks ? para.map(inline).join('<br>') : inline(para.join(' '))}</p>`);
     para = [];
   };
-  const flushList = () => { if (list.length) out.push(`<ul>${list.map(li => `<li>${inline(li)}</li>`).join('')}</ul>`); list = []; };
+  const flushList = () => {
+    if (list.length) {
+      const items = list.map(li => `<li>${inline(li)}</li>`).join('');
+      out.push(ordered ? `<ol${start !== 1 ? ` start="${start}"` : ''}>${items}</ol>` : `<ul>${items}</ul>`);
+    }
+    list = [];
+  };
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -51,14 +63,19 @@ export function renderInstructions(text: string | undefined | null, opts: Render
       flushPara(); flushList();
       const level = line.startsWith('###') ? 4 : 3;
       out.push(`<h${level}>${inline(line.replace(/^#{2,3}\s+/, '').trim())}</h${level}>`);
-    } else if (/^\s*[-*]\s+/.test(line)) {
+    } else if (LIST_ITEM.test(line)) {
       flushPara();
-      list.push(line.replace(/^\s*[-*]\s+/, ''));
+      const m = LIST_ITEM.exec(line)!;
+      const isOrdered = /\d/.test(m[1]);
+      // A switch between bullets and numbers starts a new list.
+      if (list.length && isOrdered !== ordered) flushList();
+      if (!list.length) { ordered = isOrdered; start = isOrdered ? parseInt(m[1], 10) : 1; }
+      list.push(m[2]);
     } else if (!line.trim()) {
       flushPara();
       // A blank line between two list items keeps them in one list.
       const next = lines.slice(i + 1).find(l => l.trim());
-      if (!next || !/^\s*[-*]\s+/.test(next)) flushList();
+      if (!next || !LIST_ITEM.test(next)) flushList();
     } else {
       flushList();
       para.push(line.trim());

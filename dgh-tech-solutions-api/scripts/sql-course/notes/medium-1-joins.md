@@ -1,6 +1,6 @@
 ## Level overview
 
-Welcome to the Medium level. In the Easy level every question was answered from one table. Real questions rarely are: "which department does each employee work in?" needs `employees` **and** `departments`. This level teaches you to combine tables, summarise groups of rows, and use the result of one query inside another.
+Welcome to the Medium level. In the Easy level every question was answered from one table. Real questions rarely are: "which department does each employee work in?" needs `employees` **and** `departments`. This level teaches you to combine tables, summarize groups of rows, and use the result of one query inside another.
 
 The practice database is the same one you used in Easy, now with all four tables:
 
@@ -24,7 +24,7 @@ The data has some deliberate gaps, because handling them is what most Medium que
 - The difference between an inner join and a `LEFT JOIN`, and when each is right
 - How to join three tables, and how to join a table to itself
 - How to find rows that have **no** match (anti-joins and `NOT EXISTS`)
-- How to summarise with `GROUP BY` and aggregates (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`)
+- How to summarize with `GROUP BY` and aggregates (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`)
 - How to filter groups with `HAVING`
 - How to use a subquery as a value
 - How to combine results with `UNION`

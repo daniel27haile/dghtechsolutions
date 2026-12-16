@@ -1,0 +1,13 @@
+# Secret scanning (gitleaks) — run by CI on every push and pull request.
+# Extends gitleaks' default rules; only the known false positives below are allowed.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Integration tests sign throwaway JWTs with a fixed test-only secret"
+paths = ['''dgh-tech-solutions-api/tests/[^/]+\.test\.ts$''']
+
+[[allowlists]]
+description = "Course text showing an HTTP Idempotency-Key header example"
+regexTarget = "line"
+regexes = ['''Idempotency-Key: order-[0-9]+-[a-z]+''']

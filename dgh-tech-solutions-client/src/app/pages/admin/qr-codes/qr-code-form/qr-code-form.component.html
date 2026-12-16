@@ -107,14 +107,14 @@
         <div class="form-actions">
           <a routerLink="/admin/qr-codes" class="btn btn--outline">Cancel</a>
           <button type="submit" class="btn btn--primary" [disabled]="loading()">
-            {{ loading() ? 'Saving…' : (isEdit() ? 'Save Changes' : 'Create QR Code') }}
+            {{ loading() ? 'Saving…' : (isEdit() ? 'Save changes' : 'Create QR Code') }}
           </button>
         </div>
       </form>
 
       <!-- ── Right: preview ─────────────────────────────────────────────── -->
       <aside class="qf-preview">
-        <h2 class="preview-heading">Redirect URL Preview</h2>
+        <h2 class="preview-heading">Redirect URL preview</h2>
 
         @if (previewUrl()) {
           <div class="preview-url-box">

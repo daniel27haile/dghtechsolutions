@@ -80,7 +80,7 @@ Most outages start with a change. Reduce the blast radius:
 ## Security
 
 - **Authentication at the edge**: an API gateway validates tokens on every request; services trust its verified claims.
-- **Authorisation** per action and per tenant, from an auth service.
+- **Authorization** per action and per tenant, from an auth service.
 - **Tenant isolation**: the tenant id comes from the verified token, never the request body. Row-level security makes the database enforce it; schema- or database-per-tenant gives stronger isolation at higher cost.
 - **Secrets** live in a secrets manager, fetched at runtime with the service's identity, rotated regularly with two valid credentials during the switch, and never in code or config files.
 - **Data residency**: some data must stay in a region. Give those users a stack in that region, and check logs, analytics and third-party processors too.

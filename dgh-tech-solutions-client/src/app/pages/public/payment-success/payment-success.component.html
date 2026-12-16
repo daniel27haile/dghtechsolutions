@@ -9,11 +9,11 @@
 
   @else if (errorMsg()) {
     <div class="success-card">
-      <div class="icon icon--error">&#10005;</div>
+      <div class="icon icon--error"><app-icon name="x" [size]="28" [stroke]="2.25" /></div>
       <h1>Something went wrong</h1>
       <p class="sub">{{ errorMsg() }}</p>
       <div class="success-actions">
-        <a routerLink="/workspace/library" class="btn btn--primary">Go to My Library</a>
+        <a routerLink="/workspace/library" class="btn btn--primary">Go to My library</a>
         <a routerLink="/resources"  class="btn btn--outline">Browse Resources</a>
       </div>
     </div>
@@ -21,14 +21,14 @@
 
   @else if (pending()) {
     <div class="success-card">
-      <div class="icon icon--pending">&#8987;</div>
-      <h1>Payment Received</h1>
+      <div class="icon icon--pending"><app-icon name="clock" [size]="28" [stroke]="2" /></div>
+      <h1>Payment received</h1>
       <p class="sub">
         Your payment was successful! Your resources will appear in your library
-        within a few moments. Please check My Library.
+        within a few moments. Please check My library.
       </p>
       <div class="success-actions">
-        <a routerLink="/workspace/library" class="btn btn--primary">Go to My Library</a>
+        <a routerLink="/workspace/library" class="btn btn--primary">Go to My library</a>
       </div>
     </div>
   }
@@ -36,7 +36,7 @@
   @else if (isCart() && resources().length > 0) {
     <!-- Cart purchase — multiple resources unlocked -->
     <div class="success-card">
-      <div class="icon icon--success">&#10003;</div>
+      <div class="icon icon--success"><app-icon name="check" [size]="28" [stroke]="2.25" /></div>
       <h1>Payment Successful!</h1>
       <p class="sub">
         You now have lifetime access to
@@ -48,7 +48,7 @@
         }
       </ul>
       <div class="success-actions">
-        <a routerLink="/workspace/library" class="btn btn--primary">Open My Library</a>
+        <a routerLink="/workspace/library" class="btn btn--primary">Open My library</a>
       </div>
     </div>
   }
@@ -56,7 +56,7 @@
   @else if (resource()) {
     <!-- Single resource purchase -->
     <div class="success-card">
-      <div class="icon icon--success">&#10003;</div>
+      <div class="icon icon--success"><app-icon name="check" [size]="28" [stroke]="2.25" /></div>
       <h1>Payment Successful!</h1>
       <p class="sub">You now have lifetime access to:</p>
       <div class="resource-preview">
@@ -64,8 +64,8 @@
         <span class="resource-cat">{{ resource()!.category }}</span>
       </div>
       <div class="success-actions">
-        <button class="btn btn--primary" (click)="openResource()">Open Resource</button>
-        <a routerLink="/workspace/library" class="btn btn--outline">View My Library</a>
+        <button class="btn btn--primary" (click)="openResource()">Open resource</button>
+        <a routerLink="/workspace/library" class="btn btn--outline">View My library</a>
       </div>
     </div>
   }

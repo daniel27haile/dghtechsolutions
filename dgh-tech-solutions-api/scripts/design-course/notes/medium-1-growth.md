@@ -8,7 +8,7 @@ You should be comfortable with everything in the Easy level: sizing app servers,
 
 The same as in Easy: draw the design, run the Analysis, then **Run tests**. The questions now lean on **settings** more than on new blocks: a connection's timeout, retries and idempotency key; a database's concurrency mode and replication; a cache's TTL. Hover over a setting on the canvas to read what it does.
 
-Questions 1 to 10 cover data, performance and APIs (this note). Questions 11 to 25 cover queues, workflows and reliability (the next note). The write-up still uses the seven steps; at this level, the **deep dive** and **trade-offs** sections are where the real thinking happens.
+Questions 1 to 10 cover data, performance and APIs (this note). Questions 11 to 25 cover queues, workflows and reliability (the next note). The write-up still uses the ten steps; at this level, the **deep dive** and **trade-offs** sections are where the real thinking happens.
 
 ## What you will learn
 
@@ -51,7 +51,7 @@ Most products need read-your-writes for the person who made the change, not inst
 
 **Offset pagination** (LIMIT 20 OFFSET 5000) reads and throws away 5,000 rows to return 20, so deep pages get slower, and items shift when new ones arrive. **Cursor pagination** remembers where the last page ended and asks for the next rows after that:
 
-```text
+```sql
 SELECT … WHERE (created_at, id) < (:cursor_time, :cursor_id)
 ORDER BY created_at DESC, id DESC LIMIT 20
 ```

@@ -16,11 +16,12 @@ import { DesignAnalysis, DesignDoc, Requirements, analyseDesign, parseDesign } f
 import { serializeDesign } from '../../../public/hands-on/runtime/design/editor';
 import { DesignCanvasComponent } from '../../../public/hands-on/design-canvas/design-canvas.component';
 
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 /** File names each runtime accepts (mirrors RUNTIME_FILE_PATTERN on the API). */
 const FILE_PATTERNS: Record<ExerciseRuntime, { re: RegExp; hint: string }> = {
   javascript: { re: /^[\w-]+\.js$/, hint: '.js files, e.g. main.js' },
   typescript: { re: /^[\w-]+\.ts$/, hint: '.ts files, e.g. main.ts' },
-  python:     { re: /^(?:[\w-]+\.py|input\.txt)$/, hint: '.py files; main.py runs first; input.txt holds the lines input() reads' },
+  python:     { re: /^(?:[\w-]+\.(?:py|csv)|input\.txt)$/, hint: '.py files (main.py runs first), .csv data files, and input.txt for the lines input() reads' },
   web:        { re: /^[\w-]+\.(html|css|js)$/, hint: 'one .html file plus .css and .js files' },
   react:      { re: /^[\w-]+\.(jsx|tsx|css)$/, hint: 'App.jsx (default export App) plus .jsx/.tsx/.css files' },
   sql:        { re: /^[\w-]+\.sql$/, hint: '.sql files, e.g. query.sql' },
@@ -47,7 +48,7 @@ function blank(runtime: ExerciseRuntime = 'javascript'): AdminExercise {
 @Component({
   selector: 'app-admin-exercise-form',
   standalone: true,
-  imports: [FormsModule, RouterLink, SqlResultsComponent, DesignCanvasComponent],
+  imports: [IconComponent, FormsModule, RouterLink, SqlResultsComponent, DesignCanvasComponent],
   templateUrl: './exercise-form.component.html',
   styleUrl: './exercise-form.component.scss',
 })
@@ -297,6 +298,7 @@ export class AdminExerciseFormComponent implements OnInit, OnDestroy, HasUnsaved
     if (new Set(names).size !== names.length) return 'Starter file names must be unique.';
     const bad = [...names, ...(p.solutionFiles ?? []).map(f => f.name)].find(n => !this.filePattern.re.test(n));
     if (bad) return `"${bad}" isn't a valid file name for ${RUNTIME_LABELS[this.m.runtime]}: use ${this.filePattern.hint}.`;
+    if (!p.folderId) return 'Choose the path this question belongs to.';
     if (p.access === 'enrolled' && !p.courseId) return 'Choose the course this exercise belongs to.';
     if (p.isPublished && !p.tests?.length) return 'Add at least one test before publishing, so learners can test their code.';
     return '';
@@ -323,7 +325,7 @@ export class AdminExerciseFormComponent implements OnInit, OnDestroy, HasUnsaved
       },
       error: err => {
         this.saving.set(false);
-        this.error.set(err?.error?.message || 'Could not save the exercise.');
+        this.error.set(err?.error?.message || 'Could not save the question.');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       },
     });

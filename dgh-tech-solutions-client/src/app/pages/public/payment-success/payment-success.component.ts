@@ -3,10 +3,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PaymentService } from '../../../core/services/payment.service';
 import { Resource } from '../../../core/models';
 
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 @Component({
   selector: 'app-payment-success',
   standalone: true,
-  imports: [RouterLink],
+  imports: [IconComponent, RouterLink],
   templateUrl: './payment-success.component.html',
   styleUrls: ['./payment-success.component.scss'],
 })

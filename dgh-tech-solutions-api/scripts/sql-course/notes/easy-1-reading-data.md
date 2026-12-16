@@ -8,7 +8,7 @@ You don't need any programming experience. Each idea is explained before it is u
 
 ## What you will learn
 
-- What tables, rows and columns are, and how the practice database is organised
+- What tables, rows and columns are, and how the practice database is organized
 - How to read data with `SELECT` and `FROM`
 - How to rename output columns with aliases (`AS`)
 - How to filter rows with `WHERE` and comparison operators (`=`, `<>`, `>`, `>=`, `<`, `<=`)

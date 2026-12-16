@@ -6,7 +6,7 @@ import { Component, Input } from '@angular/core';
   template: `
     <div class="panel">
       <div class="panel-header">
-        <h3>Top Pages</h3>
+        <h3>Top pages</h3>
         <span class="sub">Last 30 days</span>
       </div>
       @if (pages.length === 0) {

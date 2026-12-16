@@ -129,7 +129,7 @@ _eq(validateEmail('ada@localhost'), { ok: false, error: 'Email domain must conta
 _eq(validateEmail('ada@.com'), { ok: false, error: 'Email domain must contain a dot' }, 'dot at the start');
 _eq(validateEmail('ada@example.'), { ok: false, error: 'Email domain must contain a dot' }, 'dot at the end');`),
     ],
-    hints: ['Normalise first (`trim().toLowerCase()`), then check the rules in the order they are listed.', '`email.split(\'@\')` gives exactly 2 parts when there is exactly one @.'],
+    hints: ['Normalize first (`trim().toLowerCase()`), then check the rules in the order they are listed.', '`email.split(\'@\')` gives exactly 2 parts when there is exactly one @.'],
   }),
   q({
     n: 3, title: 'DeepReadonly', slug: 'deep-readonly', topic: 'recursive types', minutes: 20,
@@ -626,7 +626,7 @@ e.emit('nobody', 1);`),
     summary: 'Generic types flow from one function into the next.',
     question: 'Create a function composition utility that preserves the input and output types of composed functions.',
     details: [
-      'Write `compose(f, g)` that returns a new function: `compose(f, g)(x)` is `f(g(x))` (right to left, like maths)',
+      'Write `compose(f, g)` that returns a new function: `compose(f, g)(x)` is `f(g(x))` (right to left, like math)',
       'Its type: `compose<A, B, C>(f: (b: B) => C, g: (a: A) => B): (a: A) => C`',
       'Composing functions whose types don\'t line up must be a type error',
     ],

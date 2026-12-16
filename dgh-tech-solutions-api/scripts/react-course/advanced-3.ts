@@ -100,7 +100,7 @@ export function render(ui: ReactElement): Screen {
     getByText: text => queryByText(text) ?? notFound('the text "' + text + '"'),
     getByLabelText: label =>
       (elements().find(el => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) && accessibleName(el) === label) as HTMLInputElement | undefined)
-      ?? notFound('a field labelled "' + label + '"'),
+      ?? notFound('a field labeled "' + label + '"'),
     queryByRole,
     getByRole: (role, name) => queryByRole(role, name) ?? notFound('role "' + role + '"' + (name === undefined ? '' : ' named "' + name + '"')),
     rerender: next => flushSync(() => root.render(next)),
@@ -1549,7 +1549,7 @@ await catchesBug('login-form-tests', 4, makeLoginForm('server'), 'shows nothing 
     hints: [
       'Test like a user: find fields by their label and buttons by their name, type, click, then check what is on the screen.',
       'A `deferred()` promise lets you check the "Logging in…" state before you resolve it.',
-      'After an async step, wrap the check in `await waitFor(() => expect(...))`. A good test fails for exactly one reason: give each behaviour its own test.',
+      'After an async step, wrap the check in `await waitFor(() => expect(...))`. A good test fails for exactly one reason: give each behavior its own test.',
     ],
   }),
   q({
@@ -2137,7 +2137,7 @@ const logRender: ProfilerOnRenderCallback = (id, phase, actualDuration) => {
 type ListProps = { items: Item[]; selectedId: number | null; onSelect: (id: number) => void; onRender: ProfilerOnRenderCallback };
 
 // The Profiler showed the list re-rendering on every key press in Note. Three things caused it:
-// the list wasn't memoised, 'visible' was a new array each render, and 'onSelect' was a new function.
+// the list wasn't memoized, 'visible' was a new array each render, and 'onSelect' was a new function.
 const ExpensiveList = memo(function ExpensiveList({ items, selectedId, onSelect, onRender }: ListProps) {
   return (
     <Profiler id="list" onRender={onRender}>
@@ -2205,13 +2205,13 @@ assertEqual(renders.length, before, 'Typing after filtering and selecting still 
   }),
   q({
     n: 50, title: 'Refactor a monolithic component', slug: 'refactor-monolith', topic: 'architecture', minutes: 50,
-    summary: 'Split a large component into typed hooks and components without changing its behaviour.',
+    summary: 'Split a large component into typed hooks and components without changing its behavior.',
     question: 'Split a large component into smaller typed components and hooks while keeping its behavior unchanged.',
     details: [
-      '**App.tsx** is one big todo component: add tasks (**New task**, **Add**), tick them off, **Delete Buy milk**, filter with **All** / **Active** / **Done** (`aria-pressed`), `<p>` **2 tasks left**, and **Clear done**. Its behaviour must stay exactly the same',
+      '**App.tsx** is one big todo component: add tasks (**New task**, **Add**), tick them off, **Delete Buy milk**, filter with **All** / **Active** / **Done** (`aria-pressed`), `<p>` **2 tasks left**, and **Clear done**. Its behavior must stay exactly the same',
       '**use-todos.tsx**: `useTodos(initial)` returns `{ todos, visible, filter, setFilter, add(text), toggle(id), remove(id), clearDone(), remaining }`. `add` trims and ignores blank text; new ids are unique',
       '**todo-components.tsx**: `TodoForm({ onAdd })` (the form; it trims, ignores blank input and clears after adding), `TodoItem({ todo, onToggle, onDelete })` (the contents of one `<li>`: checkbox with the task as its label, and the delete button) and `TodoFilters({ filter, onChange })`. **todo-types.tsx** has the shared types',
-      '**App.tsx** ends up short: it calls the hook and composes the components. Explain in a comment how you checked that the behaviour didn\'t change',
+      '**App.tsx** ends up short: it calls the hook and composes the components. Explain in a comment how you checked that the behavior didn\'t change',
     ],
     fileNote: 'This question has several files. Start by reading **App.tsx**, then move the logic into **use-todos.tsx** and the markup into **todo-components.tsx** (the functions are already declared). Keep `export default function App()` in App.tsx.',
     files: [
@@ -2376,7 +2376,7 @@ const START: Todo[] = [
   { id: 3, text: 'Read a book', done: false },
 ];
 
-// Same markup and behaviour as the original: the behaviour tests ran against the old App first,
+// Same markup and behavior as the original: the behavior tests ran against the old App first,
 // and passed unchanged against this one. Logic lives in useTodos, markup in todo-components.
 export default function App() {
   const t = useTodos(START);
@@ -2397,7 +2397,7 @@ export default function App() {
   );
 }`,
     tests: [
-      t('Behaviour is unchanged', js`const v = await fresh();
+      t('Behavior is unchanged', js`const v = await fresh();
 const items = () => texts(v, 'li').map(s => s.replace(/\s*Delete .*$/, ''));
 assertEqual(items(), ['Buy milk', 'Walk the dog', 'Read a book'], 'The three starting tasks');
 assert(texts(v, 'p').includes('2 tasks left'), '2 tasks left');
@@ -2465,7 +2465,7 @@ await click(button(f, 'Done'));
 assertEqual(picked, ['done'], 'Clicking a filter calls onChange');`),
     ],
     hints: [
-      'Before moving anything, run the tests: the behaviour test passes for the original. Keep it passing after every small step.',
+      'Before moving anything, run the tests: the behavior test passes for the original. Keep it passing after every small step.',
       'Move one piece at a time: first the state and handlers into `useTodos`, then the form, then one item, then the filters.',
       'Use functional updates (`setTodos(list => …)`) in the hook so callbacks can be stable and two quick actions don\'t lose each other.',
     ],

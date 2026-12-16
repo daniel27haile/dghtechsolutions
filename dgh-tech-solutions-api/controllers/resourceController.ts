@@ -9,7 +9,7 @@ import AdminUser from '../models/AdminUser';
 import { hasCourseLinkedAccess } from '../services/courseAccess';
 import { displayImageUrl, isStorageKey, signedUrl } from '../services/storage';
 import { audit } from '../services/auditLog';
-import { pdfPreview } from '../services/pdfPreview';
+import { pdfPreview, PreviewBusyError } from '../services/pdfPreview';
 
 function syncPricingFields(body: any): any {
   const p = body.pricing;
@@ -81,10 +81,28 @@ export function checkFileFields(body: any): string | null {
   return null;
 }
 
-/** Free sample for paid quizzes/flashcards: `previewPageLimit` items; 0 means no sample. */
+/** Most pages, questions or cards a free preview may show (the admin form allows the same). */
+export const MAX_PREVIEW_ITEMS = 50;
+
+/**
+ * Free sample for paid resources: `previewPageLimit` PDF pages, questions or cards; 0 means
+ * no sample. Capped here too, so a value stored before the API checked it can't open more.
+ */
 function sampleSize(resource: any): number {
   const n = Number(resource.previewPageLimit);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  return Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), MAX_PREVIEW_ITEMS) : 0;
+}
+
+/** The preview size must be a whole number from 0 to MAX_PREVIEW_ITEMS. Returns an error message or null. */
+export function checkPreviewLimit(body: any): string | null {
+  const v = body.previewPageLimit;
+  if (v === undefined || v === null || v === '') { delete body.previewPageLimit; return null; }
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 0 || n > MAX_PREVIEW_ITEMS) {
+    return `The free preview must be a whole number from 0 to ${MAX_PREVIEW_ITEMS}.`;
+  }
+  body.previewPageLimit = n;
+  return null;
 }
 
 /**
@@ -203,6 +221,11 @@ export const getPdfPreview = async (req: Request, res: Response, next: NextFunct
     try {
       preview = await pdfPreview(String(resource._id), String(resource.updatedAt?.getTime() ?? ''), resource.pdfUrl, pages);
     } catch (err: any) {
+      if (err instanceof PreviewBusyError) {
+        res.set('Retry-After', '10');
+        res.status(503).json({ success: false, message: 'The preview is busy right now. Please try again in a few seconds.' });
+        return;
+      }
       console.error('[pdf-preview]', err?.message);
       res.status(502).json({ success: false, message: 'The preview could not be prepared. Please try again later.' });
       return;
@@ -305,7 +328,7 @@ async function cleanPromotion(body: any): Promise<string | null> {
 export const create = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const body = stripComputed(syncPricingFields({ ...req.body }));
-    const fileError = checkFileFields(body) ?? await cleanPromotion(body);
+    const fileError = checkFileFields(body) ?? checkPreviewLimit(body) ?? await cleanPromotion(body);
     if (fileError) { res.status(400).json({ success: false, message: fileError }); return; }
     if (req.admin?.role === 'publisher') {
       body.ownerId = req.admin._id;
@@ -323,12 +346,12 @@ export const update = async (req: Request, res: Response, next: NextFunction): P
   try {
     const body = stripComputed(syncPricingFields({ ...req.body }));
     delete body.ownerId;
-    const fileError = checkFileFields(body) ?? await cleanPromotion(body);
+    const fileError = checkFileFields(body) ?? checkPreviewLimit(body) ?? await cleanPromotion(body);
     if (fileError) { res.status(400).json({ success: false, message: fileError }); return; }
 
     if (req.admin?.role === 'publisher') {
       const existing = await Resource.findOne({ _id: req.params.id, ownerId: req.admin._id });
-      if (!existing) { res.status(403).json({ success: false, message: 'Not authorised to edit this resource' }); return; }
+      if (!existing) { res.status(403).json({ success: false, message: 'Not authorized to edit this resource' }); return; }
     }
 
     const resource = await Resource.findByIdAndUpdate(req.params.id, body, { new: true, runValidators: true });
@@ -347,7 +370,7 @@ export const remove = async (req: Request, res: Response, next: NextFunction): P
   try {
     if (req.admin?.role === 'publisher') {
       const owned = await Resource.findOne({ _id: req.params.id, ownerId: req.admin._id });
-      if (!owned) { res.status(403).json({ success: false, message: 'Not authorised to delete this resource' }); return; }
+      if (!owned) { res.status(403).json({ success: false, message: 'Not authorized to delete this resource' }); return; }
     }
     if (!mongoose.isValidObjectId(req.params.id)) { res.status(404).json({ success: false, message: 'Resource not found' }); return; }
 

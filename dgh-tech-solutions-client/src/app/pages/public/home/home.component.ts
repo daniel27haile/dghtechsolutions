@@ -1,20 +1,19 @@
-import { Component, OnInit, computed, signal, inject } from '@angular/core';
-import { DatePipe, UpperCasePipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { Component, ElementRef, OnInit, computed, signal, inject, viewChildren } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { SiteContentService } from '../../../core/services/site-content.service';
 import { ResourceService } from '../../../core/services/resource.service';
-import { CourseService, formatUsd, effectivePrice } from '../../../core/services/course.service';
-import { Course, CourseCategory, McqQuestion, Resource, SiteContentSection, UpcomingCohort } from '../../../core/models';
+import { CourseService, formatUsd, effectivePrice, startingPrice } from '../../../core/services/course.service';
+import { Course, Resource, SiteContentSection, UpcomingCohort } from '../../../core/models';
 import { UserAuthService } from '../../../core/services/user-auth.service';
-import { ResourceCardComponent } from '../resources/resource-card/resource-card.component';
-import { CtaSectionComponent } from '../../../shared/components/cta-section/cta-section.component';
-import { CourseCardComponent } from '../../../shared/components/course-card/course-card.component';
 import { ExerciseService } from '../../../core/services/exercise.service';
-import { ExerciseSummary } from '../../../core/models/exercise';
-import { CodeShowcaseComponent } from './code-showcase/code-showcase.component';
+import { ExerciseFolderSummary, ExerciseSummary } from '../../../core/models/exercise';
+import { ProductWindowComponent } from './product-window/product-window.component';
+import { LangIconComponent } from '../../../shared/components/lang-icon/lang-icon.component';
+import { DemoQuestion, pickDemoQuestions } from '../../../core/utils/demo-questions';
 
 const ICONS: Record<string, string> = {
   globe:      '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
@@ -29,7 +28,7 @@ const ICONS: Record<string, string> = {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, DatePipe, UpperCasePipe, CtaSectionComponent, CourseCardComponent, ResourceCardComponent, CodeShowcaseComponent],
+  imports: [RouterLink, DatePipe, ProductWindowComponent, LangIconComponent],
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.scss'],
 })
@@ -38,7 +37,6 @@ export class HomeComponent implements OnInit {
   private resourceSvc = inject(ResourceService);
   private courseSvc   = inject(CourseService);
   private exerciseSvc = inject(ExerciseService);
-  private router      = inject(Router);
   userAuth            = inject(UserAuthService);
 
   // ── CMS content ───────────────────────────────────────────────────────────
@@ -50,35 +48,27 @@ export class HomeComponent implements OnInit {
   // ── Courses ───────────────────────────────────────────────────────────────
   courses       = signal<Course[]>([]);
   coursesLoaded = signal(false);
-  categories    = signal<CourseCategory[]>([]);
   cohorts       = signal<UpcomingCohort[]>([]);
-  courseTab     = signal<'all' | 'live' | 'self'>('all');
 
-  featuredCourses = computed(() => {
-    const all = this.courses();
-    const tab = this.courseTab();
-    const list = tab === 'live' ? all.filter(c => c.live.enabled) : tab === 'self' ? all.filter(c => c.selfPaced.enabled) : all;
-    return [...list].sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured)).slice(0, 6);
-  });
-  liveCount = computed(() => this.courses().filter(c => c.live.enabled).length);
-  selfCount = computed(() => this.courses().filter(c => c.selfPaced.enabled).length);
-  heroCourses = computed(() => {
-    const f = this.courses().filter(c => c.isFeatured);
-    return (f.length >= 2 ? f : this.courses()).slice(0, 2);
-  });
+  /** Featured first, up to six, shown as rows. */
+  featuredCourses = computed(() => [...this.courses()].sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured)).slice(0, 6));
   nextCohort = computed(() => this.cohorts()[0] ?? null);
-  /** Up to three popular topics, shown as quick links under the hero search. */
-  topics = computed(() => this.categories().slice(0, 3));
-  selfPacedPicks = computed(() => this.courses().filter(c => c.selfPaced.enabled).slice(0, 3));
-  spPrice(c: Course): string { const p = effectivePrice(c.selfPaced); return p === 0 ? 'Free' : formatUsd(p); }
-  lowestSelfPrice = computed(() => {
-    const ps = this.courses().filter(c => c.selfPaced.enabled).map(c => effectivePrice(c.selfPaced));
-    return ps.length ? Math.min(...ps) : null;
-  });
+  /** "Free", or the lowest price across the course's formats ("From $49" when the formats differ). */
+  coursePrice(c: Course): string {
+    const p = startingPrice(c);
+    if (p === null) return '';
+    if (p === 0) return 'Free';
+    const both = c.live.enabled && c.selfPaced.enabled && effectivePrice(c.live) !== effectivePrice(c.selfPaced);
+    return (both ? 'From ' : '') + formatUsd(p);
+  }
 
   // ── Hands-on coding ───────────────────────────────────────────────────────
-  /** Published exercises: the count for the facts line and the showcase links. */
+  /** Published exercises: for the question count. */
   exercises = signal<ExerciseSummary[]>([]);
+  /** Published step-by-step paths, in the admin's order. */
+  folders = signal<ExerciseFolderSummary[]>([]);
+  /** "SQL: Beginner to Advanced" → "SQL". */
+  pathName(title: string): string { return title.split(':')[0].trim() || title; }
 
   // ── Study materials ───────────────────────────────────────────────────────
   private allMaterials = signal<Resource[]>([]);
@@ -87,35 +77,52 @@ export class HomeComponent implements OnInit {
     .sort((a, b) => Number(!!b.isFeatured) - Number(!!a.isFeatured)
       || (b.averageRating ?? 0) - (a.averageRating ?? 0)
       || (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
-    .slice(0, 4));
+    .slice(0, 5));
 
-  // ── Hero: one real practice question from a quiz ──────────────────────────
-  demo = signal<{ resource: Resource; question: McqQuestion } | null>(null);
+  // ── Interview practice: up to three real practice questions, picked at random per visit ─
+  demoSet = signal<DemoQuestion[]>([]);
+  demoAt = signal(0);
+  demo = computed(() => this.demoSet()[this.demoAt()] ?? null);
+  /** Another sample question is waiting after this one. */
+  demoHasMore = computed(() => this.demoAt() < this.demoSet().length - 1);
+  private demoQuestionEls = viewChildren<ElementRef<HTMLElement>>('demoQuestion');
   heroImageFailed = signal(false);
-
-  /** The hero's right side shows: the admin's banner image, else a practice question, else what's starting soon. */
-  hasHeroSide = computed(() =>
-    (!!this.hero()?.imageUrl && !this.heroImageFailed()) || !!this.demo() || this.cohorts().length > 0 || this.selfPacedPicks().length > 0);
   demoPick = signal<'A' | 'B' | 'C' | 'D' | null>(null);
   readonly demoKeys = ['A', 'B', 'C', 'D'] as const;
 
+  /** Shows the next sample question and moves focus to it, so keyboard and screen reader users follow along. */
+  nextDemo(): void {
+    if (!this.demoHasMore()) return;
+    this.demoAt.update(i => i + 1);
+    this.demoPick.set(null);
+    setTimeout(() => this.demoQuestionEls()[this.demoAt()]?.nativeElement.focus());
+  }
+
+  /** Question count rounded down to a friendly number: 784 → "780+". Exact below 100. */
+  private questionCount = computed(() => {
+    const n = this.exercises().length;
+    return n >= 100 ? `${Math.floor(n / 10) * 10}+` : String(n);
+  });
+
+  /** The hero's supporting line, with the live question count when it has loaded. */
+  heroLead = computed(() => {
+    const n = this.exercises().length;
+    return `${n ? this.questionCount() + ' questions' : 'Questions'} in JavaScript, TypeScript, Python, SQL, React and system design. `
+      + 'Write your answer in the browser, run real tests and see exactly what passed. Free to start, with courses when you want a teacher.';
+  });
+
   /**
-   * Numbers from the catalog itself (never invented). The CMS can still override them;
-   * a stat whose live value is zero is left out.
+   * Facts under the hero, all from live data (never invented). The CMS can override them with
+   * metadata.stats; a fact whose value is missing is left out.
    */
-  stats = computed<{ label: string; value: string }[]>(() => {
+  facts = computed<{ label: string; value: string }[]>(() => {
     const m = this.hero()?.metadata as { stats?: { label: string; value: string }[] } | undefined;
     if (m?.stats?.length) return m.stats;
-    const mats = this.allMaterials();
-    const items = mats.filter(r => r.type === 'MULTIPLE_CHOICE' || r.type === 'SHORT_ANSWER').reduce((n, r) => n + (r.lessonCount ?? 0), 0);
-    const free = mats.filter(r => !r.isPaid).length;
     return [
-      { label: this.courses().length === 1 ? 'Course' : 'Courses', value: String(this.courses().length) },
-      { label: this.exercises().length === 1 ? 'Coding exercise' : 'Coding exercises', value: String(this.exercises().length) },
-      { label: 'Study materials', value: String(mats.length) },
-      { label: 'Questions & flashcards', value: String(items) },
-      { label: free === 1 ? 'Free material' : 'Free materials', value: String(free) },
-    ].filter(x => x.value !== '0');
+      { label: 'Coding questions', value: this.exercises().length ? this.questionCount() : '' },
+      { label: 'Step-by-step paths', value: this.folders().length ? String(this.folders().length) : '' },
+      { label: 'To start', value: 'Free' },
+    ].filter(f => f.value);
   });
 
   readonly services = [
@@ -132,7 +139,7 @@ export class HomeComponent implements OnInit {
     {
       icon: 'cloud',
       title: 'Cloud & DevOps consulting',
-      desc: 'AWS architecture, containerisation and CI/CD pipelines that keep releases fast and reliable.',
+      desc: 'AWS architecture, containerization and CI/CD pipelines that keep releases fast and reliable.',
     },
   ];
 
@@ -151,13 +158,15 @@ export class HomeComponent implements OnInit {
     { q: 'How do payments work?',
       a: 'Payments are processed securely by Stripe. Free courses are activated immediately without payment details.' },
     { q: 'What is hands-on coding?',
-      a: 'Coding exercises that run right in your browser, in JavaScript, TypeScript, Python, HTML & CSS, React and PostgreSQL, plus system design questions you answer by drawing a diagram. Write your solution, press Run tests and see instantly what passed, with hints and a reference solution if you get stuck. The playground lets you practise your own questions with no tests at all.' },
-    { q: 'Do I need to install anything to practise coding?',
+      a: 'Coding exercises that run right in your browser, in JavaScript, TypeScript, Python, HTML & CSS, React and PostgreSQL, plus system design and AI system design questions you answer by drawing a diagram that is checked for load, latency, availability and cost. Step-by-step paths take you from easy to advanced one question at a time. Write your solution, press Run tests and see instantly what passed, with hints and a reference solution if you get stuck. The playground lets you practice your own questions with no tests at all.' },
+    { q: 'Do I need to install anything to practice coding?',
       a: 'No. Everything runs in your browser, on any recent computer. Your code is saved in the browser as you type; sign in for free to keep it in your account and track your progress across devices.' },
     { q: 'What are the study materials?',
       a: 'Practice quizzes that explain every answer, flashcard sets and PDF study guides for interviews and certifications. Free ones open right away; paid ones include a free preview so you can try before buying.' },
     { q: 'What is the workspace?',
       a: 'A free area in your account that keeps your courses, library progress, study plan, tasks and job applications together, with reminders for interviews and follow-ups.' },
+    { q: 'Will you send me emails?',
+      a: 'Only if you ask. Tick "Email me about new courses and live classes" when you sign up, or turn it on later in Profile and settings. Every announcement has an unsubscribe link.' },
     { q: 'Can my company train a team with DGH?',
       a: 'Yes. Contact us about private live classes for your team or a custom curriculum alongside our development services.' },
   ];
@@ -191,10 +200,10 @@ export class HomeComponent implements OnInit {
       next: r => { this.courses.set(r.data ?? []); this.coursesLoaded.set(true); },
       error: () => this.coursesLoaded.set(true),
     });
-    this.courseSvc.categories().subscribe({ next: r => this.categories.set(r.data ?? []), error: () => {} });
     this.courseSvc.upcomingCohorts(4).subscribe({ next: r => this.cohorts.set(r.data ?? []), error: () => {} });
 
     this.exerciseSvc.list().subscribe({ next: r => this.exercises.set(r.data ?? []), error: () => {} });
+    this.exerciseSvc.folders().subscribe({ next: r => this.folders.set(r.data ?? []), error: () => {} });
 
     this.resourceSvc.getPublished()
       .pipe(catchError(() => of({ success: false, data: [] as Resource[] })))
@@ -202,8 +211,9 @@ export class HomeComponent implements OnInit {
   }
 
   /**
-   * Shows the first question of a quiz in the hero: free quizzes first, then featured. Tries a few,
-   * because a quiz's stored question count can lag behind (older records) or it may have none yet.
+   * Fills the hero with up to three sample questions, drawn at random from up to three quizzes
+   * (free first, then featured, then the largest). For a paid quiz the API only returns its free
+   * preview questions, so nothing paid is shown. Nothing is stored: a new visit gets a new draw.
    */
   private loadDemo(materials: Resource[]): void {
     const quizzes = materials
@@ -212,29 +222,19 @@ export class HomeComponent implements OnInit {
         || Number(!!b.isFeatured) - Number(!!a.isFeatured)
         || (b.lessonCount ?? 0) - (a.lessonCount ?? 0))
       .slice(0, 3);
-    const tryNext = (i: number): void => {
-      const pick = quizzes[i];
-      if (!pick) return;
-      this.resourceSvc.getQuestions(pick._id!).pipe(catchError(() => of(null))).subscribe(res => {
-        const q = res?.data?.find(x => x.question && x.choices?.A && x.correctAnswer);
-        if (q) this.demo.set({ resource: { ...pick, lessonCount: pick.lessonCount || (res?.isPreview ? 0 : res?.data?.length) }, question: q });
-        else tryNext(i + 1);
+    if (!quizzes.length) return;
+    forkJoin(quizzes.map(quiz => this.resourceSvc.getQuestions(quiz._id!).pipe(catchError(() => of(null)))))
+      .subscribe(results => {
+        const sets = quizzes.map((quiz, i) => {
+          const res = results[i];
+          return {
+            resource: { ...quiz, lessonCount: quiz.lessonCount || (res?.isPreview ? 0 : res?.data?.length) },
+            questions: res?.data,
+          };
+        });
+        this.demoSet.set(pickDemoQuestions(sets));
+        this.demoAt.set(0);
       });
-    };
-    tryNext(0);
-  }
-
-  openMaterial(r: Resource): void { this.router.navigate(['/resources', r._id], { state: { resource: r } }); }
-
-  /** Stat value; the course count is filled from live data when the CMS has no value. */
-  statValue(s: { label: string; value: string }): string {
-    if (!s.value && /course/i.test(s.label)) return String(this.courses().length || '—');
-    return s.value;
-  }
-
-  search(q: string): void {
-    const term = q.trim();
-    this.router.navigate(['/resources'], { queryParams: term ? { q: term } : {} });
   }
 
   toggleFaq(i: number): void { this.openFaq.set(this.openFaq() === i ? null : i); }
@@ -248,6 +248,13 @@ export class HomeComponent implements OnInit {
   cohortPrice(c: UpcomingCohort): string {
     const p = effectivePrice({ price: c.course.price, salePrice: c.course.salePrice });
     return p === 0 ? 'Free' : formatUsd(p);
+  }
+
+  /** Free, or the price paid at checkout (sale price when there is one). */
+  materialPrice(r: Resource): string {
+    if (!r.isPaid) return 'Free';
+    const p = r.pricing?.salePrice ?? r.price ?? 0;
+    return formatUsd(p);
   }
 
   discTypePill(type: string): string {

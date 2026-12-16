@@ -12,7 +12,7 @@ import { PublisherStats, PublisherBalance, PublisherSale, PayoutRequest } from '
     <div class="pub-page">
       <div class="page-header">
         <div>
-          <h1>Creator Dashboard</h1>
+          <h1>Creator dashboard</h1>
           <p class="page-sub">Your resource performance, earnings, and payout overview.</p>
         </div>
       </div>
@@ -85,7 +85,7 @@ import { PublisherStats, PublisherBalance, PublisherSale, PayoutRequest } from '
 
           <!-- Payout card -->
           <div class="payout-card">
-            <h2 class="section-label">Payout Summary</h2>
+            <h2 class="section-label">Payout summary</h2>
             <div class="payout-breakdown">
               <div class="payout-row">
                 <span class="payout-row__key">Gross Unpaid</span>
@@ -126,7 +126,7 @@ import { PublisherStats, PublisherBalance, PublisherSale, PayoutRequest } from '
 
           <!-- Top resources -->
           <div class="top-resources">
-            <h2 class="section-label">Top Resources</h2>
+            <h2 class="section-label">Top resources</h2>
             @if (topResources().length === 0) {
               <div class="inner-empty">No sales data yet.</div>
             } @else {
@@ -148,7 +148,7 @@ import { PublisherStats, PublisherBalance, PublisherSale, PayoutRequest } from '
 
         <!-- ── Recent Sales ────────────────────────────────────────────────── -->
         <div class="section-header">
-          <h2 class="section-label">Recent Sales</h2>
+          <h2 class="section-label">Recent sales</h2>
           <span class="section-count">{{ sales().length }} total</span>
         </div>
         <div class="table-wrap">
@@ -159,7 +159,7 @@ import { PublisherStats, PublisherBalance, PublisherSale, PayoutRequest } from '
                 <th>Resource</th>
                 <th>Buyer</th>
                 <th>Gross</th>
-                <th>Platform Fee</th>
+                <th>Platform fee</th>
                 <th>Net</th>
               </tr>
             </thead>
@@ -213,7 +213,7 @@ import { PublisherStats, PublisherBalance, PublisherSale, PayoutRequest } from '
     .stat-card--amber { border-color:#fcd34d; }
 
     .stat-value { font-size:var(--fs-2xl); font-weight:700; color:var(--clr-dark); line-height:1.1; }
-    .stat-label { font-size:var(--fs-xs); font-weight:600; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; }
+    .stat-label { font-size:var(--fs-xs); font-weight:600; color:var(--clr-text-muted); }
 
     /* ── Empty hero ───────────────────────────────────────────────────────── */
     .empty-hero {
@@ -296,8 +296,7 @@ import { PublisherStats, PublisherBalance, PublisherSale, PayoutRequest } from '
       font-size:var(--fs-sm);
       font-weight:700;
       color:var(--clr-text-muted);
-      text-transform:uppercase;
-      letter-spacing:.06em;
+
       margin:0;
     }
     .section-header { display:flex; align-items:center; gap:.75rem; margin-bottom:.75rem; }
@@ -307,7 +306,7 @@ import { PublisherStats, PublisherBalance, PublisherSale, PayoutRequest } from '
     .table-wrap { background:#fff; border:1px solid #e5e7eb; border-radius:12px; overflow:auto; }
     .data-table { width:100%; border-collapse:collapse; font-size:var(--fs-md); }
     .data-table thead tr { background:#f9fafb; border-bottom:1px solid #e5e7eb; }
-    .data-table th { padding:.75rem 1rem; text-align:left; font-size:var(--fs-xs); font-weight:700; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; }
+    .data-table th { padding:.75rem 1rem; text-align:left; font-size:var(--fs-xs); font-weight:700; color:var(--clr-text-muted); white-space:nowrap; }
     .data-table td { padding:.85rem 1rem; border-bottom:1px solid #f3f4f6; vertical-align:middle; }
     .data-table tr:last-child td { border-bottom:none; }
     .td-title { font-weight:600; color:var(--clr-dark); }

@@ -1,7 +1,7 @@
 <div class="form-page">
 
   <div class="page-header">
-    <button class="back-btn" (click)="back()" type="button">&#8592; Services</button>
+    <button class="back-btn" (click)="back()" type="button"><app-icon name="arrow-left" [size]="15" /> Services</button>
     <div class="header-title">
       <h1>{{ serviceId() ? 'Edit Service' : 'New Service' }}</h1>
       <p class="page-sub">{{ serviceId() ? 'Update service details below.' : 'Fill in the details to add a new service.' }}</p>
@@ -20,7 +20,7 @@
         <!-- Main content -->
         <div class="form-main">
           <div class="card">
-            <h2 class="card-title">Service Details</h2>
+            <h2 class="card-title">Service details</h2>
 
             <div class="form-group">
               <label class="form-label" for="title">Title <span class="req">*</span></label>
@@ -37,7 +37,7 @@
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="shortDesc">Short Description <span class="req">*</span></label>
+              <label class="form-label" for="shortDesc">Short description <span class="req">*</span></label>
               <input id="shortDesc" formControlName="shortDescription" class="form-control"
                      [class.is-invalid]="invalid('shortDescription')"
                      placeholder="A brief one-line summary of this service" />
@@ -72,7 +72,7 @@
             <p class="check-hint">Published packages appear on the Services page and as a choice on the contact form.</p>
 
             <div class="form-group mt-group">
-              <label class="form-label" for="order">Display Order</label>
+              <label class="form-label" for="order">Display order</label>
               <input id="order" type="number" formControlName="displayOrder" class="form-control"
                      [class.is-invalid]="invalid('displayOrder')"
                      min="0" max="999" />

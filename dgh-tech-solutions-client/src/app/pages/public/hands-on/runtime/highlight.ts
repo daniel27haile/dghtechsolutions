@@ -5,7 +5,7 @@
  *
  * Token classes (coloured in styles.scss): hl-kw keyword, hl-str string, hl-num number,
  * hl-com comment, hl-fn function call, hl-type type / component name, hl-tag JSX/HTML tag,
- * hl-attr attribute / prop name.
+ * hl-attr attribute / prop name. Languages: py, js/ts (jsx, tsx), sql, css, html and http (endpoint lists).
  */
 
 type Rule = [cls: string | null, re: RegExp];
@@ -86,7 +86,20 @@ const PY_RULES: Rule[] = [
   [null, /[A-Za-z_][\w]*/y],
 ];
 
+// HTTP endpoint lists ("POST /links { long_url } → 201 { code }"): methods, paths, status codes and
+// snake_case field names; other words stay plain.
+const HTTP_RULES: Rule[] = [
+  ['hl-com', /#[^\n]*/y],
+  ['hl-kw', /\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b/y],
+  // A path, including {placeholders} inside it ("/links/{code}"); a "{" after a space starts a body instead.
+  ['hl-str', /\/(?:[^\s{}]|\{\w+\})*/y],
+  ['hl-num', /\b[1-5]\d\d\b/y],
+  ['hl-attr', /[a-z]+(?:_[a-z0-9]+)+/y],
+  [null, /[A-Za-z_][\w]*/y],
+];
+
 const LANGS: Record<string, Rule[]> = {
+  http: HTTP_RULES,
   py: PY_RULES, python: PY_RULES,
   js: JS_RULES, jsx: JS_RULES, javascript: JS_RULES, ts: JS_RULES, tsx: JS_RULES, typescript: JS_RULES,
   sql: SQL_RULES, pgsql: SQL_RULES, postgresql: SQL_RULES,

@@ -11,7 +11,9 @@
 export type BlockType =
   | 'client' | 'cdn' | 'loadBalancer' | 'apiGateway' | 'appServer' | 'worker' | 'realtimeGateway'
   | 'authService' | 'idService' | 'cache' | 'sqlDatabase' | 'nosqlStore' | 'objectStorage' | 'searchIndex'
-  | 'queue' | 'scheduler' | 'externalService' | 'monitoring' | 'secretsManager';
+  | 'queue' | 'scheduler' | 'externalService' | 'monitoring' | 'secretsManager'
+  | 'llmApi' | 'gpuModelServer' | 'modelGateway' | 'semanticCache' | 'embeddingService' | 'vectorDatabase' | 'reranker'
+  | 'guardrails' | 'agentOrchestrator' | 'featureStore' | 'modelRegistry' | 'trainingPipeline' | 'evaluationPipeline';
 
 export type PropValue = number | string | boolean;
 
@@ -31,7 +33,7 @@ export interface PropSpec {
 export interface BlockSpec {
   type: BlockType;
   label: string;
-  group: 'Users' | 'Traffic' | 'Compute' | 'Data' | 'Messaging' | 'Operations';
+  group: 'Users' | 'Traffic' | 'Compute' | 'Data' | 'Messaging' | 'Operations' | 'AI';
   /** What it does, one sentence (palette tooltip and notes). */
   summary: string;
   /** A managed cloud service: the provider runs it on many machines, so it's never a single point of failure. */
@@ -60,6 +62,12 @@ const REGIONS = [
 /** Settings every block has. */
 export const COMMON_PROPS: PropSpec[] = [
   { key: 'region', label: 'Region', kind: 'select', default: '', options: REGIONS, help: 'Where this block runs. Matters for multi-region and data residency questions.' },
+];
+
+const MODEL_KINDS = [
+  { value: 'text', label: 'Text' }, { value: 'vision', label: 'Vision (reads images)' },
+  { value: 'speech-to-text', label: 'Speech to text' }, { value: 'text-to-speech', label: 'Text to speech' },
+  { value: 'image', label: 'Image generation' },
 ];
 
 const instances = (label = 'Instances', max = 50): PropSpec =>
@@ -238,6 +246,135 @@ export const CATALOG: Record<BlockType, BlockSpec> = {
     summary: 'Stores passwords, API keys and certificates, and hands them only to the services allowed to use them.',
     props: [
       { key: 'rotationDays', label: 'Rotate every (days)', kind: 'number', default: 0, min: 0, max: 365, step: 1, help: '0 = never rotated automatically.' },
+    ],
+  },
+  // AI blocks. Prices are ROUND EXAMPLE PRICES (not any provider's price list), so the cost maths is easy by hand.
+  llmApi: {
+    type: 'llmApi', label: 'LLM API', group: 'AI', managed: true, capacity: 50, latencyMs: 500, availability: 0.999,
+    summary: 'A large language model hosted by a provider, called over HTTPS with an API key. Slow, priced per token, and limited to a number of requests per second.',
+    props: [
+      { key: 'rateLimit', label: 'Rate limit (requests/s)', kind: 'number', default: 50, min: 1, max: 100_000, step: 1, help: 'The most requests per second the provider accepts from your account. Over it, calls fail with 429 Too Many Requests.' },
+      { key: 'inputTokens', label: 'Input tokens per request', kind: 'number', default: 500, min: 1, max: 1_000_000, step: 1, help: 'Instructions + the user\'s message + any history or documents sent. A token is about ¾ of a word.' },
+      { key: 'outputTokens', label: 'Max output tokens per answer', kind: 'number', default: 1000, min: 1, max: 100_000, step: 1, help: 'The longest answer the model may write. Longer answers cost more and take longer.' },
+      { key: 'inputPrice', label: 'Price per 1M input tokens ($)', kind: 'number', default: 1, min: 0, max: 1000, step: 0.01, help: 'Example price. Real prices differ by model and change often.' },
+      { key: 'outputPrice', label: 'Price per 1M output tokens ($)', kind: 'number', default: 4, min: 0, max: 1000, step: 0.01, help: 'Example price. Writing tokens usually costs more than reading them.' },
+      { key: 'firstTokenMs', label: 'Time to first token (ms)', kind: 'number', default: 500, min: 1, max: 60_000, step: 1, help: 'How long the model takes before it starts writing.' },
+      { key: 'tokensPerSecond', label: 'Output speed (tokens/s)', kind: 'number', default: 50, min: 1, max: 10_000, step: 1, help: 'How fast the model writes once it has started.' },
+      { key: 'streaming', label: 'Streams the answer', kind: 'boolean', default: false, help: 'Sends words to the user as they are written. The user waits only for the first token, not the whole answer.' },
+      { key: 'modelKind', label: 'Kind of model', kind: 'select', default: 'text', options: MODEL_KINDS, help: 'What the model reads and writes. A label only: set tokens, speed and prices to match.' },
+      { key: 'batchMode', label: 'Batch mode (half price)', kind: 'boolean', default: false, help: 'Requests are sent in bulk and answered within hours, at half the price. Only for work nobody is waiting for.' },
+    ],
+  },
+  gpuModelServer: {
+    type: 'gpuModelServer', label: 'GPU model server', group: 'AI', managed: false, capacity: 0, latencyMs: 200, availability: 0.995, scaleProp: 'instances',
+    summary: 'A model you run yourself on rented GPUs (an open model, or your own). Paid per GPU-hour whether busy or idle; capacity grows with GPUs.',
+    props: [
+      instances('GPUs', 500),
+      { key: 'outputTokens', label: 'Max output tokens per answer', kind: 'number', default: 500, min: 1, max: 100_000, step: 1, help: 'Longer answers use more of each GPU\'s throughput.' },
+      { key: 'batching', label: 'Batches requests', kind: 'boolean', default: true, help: 'Runs many requests through the GPU together: about 3× the throughput, for +50 ms before the first token.' },
+      { key: 'gpuTokensPerSecond', label: 'Throughput per GPU (tokens/s, unbatched)', kind: 'number', default: 700, min: 1, max: 1_000_000, step: 1, help: 'Output tokens one GPU writes per second across all requests, without batching. Batching triples it.' },
+      { key: 'firstTokenMs', label: 'Time to first token (ms)', kind: 'number', default: 200, min: 1, max: 60_000, step: 1 },
+      { key: 'tokensPerSecond', label: 'Output speed per answer (tokens/s)', kind: 'number', default: 40, min: 1, max: 10_000, step: 1 },
+      { key: 'streaming', label: 'Streams the answer', kind: 'boolean', default: false },
+      { key: 'gpuHourPrice', label: 'Price per GPU-hour ($)', kind: 'number', default: 2, min: 0, max: 1000, step: 0.01, help: 'Example price. You pay for every hour a GPU runs.' },
+      { key: 'modelKind', label: 'Kind of model', kind: 'select', default: 'text', options: MODEL_KINDS },
+    ],
+  },
+  modelGateway: {
+    type: 'modelGateway', label: 'Model gateway', group: 'AI', managed: false, capacity: 20_000, latencyMs: 5, availability: 0.999, scaleProp: 'instances',
+    summary: 'One entry point for model calls: routes each request to a model or provider, fails over when one is down, and enforces keys, quotas and logging.',
+    props: [
+      instances(),
+      { key: 'routing', label: 'Routing', kind: 'select', default: 'failover', options: [
+        { value: 'failover', label: 'Failover (primary first, then the next)' }, { value: 'split', label: 'Split evenly' }],
+        help: 'Failover: all traffic goes to the first connection; the others take over if it fails.' },
+      { key: 'quotas', label: 'Quotas per team or customer', kind: 'boolean', default: false },
+      { key: 'auditLog', label: 'Logs every call (audit)', kind: 'boolean', default: false },
+      { key: 'redactsPii', label: 'Removes personal data before sending', kind: 'boolean', default: false },
+    ],
+  },
+  semanticCache: {
+    type: 'semanticCache', label: 'Semantic cache', group: 'AI', managed: false, capacity: 20_000, latencyMs: 25, availability: 0.999, scaleProp: 'nodes', store: true,
+    summary: 'Returns a saved answer when a new question means the same as an earlier one (compared as embeddings). Hits skip the model entirely.',
+    props: [
+      { key: 'nodes', label: 'Nodes', kind: 'number', default: 1, min: 1, max: 50, step: 1 },
+      { key: 'hitRate', label: 'Hit rate', kind: 'number', default: 0.3, min: 0, max: 0.95, step: 0.01, help: 'Share of questions answered from the cache. Depends on how repetitive the questions are.' },
+      { key: 'similarity', label: 'Similarity threshold', kind: 'number', default: 0.95, min: 0.5, max: 1, step: 0.01, help: 'How alike two questions must be to share an answer. Lower = more hits, more wrong answers.' },
+      { key: 'ttlSeconds', label: 'Expiry (TTL, seconds)', kind: 'number', default: 86_400, min: 0, max: 86_400 * 30, step: 1 },
+    ],
+  },
+  embeddingService: {
+    type: 'embeddingService', label: 'Embedding service', group: 'AI', managed: false, capacity: 1_000, latencyMs: 20, availability: 0.995, scaleProp: 'instances',
+    summary: 'Turns text (or images) into embeddings: lists of numbers where similar meanings are close together. Used for search, retrieval and caching.',
+    props: [instances()],
+  },
+  vectorDatabase: {
+    type: 'vectorDatabase', label: 'Vector database', group: 'AI', managed: false, capacity: 1_000, latencyMs: 10, availability: 0.999, store: true,
+    summary: 'Stores embeddings and finds the nearest ones to a query: the "find similar" step of retrieval and semantic search.',
+    props: [
+      { key: 'nodes', label: 'Shards', kind: 'number', default: 1, min: 1, max: 1_000, step: 1, help: 'Each shard holds part of the vectors. Up to 100 million vectors fit on one shard.' },
+      { key: 'replicas', label: 'Copies of each shard', kind: 'number', default: 1, min: 1, max: 9, step: 1, help: 'Each copy adds query capacity and survives a node failing.' },
+      { key: 'vectorsMillions', label: 'Vectors stored (millions)', kind: 'number', default: 1, min: 0, max: 1_000_000, step: 1 },
+      { key: 'index', label: 'Search', kind: 'select', default: 'approximate', options: [
+        { value: 'approximate', label: 'Approximate (fast, 1,000 queries/s per copy, 10 ms)' },
+        { value: 'exact', label: 'Exact (compares every vector: 50 queries/s, 100 ms)' }] },
+      { key: 'metadataFilter', label: 'Filters by metadata', kind: 'boolean', default: false, help: 'Limits results by fields such as tenant or permissions, inside the search.' },
+    ],
+  },
+  reranker: {
+    type: 'reranker', label: 'Reranker', group: 'AI', managed: false, capacity: 500, latencyMs: 50, availability: 0.995, scaleProp: 'instances',
+    summary: 'A small model that re-orders the top search results by how well they answer the question, so the best few go to the LLM.',
+    props: [instances()],
+  },
+  guardrails: {
+    type: 'guardrails', label: 'Guardrails', group: 'AI', managed: false, capacity: 2_000, latencyMs: 30, availability: 0.995, scaleProp: 'instances',
+    summary: 'Checks what goes into a model (prompt injection, personal data) and what comes out (harmful content, leaked data) before anyone sees it.',
+    props: [
+      instances(),
+      { key: 'checkInput', label: 'Checks input', kind: 'boolean', default: false, help: '30 ms. Blocks prompt injection and removes personal data before the model sees it.' },
+      { key: 'checkOutput', label: 'Checks output', kind: 'boolean', default: false, help: '30 ms. Blocks harmful content and leaked data before the user sees it.' },
+    ],
+  },
+  agentOrchestrator: {
+    type: 'agentOrchestrator', label: 'Agent orchestrator', group: 'AI', managed: false, capacity: 500, latencyMs: 10, availability: 0.995, scaleProp: 'instances',
+    summary: 'Runs an agent: asks the model what to do next, calls the tools it chooses, and repeats until the task is done or a limit is hit.',
+    props: [
+      instances(),
+      { key: 'maxSteps', label: 'Step limit', kind: 'number', default: 0, min: 0, max: 100, step: 1, help: 'Most model calls per task. 0 = no limit (counted as 10; a looping agent can run up any bill).' },
+      { key: 'toolAllowlist', label: 'Only allowed tools', kind: 'boolean', default: false, help: 'The agent can call only the tools you listed, with the user\'s permissions.' },
+      { key: 'approval', label: 'Asks a person before risky actions', kind: 'boolean', default: false, help: 'Refunds, deletions and payments wait for a human to approve.' },
+    ],
+  },
+  featureStore: {
+    type: 'featureStore', label: 'Feature store', group: 'AI', managed: false, capacity: 20_000, latencyMs: 2, availability: 0.999, scaleProp: 'nodes', store: true,
+    summary: 'Precomputed facts about users and items (features) for models to use: fresh values for live scoring, history for training.',
+    props: [
+      { key: 'nodes', label: 'Nodes', kind: 'number', default: 1, min: 1, max: 100, step: 1 },
+      { key: 'online', label: 'Online store (millisecond reads)', kind: 'boolean', default: true },
+    ],
+  },
+  modelRegistry: {
+    type: 'modelRegistry', label: 'Model registry', group: 'AI', managed: true, capacity: 0, latencyMs: 0, availability: 1,
+    summary: 'Keeps every version of a model or prompt with its test results, so releases are traceable and a bad one can be rolled back. Not on the request path.',
+    props: [
+      { key: 'rollout', label: 'Releases', kind: 'select', default: 'all-at-once', options: [
+        { value: 'all-at-once', label: 'All at once' }, { value: 'canary', label: 'Canary (small % first)' }, { value: 'shadow', label: 'Shadow (runs alongside, not shown)' }] },
+    ],
+  },
+  trainingPipeline: {
+    type: 'trainingPipeline', label: 'Training pipeline', group: 'AI', managed: false, capacity: 0, latencyMs: 0, availability: 1,
+    summary: 'Trains or fine-tunes models from stored data on a schedule. Off the request path: it produces new model versions.',
+    props: [
+      { key: 'schedule', label: 'Runs', kind: 'select', default: 'weekly', options: [
+        { value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' }, { value: 'on-demand', label: 'On demand' }] },
+    ],
+  },
+  evaluationPipeline: {
+    type: 'evaluationPipeline', label: 'Evaluation pipeline', group: 'AI', managed: false, capacity: 0, latencyMs: 0, availability: 1,
+    summary: 'Scores model answers against test sets and samples of live traffic, and blocks releases that get worse. Off the request path.',
+    props: [
+      { key: 'sampleRate', label: 'Share of live traffic sampled', kind: 'number', default: 0, min: 0, max: 1, step: 0.01 },
+      { key: 'gatesReleases', label: 'Blocks releases that score worse', kind: 'boolean', default: false },
     ],
   },
 };

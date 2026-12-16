@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { SqlOutput, SqlStatement } from '../runtime/runners';
 
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 type Block =
   | { kind: 'table'; s: SqlStatement; index: number }
   | { kind: 'done'; statements: number; affected: number };
@@ -12,6 +13,7 @@ type Block =
 @Component({
   selector: 'app-sql-results',
   standalone: true,
+  imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @for (b of blocks(); track $index) {
@@ -36,7 +38,7 @@ type Block =
         </div>
       } @else {
         <p class="sqlr__done">
-          <span aria-hidden="true">✓</span>
+          <app-icon name="check" [size]="14" [stroke]="2.5" />
           {{ b.statements === 1 ? '1 statement ran' : b.statements + ' statements ran' }}@if (b.affected) { · {{ b.affected }} {{ b.affected === 1 ? 'row' : 'rows' }} affected }
         </p>
       }

@@ -1,0 +1,81 @@
+// A quiet, light picture of the exercise page: the same surfaces, borders and type as the real one.
+:host { display: block; min-width: 0; }
+
+.pw {
+  margin: 0; background: #fff; border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 32px -12px rgba(15, 23, 42, .18);
+}
+.pw__bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: .55rem .75rem .55rem .9rem; border-bottom: 1px solid var(--line); background: #fff;
+}
+.pw__crumb { display: inline-flex; align-items: center; gap: .45rem; min-width: 0; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
+.pw__sep { color: var(--line-2); margin: 0 .1rem; }
+.pw__actions { display: inline-flex; gap: .4rem; }
+.pw__btn {
+  padding: .3rem .7rem; border: 1px solid var(--line-2); border-radius: 6px;
+  font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--ink-2); background: #fff;
+}
+.pw__btn--primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+.pw__body { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); min-height: 19.5rem; }
+.pw__task { padding: 1rem 1rem 1.1rem; border-right: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; min-width: 0; }
+.pw__level {
+  align-self: flex-start; padding: .1rem .5rem; border-radius: 999px; font-size: var(--fs-xs); font-weight: var(--fw-semibold);
+  background: #e7f6ec; color: #166534;
+  &[data-level="Medium"] { background: #fef3c7; color: #92400e; }
+  &[data-level="Advanced"] { background: #fde8e8; color: #9f1239; }
+}
+.pw__title { margin: .55rem 0 .3rem; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--ink); line-height: var(--lh-snug); }
+.pw__text { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--body); }
+.pw__tests { margin-top: auto; padding-top: 1rem; }
+.pw__tests-head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; margin: 0 0 .45rem;
+  font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--ink-2);
+  span { color: var(--success); }
+}
+.pw__tests ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.pw__tests li {
+  display: flex; align-items: flex-start; gap: .4rem; font-size: var(--fs-xs); line-height: 1.4; color: var(--ink-2);
+  svg { flex-shrink: 0; margin-top: .1rem; color: var(--success); }
+}
+
+.pw__editor { min-width: 0; display: flex; flex-direction: column; }
+.pw__file {
+  align-self: flex-start; margin: .55rem 0 0 .75rem; padding: .2rem .6rem; border-radius: 6px; background: var(--surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .75rem; color: var(--ink-2);
+}
+.pw__code {
+  display: flex; flex: 1; padding: .7rem 0 1rem; overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .78rem; line-height: 1.65;
+  ol { list-style: none; margin: 0; padding: 0 .9rem 0 .75rem; text-align: right; color: #a3acb9; user-select: none; }
+  pre { margin: 0; padding-right: 1rem; color: #1f2328; white-space: pre; overflow: hidden; }
+}
+:host ::ng-deep {
+  .tk-k { color: #cf222e; }
+  .tk-s { color: #0a3069; }
+  .tk-n { color: #0550ae; }
+  .tk-c { color: #6e7781; }
+  .tk-f { color: #8250df; }
+  .tk-t { color: #116329; }
+}
+
+.pw__switch { display: flex; align-items: center; justify-content: space-between; gap: .75rem 1rem; flex-wrap: wrap; margin-top: .9rem; }
+.pw__tabs { display: inline-flex; gap: .25rem; padding: .2rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.pw__tabs button {
+  display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .7rem; border: 0; border-radius: 6px; background: transparent;
+  font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--muted); cursor: pointer;
+  &:hover { color: var(--ink); }
+  &.is-active { background: var(--surface-2); color: var(--ink); }
+  &:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+}
+.pw__open { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--brand); &:hover { text-decoration: underline; } }
+
+@media (max-width: 640px) {
+  .pw__body { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .pw__task { border-right: 0; border-bottom: 1px solid var(--line); }
+  .pw__tests { padding-top: .8rem; }
+  .pw__code { font-size: .72rem; }
+  .pw__actions { display: none; }
+  .pw__tabs { width: 100%; overflow-x: auto; scrollbar-width: none; button { flex-shrink: 0; } }
+}

@@ -1,11 +1,13 @@
+import { PlaygroundMenuComponent } from '../playground-menu/playground-menu.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ExerciseService } from '../../../../core/services/exercise.service';
 import { PlaygroundService } from '../../../../core/services/playground.service';
 import { UserAuthService } from '../../../../core/services/user-auth.service';
 import { LangIconComponent } from '../../../../shared/components/lang-icon/lang-icon.component';
+import { QuestionSearchComponent } from '../question-search/question-search.component';
 import { ExerciseFolderSummary, ExerciseRuntime, ExerciseSummary, LEVEL_LABELS, LEVELS, Playground, RUNTIME_LABELS } from '../../../../core/models/exercise';
 import { Track, buildTracks, formatMinutes } from '../runtime/tracks';
 
@@ -22,7 +24,7 @@ const FILTERS: { value: ExerciseRuntime | ''; label: string }[] = [
 @Component({
   selector: 'app-hands-on-list',
   standalone: true,
-  imports: [RouterLink, DatePipe, NgTemplateOutlet, LangIconComponent],
+  imports: [PlaygroundMenuComponent, RouterLink, NgTemplateOutlet, LangIconComponent, QuestionSearchComponent],
   templateUrl: './hands-on-list.component.html',
   styleUrl: './hands-on-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

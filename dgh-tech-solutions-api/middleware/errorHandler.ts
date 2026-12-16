@@ -33,7 +33,7 @@ const errorHandler = (err: any, req: Request, res: Response, _next: NextFunction
 
   // Server errors are always logged; their internals are never sent to clients in production.
   if (statusCode >= 500) {
-    console.error(`[error] ${req.method} ${req.originalUrl} → ${statusCode}:`, err?.stack || err);
+    console.error(`[error] ${req.method} ${req.originalUrl.split('?')[0]} → ${statusCode} (request ${res.locals.requestId ?? '-'}):`, err?.stack || err);
     if (process.env.NODE_ENV === 'production') message = 'Internal server error';
   }
 

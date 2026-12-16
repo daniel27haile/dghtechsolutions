@@ -58,8 +58,7 @@ h1 { font-size: 1.75rem; font-weight: 700; color: var(--clr-dark); margin: 0; }
 .resource-cat {
   font-size: .75rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .05em;
+  text-transform: capitalize;
   color: var(--clr-text-muted);
 }
 

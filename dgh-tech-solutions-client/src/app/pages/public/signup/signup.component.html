@@ -9,7 +9,7 @@
 
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="auth-form">
       <div class="field">
-        <label class="label" for="name">Full Name</label>
+        <label class="label" for="name">Full name</label>
         <input
           id="name"
           type="text"
@@ -65,8 +65,13 @@
         }
       </div>
 
+      <label class="opt-in">
+        <input type="checkbox" formControlName="announcements" />
+        <span>Email me about new courses and live classes. Unsubscribe anytime.</span>
+      </label>
+
       <button type="submit" class="btn-auth" [disabled]="loading()">
-        {{ loading() ? 'Creating account…' : 'Create Account' }}
+        {{ loading() ? 'Creating account…' : 'Create account' }}
       </button>
     </form>
 

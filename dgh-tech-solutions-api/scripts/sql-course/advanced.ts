@@ -90,7 +90,7 @@ const exercises: CourseExercise[] = [
   q({
     q: 4, title: 'Payroll over 150,000 with a CTE', slug: 'cte-payroll', topic: 'cte',
     question: 'Use a CTE to show departments with total payroll greater than 150,000.',
-    details: ['The tests check the result. Write it with `WITH … AS (…)` to practise CTEs.'],
+    details: ['The tests check the result. Write it with `WITH … AS (…)` to practice CTEs.'],
     tables: ['departments', 'employees'],
     cols: ['department_name', 'total_payroll'],
     expected: staffedDepts.filter(d => payroll(d.staff) > 150000).map(d => [d.department_name, payroll(d.staff)]),

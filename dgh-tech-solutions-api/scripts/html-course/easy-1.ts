@@ -599,7 +599,7 @@ assert(!f.closest('main'), 'The footer goes after <main>, not inside it');`),
   question(L, {
     n: 9, title: 'Label every form field', slug: 'form-labels', topic: 'forms',
     summary: 'Connect labels to inputs, choose input types, mark required fields and use a real submit button.',
-    question: 'Rebuild this newsletter form so every field is labelled and the browser can help the visitor.',
+    question: 'Rebuild this newsletter form so every field is labeled and the browser can help the visitor.',
     details: [
       'Three fields, each with a `<label for="…">` that matches the input\'s `id`: `Name` (id `name`), `Email` (id `email`) and `Phone (optional)` (id `phone`). Clicking a label then focuses its field, and screen readers read the label.',
       'Give each input a `name` (`name`, `email`, `phone`): it\'s the key the form sends.',
@@ -673,13 +673,13 @@ assert(!document.querySelector('.btn:not(button)'), 'Remove the <div class="btn"
 
   question(L, {
     n: 10, title: 'Radios, checkboxes, selects and text areas', slug: 'form-choices', topic: 'forms',
-    summary: 'Group radio buttons in a fieldset with a legend, and add a checkbox, a select and a textarea, all labelled.',
+    summary: 'Group radio buttons in a fieldset with a legend, and add a checkbox, a select and a textarea, all labeled.',
     question: 'Fill in this pizza order form with the right kind of field for each choice.',
     details: [
       'A `<fieldset>` with `<legend>Size</legend>` holding three radio buttons (`type="radio"`), all with `name="size"` and the values `small`, `medium` and `large`, each with its own label. The same `name` makes them one group, so only one can be picked. Make `medium` `checked`.',
-      'A checkbox `name="extras"` `value="cheese"` labelled `Extra cheese`.',
-      'A `<select name="crust" id="crust">` labelled `Crust`, with options whose values are `thin`, `classic` and `stuffed`.',
-      'A `<textarea name="notes" id="notes">` labelled `Delivery notes`, for longer text.',
+      'A checkbox `name="extras"` `value="cheese"` labeled `Extra cheese`.',
+      'A `<select name="crust" id="crust">` labeled `Crust`, with options whose values are `thin`, `classic` and `stuffed`.',
+      'A `<textarea name="notes" id="notes">` labeled `Delivery notes`, for longer text.',
       'Every field needs a label. You can also wrap the input inside the label: `<label><input type="radio" …> Small</label>`.',
     ],
     html: {
@@ -750,16 +750,16 @@ assertEqual(radios.map(r => r.value), ['small', 'medium', 'large'], 'The radio v
 assert(radios.every(r => r.name === 'size'), 'Give all three radios name="size" so they form one group');
 assert(radios.every(r => r.labels && r.labels.length), 'Give every radio a label');
 assert(radios[1].checked && !radios[0].checked && !radios[2].checked, 'Make only "medium" checked');`),
-      test('Extra cheese is a labelled checkbox', js`const c = document.querySelector('input[type="checkbox"]');
+      test('Extra cheese is a labeled checkbox', js`const c = document.querySelector('input[type="checkbox"]');
 assert(c, 'Add a checkbox');
 assertEqual([c.name, c.value], ['extras', 'cheese'], 'The checkbox name and value');
 assert(c.labels && c.labels.length && /Extra cheese/.test(c.labels[0].textContent), 'Label the checkbox "Extra cheese"');`),
-      test('Crust is a labelled <select> with three options', js`const s = document.querySelector('select');
+      test('Crust is a labeled <select> with three options', js`const s = document.querySelector('select');
 assert(s, 'Add a <select>');
 assertEqual(s.name, 'crust', 'The select name');
 assertEqual(Array.from(s.options).map(o => o.value), ['thin', 'classic', 'stuffed'], 'The option values');
 assert(s.labels && s.labels.length && /Crust/.test(s.labels[0].textContent), 'Label the select "Crust"');`),
-      test('Delivery notes is a labelled <textarea>', js`const t = document.querySelector('textarea');
+      test('Delivery notes is a labeled <textarea>', js`const t = document.querySelector('textarea');
 assert(t, 'Add a <textarea>');
 assertEqual(t.name, 'notes', 'The textarea name');
 assert(t.labels && t.labels.length && /Delivery notes/.test(t.labels[0].textContent), 'Label the textarea "Delivery notes"');`),
@@ -936,15 +936,15 @@ h2 {
   }),
 
   question(L, {
-    n: 13, title: 'Fix low-contrast colours', slug: 'colors-contrast', topic: 'colors',
-    summary: 'Pick text and button colours that pass the WCAG contrast ratio of 4.5:1.',
-    question: 'The text on this card is hard to read. Change the colours so every piece of text has enough contrast.',
+    n: 13, title: 'Fix low-contrast colors', slug: 'colors-contrast', topic: 'colors',
+    summary: 'Pick text and button colors that pass the WCAG contrast ratio of 4.5:1.',
+    question: 'The text on this card is hard to read. Change the colors so every piece of text has enough contrast.',
     details: [
-      'Contrast is how different the text colour is from the colour behind it, as a ratio from 1:1 (invisible) to 21:1 (black on white). Normal text needs at least **4.5:1** (WCAG AA).',
-      'Change the colour of `.card p` so it passes on the white card, for example `#4b5563`.',
+      'Contrast is how different the text color is from the color behind it, as a ratio from 1:1 (invisible) to 21:1 (black on white). Normal text needs at least **4.5:1** (WCAG AA).',
+      'Change the color of `.card p` so it passes on the white card, for example `#4b5563`.',
       'Change `.card .meta` (the small date line) so it passes too: small text needs it most.',
       'The button has white text: change its `background-color` so the white text passes, for example `#1d4ed8`.',
-      'You can write colours as hex (`#4b5563`), `rgb(75 85 99)` or `hsl(220 14% 34%)`: they mean the same thing.',
+      'You can write colors as hex (`#4b5563`), `rgb(75 85 99)` or `hsl(220 14% 34%)`: they mean the same thing.',
     ],
     html: `<article class="card">
   <h2>Community garden day</h2>
@@ -1017,7 +1017,7 @@ button {
     tests: [
       test('The paragraph text has at least 4.5:1 contrast', js`const r = await _at(800, d => { const p = _q(d, '.card p:not(.meta)'); return [_css(p, 'color'), _bg(p)]; });
 const c = _contrast(r[0], r[1]);
-assert(c >= 4.5, 'The paragraph contrast is ' + c.toFixed(2) + ':1; it needs at least 4.5:1. Use a darker colour.');`),
+assert(c >= 4.5, 'The paragraph contrast is ' + c.toFixed(2) + ':1; it needs at least 4.5:1. Use a darker color.');`),
       test('The small date text has at least 4.5:1 contrast', js`const r = await _at(800, d => { const p = _q(d, '.meta'); return [_css(p, 'color'), _bg(p)]; });
 const c = _contrast(r[0], r[1]);
 assert(c >= 4.5, 'The .meta contrast is ' + c.toFixed(2) + ':1; it needs at least 4.5:1.');`),
@@ -1026,8 +1026,8 @@ const c = _contrast(r[0], r[1]);
 assert(c >= 4.5, 'White text on the button has ' + c.toFixed(2) + ':1 contrast; use a darker background (4.5:1 or more).');`),
     ],
     hints: [
-      'Darker greys pass on white: `#6b7280` just passes for normal text, `#4b5563` passes comfortably.',
-      'Browser DevTools show the contrast ratio when you pick a colour for text.',
+      'Darker grays pass on white: `#6b7280` just passes for normal text, `#4b5563` passes comfortably.',
+      'Browser DevTools show the contrast ratio when you pick a color for text.',
     ],
   }),
 ];

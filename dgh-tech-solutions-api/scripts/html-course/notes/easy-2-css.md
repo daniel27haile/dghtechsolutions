@@ -38,16 +38,16 @@ li::marker { }        /* pseudo-element: a generated part */
 
 Style mostly with **classes**: reusable, easy to read, and low specificity. Name them after what something is (`.card`, `.price`), not how it looks (`.blue-text`).
 
-## Colour and contrast
+## Color and contrast
 
-Colours can be written as `#1d4ed8`, `rgb(29 78 216)`, `hsl(224 76% 48%)` or a keyword. Add transparency with a fourth value: `rgb(0 0 0 / 0.1)`.
+Colors can be written as `#1d4ed8`, `rgb(29 78 216)`, `hsl(224 76% 48%)` or a keyword. Add transparency with a fourth value: `rgb(0 0 0 / 0.1)`.
 
 **Contrast** is the difference in brightness between text and its background, from 1:1 to 21:1. WCAG level AA requires:
 
 - **4.5:1** for normal text;
 - **3:1** for large text (24px, or 19px bold) and for the edges of controls and focus indicators.
 
-Light grey on white is the most common accessibility failure on the web. `#767676` is the lightest grey that passes on white; `#4b5563` passes comfortably. Never use colour alone to carry meaning: add text or an icon ("Error: …").
+Light gray on white is the most common accessibility failure on the web. `#767676` is the lightest gray that passes on white; `#4b5563` passes comfortably. Never use color alone to carry meaning: add text or an icon ("Error: …").
 
 ```figure contrast
 ```
@@ -96,7 +96,7 @@ Every element is a box: **content**, then **padding**, then **border**, then **m
 ## Display and flow
 
 - **block**: starts on a new line and fills the width (`div`, `p`, `h1`, `li`, `section`).
-- **inline**: flows inside a line of text; `width`, `height` and vertical margins don't apply, and vertical padding overlaps neighbouring lines (`a`, `span`, `strong`).
+- **inline**: flows inside a line of text; `width`, `height` and vertical margins don't apply, and vertical padding overlaps neighboring lines (`a`, `span`, `strong`).
 - **inline-block**: sits in the line like inline, sizes like a block.
 - **none**: removed from layout and from screen readers.
 - **flex** and **grid**: layout modes for children (Medium level).

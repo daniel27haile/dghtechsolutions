@@ -8,6 +8,12 @@ yarn-error.log*
 .env
 *.env.local
 *.env.production
+backup.env
+
+# Database backups and their keys (deploy/backup) — never in Git
+*.archive.gz.age
+*.archive.gz.age.manifest
+dgh-backup-key*.txt
 
 # Build outputs
 dist/

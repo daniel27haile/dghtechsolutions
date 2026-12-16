@@ -94,8 +94,8 @@ import { LangIconComponent } from '../lang-icon/lang-icon.component';
                   </ol>
                   <p class="pc__weeknote">
                     @if (s.activeDays === 0) { No practice in the last 7 days. A few minutes counts. }
-                    @else if (s.activeDays === 1) { You practised on 1 of the last 7 days. }
-                    @else { You practised on {{ s.activeDays }} of the last 7 days. }
+                    @else if (s.activeDays === 1) { You practiced on 1 of the last 7 days. }
+                    @else { You practiced on {{ s.activeDays }} of the last 7 days. }
                   </p>
                 </div>
               </div>

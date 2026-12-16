@@ -104,7 +104,7 @@ export class ResourceDetailComponent implements OnInit, OnDestroy {
   learningMode         = signal<'off' | 'learning' | 'review'>('off');
   showStartOverConfirm = signal(false);
 
-  // ── Auto-start (navigated from My Library with ?learn=1) ────────────────────
+  // ── Auto-start (navigated from My library with ?learn=1) ────────────────────
   private _autoStart = false;
   autoStartPending = signal(false);
 
@@ -454,7 +454,7 @@ export class ResourceDetailComponent implements OnInit, OnDestroy {
     this._pdfReviewTimer = setTimeout(() => this.triggerReviewCheck(id), this.PDF_ENGAGEMENT_MS);
   }
 
-  /** After content loads: restore progress, or auto-start when opened from My Library. */
+  /** After content loads: restore progress, or auto-start when opened from My library. */
   private afterContent(id: string): void {
     this.loading.set(false);
     if (this.canTrackProgress()) { this.loadProgress(id); return; }

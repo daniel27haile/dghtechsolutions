@@ -4,10 +4,11 @@ import { Router } from '@angular/router';
 import { ServiceService } from '../../../core/services/service.service';
 import { Service } from '../../../core/models';
 
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 @Component({
   selector: 'app-admin-services',
   standalone: true,
-  imports: [SlicePipe],
+  imports: [IconComponent, SlicePipe],
   templateUrl: './services.component.html',
   styleUrls: ['./services.component.scss'],
 })

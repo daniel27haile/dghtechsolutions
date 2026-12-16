@@ -23,10 +23,12 @@ interface UpcomingInterview {
 }
 
 import { PracticeCardComponent } from '../../../../shared/components/practice-card/practice-card.component';
+import { EarlyQuestionsCardComponent } from '../../../../shared/components/early-questions-card/early-questions-card.component';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 @Component({
   selector: 'app-workspace-overview',
   standalone: true,
-  imports: [RouterLink, PracticeCardComponent],
+  imports: [IconComponent, RouterLink, PracticeCardComponent, EarlyQuestionsCardComponent],
   template: `
     <div class="overview-page">
       <div class="overview-header">
@@ -34,6 +36,7 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
         <p class="overview-subtitle">Your learning and job search at a glance</p>
       </div>
 
+      <app-early-questions-card />
       <app-practice-card />
 
       @if (loading()) {
@@ -44,7 +47,7 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
       } @else if (errorMsg()) {
         <div class="ov-state ov-state--error">
           <p>{{ errorMsg() }}</p>
-          <button class="btn-retry" (click)="load()">Try Again</button>
+          <button class="btn-retry" (click)="load()">Try again</button>
         </div>
       } @else {
 
@@ -73,7 +76,7 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
             <!-- Application status donut -->
             @if (applications().length > 0) {
               <div class="summary-card">
-                <h2 class="summary-card__title">Applications by Status</h2>
+                <h2 class="summary-card__title">Applications by status</h2>
                 <div class="donut-wrap">
                   <svg viewBox="0 0 120 120" class="donut-svg" aria-label="Application status donut chart" role="img">
                     @for (slice of donutSlices(); track slice.label) {
@@ -99,7 +102,7 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
             <!-- Task completion summary -->
             @if (tasks().length > 0) {
               <div class="summary-card">
-                <h2 class="summary-card__title">Task Progress</h2>
+                <h2 class="summary-card__title">Task progress</h2>
                 <div class="task-bars">
                   @for (bar of taskBars(); track bar.label) {
                     <div class="task-bar-row">
@@ -136,7 +139,7 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
                 <span class="st-ov-meta">
                   {{ activeTrackTaskCounts().done }}/{{ activeTrackTaskCounts().total }} tasks done
                 </span>
-                <a class="ov-card__link" routerLink="../tasks" [queryParams]="{ view: 'study' }">Open →</a>
+                <a class="ov-card__link" routerLink="../tasks" [queryParams]="{ view: 'study' }">Open <app-icon name="arrow-right" [size]="14" /></a>
               </div>
             </div>
 
@@ -181,7 +184,7 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
           <!-- Left: Action items -->
           <section class="ov-card">
             <div class="ov-card__header">
-              <h2 class="ov-card__title">Action Items</h2>
+              <h2 class="ov-card__title">Action items</h2>
               <a class="ov-card__link" routerLink="../tasks">View all</a>
             </div>
 
@@ -224,7 +227,7 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
 
               @if (dueSoonTasks().length > 0) {
                 <div class="action-group">
-                  <span class="action-group__label action-group__label--soon">Due Soon</span>
+                  <span class="action-group__label action-group__label--soon">Due soon</span>
                   @for (task of dueSoonTasks(); track task._id) {
                     <div class="action-item action-item--soon">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -242,7 +245,7 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
           <!-- Right: Upcoming interviews -->
           <section class="ov-card">
             <div class="ov-card__header">
-              <h2 class="ov-card__title">Upcoming Interviews</h2>
+              <h2 class="ov-card__title">Upcoming interviews</h2>
               <a class="ov-card__link" routerLink="../applications">View all</a>
             </div>
 
@@ -283,7 +286,7 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
         @if (recentApplications().length > 0) {
           <section class="ov-card ov-card--wide">
             <div class="ov-card__header">
-              <h2 class="ov-card__title">Recent Applications</h2>
+              <h2 class="ov-card__title">Recent applications</h2>
               <a class="ov-card__link" routerLink="../applications">View all</a>
             </div>
             <ul class="recent-list">
@@ -306,11 +309,11 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
         @if (tasks().length === 0 && applications().length === 0) {
           <div class="ov-welcome">
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-            <h2 class="ov-welcome__title">Welcome to your Workspace</h2>
+            <h2 class="ov-welcome__title">Welcome to your workspace</h2>
             <p class="ov-welcome__sub">Get started by tracking your first task or job application.</p>
             <div class="ov-welcome__actions">
               <a class="btn-primary" routerLink="../tasks">Create a Task</a>
-              <a class="btn-outline" routerLink="../applications">Add Application</a>
+              <a class="btn-outline" routerLink="../applications">Add application</a>
             </div>
           </div>
         }
@@ -579,8 +582,6 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
       display: block;
       font-size: var(--fs-xs);
       font-weight: 700;
-      letter-spacing: 0.07em;
-      text-transform: uppercase;
       margin-bottom: 0.5rem;
     }
     .action-group__label--overdue { color: #dc2626; }
@@ -650,7 +651,6 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
       font-weight: 700;
       padding: 0.1rem 0.45rem;
       border-radius: 20px;
-      text-transform: uppercase;
       letter-spacing: 0.05em;
     }
     .diff-badge--easy   { background: #dcfce7; color: #166534; }
@@ -710,7 +710,6 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
       font-weight: 600;
       padding: 0.2rem 0.6rem;
       border-radius: 20px;
-      text-transform: uppercase;
       letter-spacing: 0.04em;
       white-space: nowrap;
       background: #f1f5f9;
@@ -779,7 +778,6 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
       font-size: var(--fs-xs);
       font-weight: 700;
       color: #6b7280;
-      text-transform: uppercase;
       letter-spacing: 0.07em;
       margin: 0 0 0.75rem;
     }
@@ -815,7 +813,6 @@ import { PracticeCardComponent } from '../../../../shared/components/practice-ca
       font-weight: 700;
       padding: 0.2rem 0.55rem;
       border-radius: 20px;
-      text-transform: uppercase;
       letter-spacing: 0.05em;
       flex-shrink: 0;
     }

@@ -4,6 +4,7 @@ import { Subscription } from 'rxjs';
 import { SiteContentService } from '../../../core/services/site-content.service';
 import { SiteContentSection } from '../../../core/models';
 
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 interface BlockConfig {
   key: string;
   label: string;
@@ -39,7 +40,7 @@ const PAGES = ['Home', 'About', 'Services', 'Contact', 'Footer'];
 @Component({
   selector: 'app-site-content',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [IconComponent, ReactiveFormsModule],
   templateUrl: './site-content.component.html',
   styleUrls: ['./site-content.component.scss'],
 })

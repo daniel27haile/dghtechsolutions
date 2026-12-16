@@ -4,7 +4,7 @@ You've finished the folder when you can tick every item below.
 - You reach for native elements (`<details>`, `popover`, `<dialog>`, real checkboxes) before writing JavaScript, and you can list what a `<div>` version would have to re-create.
 - You know when to use a media query, a container query or an intrinsic layout, and you can build each.
 - You size type with `clamp()` that still responds to zoom.
-- You organise a stylesheet with cascade layers, use `:has()` and nesting where they make CSS simpler, and write logical properties by default.
+- You organize a stylesheet with cascade layers, use `:has()` and nesting where they make CSS simpler, and write logical properties by default.
 - Your components have light and dark themes from semantic custom properties, pass contrast in both, and derive shades with `color-mix()`.
 - Your animations respect `prefers-reduced-motion`, and your pages print cleanly.
 - You can make wide tables and carousels scroll accessibly, and fix a sticky element that doesn't stick.

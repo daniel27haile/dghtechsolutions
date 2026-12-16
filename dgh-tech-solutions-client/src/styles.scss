@@ -205,8 +205,6 @@ p  { color: var(--body); line-height: 1.7; }
   font-family: var(--font-sans);
   font-size: .75rem;
   font-weight: 600;
-  letter-spacing: .1em;
-  text-transform: uppercase;
   color: var(--brand);
   margin-bottom: .75rem;
 }
@@ -319,15 +317,7 @@ p  { color: var(--body); line-height: 1.7; }
   white-space: nowrap;
 
   &--live { background: var(--live-bg); color: var(--live); }
-  &--live::before {
-    content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
-    box-shadow: 0 0 0 3px rgba(200,52,30,.15);
-  }
   &--self { background: var(--self-bg); color: var(--self); }
-  &--self::before {
-    content: ''; width: 7px; height: 8px; background: currentColor;
-    clip-path: polygon(0 0, 100% 50%, 0 100%);
-  }
   &--free { background: var(--brand-50); color: var(--brand); }
 }
 
@@ -438,7 +428,7 @@ select.form-control { cursor: pointer; }
     background: var(--surface);
     th {
       text-align: left; padding: .75rem 1rem;
-      font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+      font-size: var(--fs-xs); font-weight: 600;
       color: var(--muted); border-bottom: 1px solid var(--line); white-space: nowrap;
     }
   }

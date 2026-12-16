@@ -1,7 +1,7 @@
 /**
  * Production preflight — verifies the live configuration end to end.
  *
- *   docker compose exec backend npm run preflight        (on the server)
+ *   docker compose exec backend node dist/scripts/preflight.js        (on the server)
  *   npm run build && npm run preflight                    (locally, with a filled .env)
  *
  * Read-only apart from one temporary S3 object, which is deleted again:

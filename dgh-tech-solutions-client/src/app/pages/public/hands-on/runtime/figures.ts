@@ -28,7 +28,7 @@ const items = (n: number, cls = 'fg-item') => Array.from({ length: n }, (_, i) =
 const CSS_FIGURES: Record<string, Figure> = {
   'box-model': {
     label: 'The box model: content in the middle, surrounded by padding, then border, then margin.',
-    caption: '**The box model.** Every element is a box of four layers. This is a `.card` with `width: 300px; padding: 24px; border: 2px solid; margin: 16px` and `box-sizing: border-box`: the content gets what is left, 300 − 48 − 4 = 248px. DevTools draws the same picture, in the same colours, in its **Computed** tab.',
+    caption: '**The box model.** Every element is a box of four layers. This is a `.card` with `width: 300px; padding: 24px; border: 2px solid; margin: 16px` and `box-sizing: border-box`: the content gets what is left, 300 − 48 − 4 = 248px. DevTools draws the same picture, in the same colors, in its **Computed** tab.',
     html: `<div class="fg-bm">
   <div class="fg-bm__l fg-bm__margin"><span class="fg-bm__name">margin</span>${['t', 'r', 'b', 'l'].map(s => `<span class="fg-bm__v fg-bm__v--${s}">16</span>`).join('')}
     <div class="fg-bm__l fg-bm__border"><span class="fg-bm__name">border</span>${['t', 'r', 'b', 'l'].map(s => `<span class="fg-bm__v fg-bm__v--${s}">2</span>`).join('')}
@@ -109,8 +109,8 @@ const CSS_FIGURES: Record<string, Figure> = {
   },
 
   'contrast': {
-    label: 'Contrast examples: light grey on white fails at 2.1 to 1; dark grey passes at 7.6 to 1; white on light blue fails; white on dark blue passes.',
-    caption: '**Contrast.** Normal text needs at least **4.5:1** against its background, and large text and focus rings need 3:1. `#767676` is the lightest grey that passes on white.',
+    label: 'Contrast examples: light gray on white fails at 2.1 to 1; dark gray passes at 7.6 to 1; white on light blue fails; white on dark blue passes.',
+    caption: '**Contrast.** Normal text needs at least **4.5:1** against its background, and large text and focus rings need 3:1. `#767676` is the lightest gray that passes on white.',
     html: `<div class="fg-ct">
   <div class="fg-ct__sw fg-ct__sw--1"><span class="fg-ct__txt">Aa Sample text</span><span class="fg-ct__meta">#b5b5b5 on white · 2.1:1 ${no}</span></div>
   <div class="fg-ct__sw fg-ct__sw--2"><span class="fg-ct__txt">Aa Sample text</span><span class="fg-ct__meta">#767676 on white · 4.5:1 ${ok} just</span></div>

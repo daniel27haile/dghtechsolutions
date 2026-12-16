@@ -20,14 +20,14 @@
       (keydown.space)="select(star.n)"
     >
       <!-- Empty star (base layer) -->
-      <span class="star-empty" aria-hidden="true">&#9734;</span>
+      <app-icon class="star-empty" name="star" [size]="px()" [filled]="true" [stroke]="1.5" />
       <!-- Filled star (overlay, clipped to fill %) -->
       @if (star.fill > 0) {
         <span
           class="star-filled"
           aria-hidden="true"
           [style.clip-path]="'inset(0 ' + (100 - star.fill) + '% 0 0)'"
-        >&#9733;</span>
+        ><app-icon name="star" [size]="px()" [filled]="true" [stroke]="1.5" /></span>
       }
     </span>
   }

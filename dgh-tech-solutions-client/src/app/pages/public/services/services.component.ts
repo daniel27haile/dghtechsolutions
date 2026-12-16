@@ -46,7 +46,7 @@ export class ServicesComponent implements OnInit, AfterViewInit, OnDestroy {
     { type: 'Web application', title: 'Transportation booking platform', desc: 'Ride and charter booking with real-time tracking, driver management and payment processing.', tags: ['Node.js', 'React', 'MongoDB', 'Stripe'] },
     { type: 'Web application', title: 'Photography portfolio & booking', desc: 'Portfolio and appointment booking with client galleries, scheduling and payment collection.', tags: ['Angular', 'Node.js', 'MongoDB'] },
     { type: 'AI integration', title: 'AI assistant for a business website', desc: 'An assistant trained on product documentation that answers customer questions and captures leads.', tags: ['Claude API', 'React', 'Node.js'] },
-    { type: 'Learning platform', title: 'DGH learning platform', desc: 'This site: courses, live classes, an in-browser coding environment with automated tests, study materials, checkout, enrollment and progress tracking.', tags: ['Angular', 'Node.js', 'WebAssembly', 'MongoDB'] },
+    { type: 'Learning platform', title: 'DGH learning platform', desc: 'This site: courses and live classes, coding practice with instant tests in the browser, a system design canvas that checks your diagram, study materials, a job search workspace, checkout and enrollment.', tags: ['Angular', 'Node.js', 'WebAssembly', 'MongoDB', 'Stripe'] },
   ];
 
   readonly stack = [

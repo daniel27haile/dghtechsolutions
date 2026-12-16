@@ -32,7 +32,7 @@ describe('design model', () => {
     expect(a.nodes['app'].load.total).toBe(3300);
     expect(a.nodes['app'].status).toBe('ok');
     expect(a.latency.reads!.p99).toBe(32); // 2 + 20 + 10
-    expect(a.meets).toEqual({ load: true, latency: true, availability: null });
+    expect(a.meets).toEqual({ load: true, latency: true, availability: null, cost: null });
   });
 
   it('marks overloaded blocks and gives no latency for their path', () => {
@@ -108,5 +108,99 @@ describe('design test prelude', () => {
     expect(check(slow, 'checkLoad();')).toContain('App server is overloaded');
     expect(check(d, "need('cache', 'a Cache');")).toBe('Add a Cache to your design.');
     expect(check(d, 'checkNoSpof();')).toContain('single point of failure');
+  });
+
+  describe('LLM API', () => {
+    const chat = (llm: Props, req: Requirements = { writeRps: 10, p99Ms: 1500, costPerDay: 400, dailyAverageShare: 0.25 }) => doc(req,
+      [node('c', 'client'), node('app', 'appServer'), node('llm', 'llmApi', llm)],
+      [edge('c', 'app'), edge('app', 'llm', { timeoutMs: 15000 })]);
+
+    it('uses the rate limit as capacity', () => {
+      const a = analyseDesign(chat({ rateLimit: 8 }));
+      expect(a.nodes['llm'].capacity).toBe(8);
+      expect(a.nodes['llm'].status).toBe('overloaded');
+      expect(analyseDesign(chat({})).nodes['llm'].utilisation).toBe(0.2);
+    });
+
+    it('counts the first token when streaming, the whole answer otherwise', () => {
+      expect(analyseDesign(chat({ outputTokens: 250, streaming: true })).latency.writes!.p99).toBe(520);
+      expect(analyseDesign(chat({ outputTokens: 250 })).latency.writes!.p99).toBe(5520);
+    });
+
+    it('works out cost per day from the daily average, input and output tokens', () => {
+      const a = analyseDesign(chat({ inputTokens: 600, outputTokens: 250, streaming: true }));
+      expect(a.cost!.callsPerDay).toBe(216000);
+      expect(a.cost!.blocks[0].perCall).toBe(0.0016);
+      expect(a.cost!.perDay).toBe(345.6);
+      expect(a.meets.cost).toBeTrue();
+      const pricey = chat({ inputTokens: 600, outputTokens: 1000 });
+      expect(analyseDesign(pricey).meets.cost).toBeFalse();
+      expect(check(pricey, 'checkCost();')).toContain('$993.60 a day, over the $400.00 budget');
+    });
+
+    it('has no cost without a model block', () => {
+      const a = analyseDesign(doc({ readRps: 100 }, [node('c', 'client'), node('app', 'appServer')], [edge('c', 'app')]));
+      expect(a.cost).toBeNull();
+      expect(a.meets.cost).toBeNull();
+    });
+
+    it('halves the price in batch mode', () => {
+      expect(analyseDesign(chat({ inputTokens: 600, outputTokens: 250, batchMode: true })).cost!.perDay).toBe(172.8);
+    });
+  });
+
+  describe('other AI blocks', () => {
+    const req: Requirements = { readRps: 100, dailyAverageShare: 0.5 };
+    const via = (mid: DesignDoc['nodes'], edges: DesignDoc['edges']) =>
+      doc(req, [node('c', 'client'), node('app', 'appServer'), ...mid], [edge('c', 'app'), ...edges]);
+
+    it('sizes GPU servers by tokens per second and charges per GPU-hour', () => {
+      // 4 GPUs × 700 tokens/s × 3 (batching) ÷ 300 tokens = 28 answers/s.
+      const a = analyseDesign(via([node('gpu', 'gpuModelServer', { instances: 4, outputTokens: 300 })], [edge('app', 'gpu')]));
+      expect(a.nodes['gpu'].capacity).toBe(28);
+      expect(a.nodes['gpu'].status).toBe('overloaded');
+      expect(a.cost!.perDay).toBe(192);
+      const unbatched = analyseDesign(via([node('gpu', 'gpuModelServer', { instances: 4, outputTokens: 300, batching: false, streaming: true })], [edge('app', 'gpu')]));
+      expect(unbatched.nodes['gpu'].capacity).toBeCloseTo(9.33, 1);
+    });
+
+    it('sends everything to the primary in failover, and counts both for availability', () => {
+      const d = via([node('gw', 'modelGateway', { instances: 2 }), node('a', 'llmApi', { rateLimit: 500 }), node('b', 'llmApi', { rateLimit: 500 })],
+        [edge('app', 'gw'), edge('gw', 'a'), edge('gw', 'b')]);
+      const a = analyseDesign(d);
+      expect(a.nodes['a'].load.total).toBe(100);
+      expect(a.nodes['b'].load.total).toBe(0);
+      const single = analyseDesign(via([node('gw', 'modelGateway', { instances: 2 }), node('a', 'llmApi', { rateLimit: 500 })], [edge('app', 'gw'), edge('gw', 'a')]));
+      expect(a.availability.reads!).toBeGreaterThan(single.availability.reads!);
+    });
+
+    it('lets semantic cache hits skip the model', () => {
+      const a = analyseDesign(via([node('sc', 'semanticCache', { hitRate: 0.4 }), node('llm', 'llmApi', { rateLimit: 500 })], [edge('app', 'sc'), edge('sc', 'llm')]));
+      expect(a.nodes['llm'].load.total).toBe(60);
+    });
+
+    it('multiplies model calls by an agent\'s steps, and flags a missing limit', () => {
+      const run = (maxSteps: number) => analyseDesign(via([node('ag', 'agentOrchestrator', { maxSteps }), node('llm', 'llmApi', { rateLimit: 5000, streaming: true }), node('db', 'sqlDatabase')],
+        [edge('app', 'ag'), edge('ag', 'llm'), edge('ag', 'db')]));
+      expect(run(4).nodes['llm'].load.total).toBe(400);
+      expect(run(4).nodes['db'].load.total).toBe(100);
+      expect(run(4).latency.reads!.p99).toBe(20 + 10 + 4 * 500 + 10);
+      expect(run(0).nodes['llm'].load.total).toBe(1000);
+      expect(run(0).issues.join(' ')).toContain('no step limit');
+    });
+
+    it('adds guardrail time per check, and keeps off-path blocks out of the traffic', () => {
+      const d = via([node('g', 'guardrails', { checkInput: true, checkOutput: true }), node('ev', 'evaluationPipeline'), node('llm', 'llmApi', { rateLimit: 500, streaming: true })],
+        [edge('app', 'g'), edge('app', 'llm'), edge('app', 'ev')]);
+      const a = analyseDesign(d);
+      expect(a.latency.reads!.p99).toBe(20 + 60 + 500);
+      expect(a.nodes['ev'].load.total).toBe(0);
+      expect(a.edges['app>ev'].kind).toBe('config');
+    });
+
+    it('flags a vector database with too many vectors per shard', () => {
+      const a = analyseDesign(via([node('v', 'vectorDatabase', { vectorsMillions: 500, nodes: 2 })], [edge('app', 'v')]));
+      expect(a.issues.join(' ')).toContain('250 million vectors per shard');
+    });
   });
 });

@@ -96,7 +96,7 @@ const [open, toggleOpen] = useToggle();
 - Pass in what the hook needs instead of reaching for globals. A `useLocalStorage(key, initial, storage)` hook that takes the storage object can be tested with a fake one, and keeps working when real storage is blocked (as in the preview, or in some private browsing modes): wrap `getItem`/`setItem` in `try`/`catch`.
 - A `useDebouncedValue(value, delay)` hook wraps the debounce effect from the previous note.
 
-## Detailed lesson notes: memoisation
+## Detailed lesson notes: memoization
 
 React re-renders a component when its state changes or its parent re-renders. That is usually fast enough. When it isn't:
 

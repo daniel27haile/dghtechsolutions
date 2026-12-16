@@ -1885,7 +1885,7 @@ export default function App() {
   );
 }`,
     tests: [
-      t('Renders each widget in a labelled section with merged config', js`const defineWidget = exported('defineWidget');
+      t('Renders each widget in a labeled section with merged config', js`const defineWidget = exported('defineWidget');
 const Dashboard = component('Dashboard');
 const greeting = { type: 'greeting', title: 'Greeting', defaultConfig: { name: 'world', mark: '!' }, Component: ({ config }) => h('p', null, 'Hello ' + config.name + config.mark) };
 assert(defineWidget(greeting) === greeting, 'defineWidget(def) returns the same definition');

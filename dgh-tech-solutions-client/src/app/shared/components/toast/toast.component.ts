@@ -1,15 +1,17 @@
 import { Component, inject } from '@angular/core';
 import { ToastService } from '../../../core/services/toast.service';
 
+import { IconComponent } from '../icon/icon.component';
 @Component({
   selector: 'app-toast',
   standalone: true,
+  imports: [IconComponent],
   template: `
     <div class="toast-stack" aria-live="polite" aria-atomic="false">
       @for (t of toastSvc.toasts(); track t.id) {
         <div class="toast toast--{{ t.type }}" role="alert">
           <span class="toast__msg">{{ t.message }}</span>
-          <button class="toast__close" type="button" (click)="toastSvc.remove(t.id)" aria-label="Dismiss notification">&#10005;</button>
+          <button class="toast__close" type="button" (click)="toastSvc.remove(t.id)" aria-label="Dismiss notification"><app-icon name="x" [size]="16" /></button>
         </div>
       }
     </div>

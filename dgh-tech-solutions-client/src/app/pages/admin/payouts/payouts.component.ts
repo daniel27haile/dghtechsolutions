@@ -13,7 +13,7 @@ import { ApiResponse, PayoutRequest, PayoutStatus } from '../../../core/models';
     <div class="admin-page">
       <div class="page-header">
         <div>
-          <h1>Payout Requests</h1>
+          <h1>Payout requests</h1>
           <p class="page-sub">Review and manage publisher payout requests.</p>
         </div>
       </div>
@@ -35,7 +35,7 @@ import { ApiResponse, PayoutRequest, PayoutStatus } from '../../../core/models';
       @if (rejectingId()) {
         <div class="modal-backdrop" (click)="cancelReject()">
           <div class="modal-box" (click)="$event.stopPropagation()">
-            <h3>Reject Payout</h3>
+            <h3>Reject payout</h3>
             <p>Provide a reason (optional):</p>
             <textarea class="form-control" [(ngModel)]="rejectReason" rows="3" placeholder="Reason..."></textarea>
             <div class="modal-actions">
@@ -60,8 +60,8 @@ import { ApiResponse, PayoutRequest, PayoutStatus } from '../../../core/models';
                 <th>Publisher</th>
                 <th>Requested</th>
                 <th>Gross</th>
-                <th>Platform Fee</th>
-                <th>Net Payout</th>
+                <th>Platform fee</th>
+                <th>Net payout</th>
                 <th>Status</th>
                 <th>Dates</th>
                 <th>Actions</th>
@@ -90,7 +90,7 @@ import { ApiResponse, PayoutRequest, PayoutStatus } from '../../../core/models';
                       <button class="action-btn action-btn--danger" [disabled]="actionSaving()" (click)="startReject(p._id!)">Reject</button>
                     }
                     @if (p.status === 'approved') {
-                      <button class="action-btn action-btn--primary" [disabled]="actionSaving()" (click)="markPaid(p)">Mark Paid</button>
+                      <button class="action-btn action-btn--primary" [disabled]="actionSaving()" (click)="markPaid(p)">Mark paid</button>
                       <button class="action-btn action-btn--danger" [disabled]="actionSaving()" (click)="startReject(p._id!)">Reject</button>
                     }
                     @if (p.status === 'paid' || p.status === 'rejected') {
@@ -116,7 +116,7 @@ import { ApiResponse, PayoutRequest, PayoutStatus } from '../../../core/models';
     .summary-card--active { border-color:#1b5bd9; background:#eff6ff; }
     .alert-error { background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:.65rem 1rem; border-radius:8px; font-size:var(--fs-sm); margin-bottom:1rem; }
     .summary-card__count { font-size:var(--fs-2xl); font-weight:700; color:var(--clr-dark); }
-    .summary-card__label { font-size:var(--fs-xs); font-weight:600; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; }
+    .summary-card__label { font-size:var(--fs-xs); font-weight:600; color:var(--clr-text-muted); }
     .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1000; display:flex; align-items:center; justify-content:center; }
     .modal-box { background:#fff; border-radius:14px; padding:1.5rem; width:min(420px,90vw); }
     .modal-box h3 { margin:0 0 .5rem; font-size:var(--fs-base); }
@@ -125,7 +125,7 @@ import { ApiResponse, PayoutRequest, PayoutStatus } from '../../../core/models';
     .table-wrap { background:#fff; border:1px solid #e5e7eb; border-radius:12px; overflow:auto; }
     .data-table { width:100%; border-collapse:collapse; font-size:var(--fs-md); }
     .data-table thead tr { background:#f9fafb; border-bottom:1px solid #e5e7eb; }
-    .data-table th { padding:.75rem 1rem; text-align:left; font-size:var(--fs-xs); font-weight:700; color:var(--clr-text-muted); text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; }
+    .data-table th { padding:.75rem 1rem; text-align:left; font-size:var(--fs-xs); font-weight:700; color:var(--clr-text-muted); white-space:nowrap; }
     .data-table td { padding:.85rem 1rem; border-bottom:1px solid #f3f4f6; vertical-align:middle; }
     .data-table tr:last-child td { border-bottom:none; }
     .td-publisher { display:flex; flex-direction:column; }

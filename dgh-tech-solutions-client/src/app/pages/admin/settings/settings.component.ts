@@ -2,15 +2,16 @@ import { Component, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { SettingsService } from '../../../core/services/settings.service';
 
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 @Component({
   selector: 'app-admin-settings',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [IconComponent, ReactiveFormsModule],
   template: `
     <div class="admin-page">
       <div class="page-header">
-        <h1>Site Settings</h1>
-        @if (saved()) { <span class="saved-msg">&#10003; Saved!</span> }
+        <h1>Site settings</h1>
+        @if (saved()) { <span class="saved-msg">Saved</span> }
       </div>
 
       <div class="form-panel">
@@ -85,16 +86,16 @@ import { SettingsService } from '../../../core/services/settings.service';
             <div class="section-header">Publisher payouts</div>
             <div class="row-2">
               <div class="form-group">
-                <label>Platform Fee % <span class="hint">(taken from each sale before publisher payout)</span></label>
+                <label>Platform fee % <span class="hint">(taken from each sale before publisher payout)</span></label>
                 <input formControlName="platformFeePercent" class="form-control" type="number" min="0" max="100" />
               </div>
               <div class="form-group">
-                <label>Minimum Payout ($)</label>
+                <label>Minimum payout ($)</label>
                 <input formControlName="payoutMinimumAmount" class="form-control" type="number" min="0" />
               </div>
             </div>
             <div class="form-group" style="max-width:260px">
-              <label>Payout Waiting Period (days) <span class="hint">(between approved payouts)</span></label>
+              <label>Payout waiting period (days) <span class="hint">(between approved payouts)</span></label>
               <input formControlName="payoutWaitingDays" class="form-control" type="number" min="0" />
             </div>
 

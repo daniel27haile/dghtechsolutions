@@ -9,7 +9,9 @@ import mongoose from 'mongoose';
 import connectDB from './config/db';
 import errorHandler from './middleware/errorHandler';
 import { sanitizeBody } from './middleware/sanitize';
+import { requestLog } from './middleware/requestLog';
 import { apiLimiter, qrScanLimiter } from './middleware/rateLimiter';
+import { publicCache, clearsPublicCache } from './middleware/publicCache';
 import { redirect } from './controllers/qrCodeController';
 
 // Import routes
@@ -36,8 +38,11 @@ import jobApplicationRoutes   from './routes/jobApplications';
 import workspaceInsightsRoutes from './routes/workspaceInsights';
 import studyTrackRoutes       from './routes/studyTracks';
 import courseRoutes           from './routes/courses';
+import shareRoutes from './routes/share';
 import exerciseRoutes         from './routes/exercises';
 import playgroundRoutes       from './routes/playgrounds';
+import announcementRoutes     from './routes/announcements';
+import { resumeInterruptedAnnouncements } from './services/announcements';
 
 const app = express();
 
@@ -47,14 +52,20 @@ app.disable('x-powered-by');
 
 // Connect to MongoDB
 connectDB();
+// A send interrupted by a restart or deploy carries on from where it stopped.
+mongoose.connection.once('open', () => { resumeInterruptedAnnouncements().catch(err => console.error('[announcements] resume failed:', err)); });
 
 // Trust proxy — production runs behind reverse proxies, and the client IP (used for rate
 // limiting) comes from X-Forwarded-For. TRUST_PROXY = number of proxies in front of the API:
-// 2 for the Docker stack (Caddy for HTTPS → nginx → API), 1 if nginx terminates TLS itself.
+// 3 for the Docker stack (Cloudflare → Caddy → nginx → API; Caddy only accepts the header from
+// Cloudflare, so 3 is safe without Cloudflare too), 1 if nginx terminates TLS itself.
 if (process.env.NODE_ENV === 'production') {
   const hops = Number(process.env.TRUST_PROXY ?? 1);
   app.set('trust proxy', Number.isInteger(hops) && hops >= 0 ? hops : 1);
 }
+
+// Request ID on every response; 5xx and slow requests logged as JSON (middleware/requestLog.ts).
+app.use(requestLog);
 
 // CORS
 const allowedOrigins = [
@@ -111,6 +122,16 @@ app.get('/api/health', (_req: Request, res: Response) => {
   });
 });
 
+// Short-lived cache for anonymous public reads (see middleware/publicCache.ts). A successful
+// write under the same prefix clears it; the extra namespaces cover writes made elsewhere.
+app.use('/api/settings',  publicCache('settings'));
+app.use('/api/content',   publicCache('content'));
+app.use('/api/services',  publicCache('services'));
+app.use('/api/courses',   publicCache('courses'));
+app.use('/api/resources', publicCache('resources', ['reviews']));
+app.use('/api/reviews',   publicCache('reviews', ['resources']));   // reviews update resource ratings
+app.use('/api/payments',  clearsPublicCache('courses'));             // webhooks take cohort seats
+
 // Mount routes
 app.use('/api/auth',       authRoutes);
 app.use('/api/services',   serviceRoutes);
@@ -137,6 +158,8 @@ app.use('/api/study-tracks',      studyTrackRoutes);
 app.use('/api/courses',           courseRoutes);
 app.use('/api/exercises',         exerciseRoutes);
 app.use('/api/playgrounds',       playgroundRoutes);
+app.use('/api/announcements',     announcementRoutes);
+app.use('/api/share',             shareRoutes);
 
 // Public QR redirect — outside /api/ prefix, rate-limited separately
 app.get('/q/:slug', qrScanLimiter, redirect);

@@ -8,22 +8,77 @@ on:
     types: [completed]
     branches: [main]
 
-# Only one deploy can run at a time; a new push cancels any in-progress deploy
+# Least privilege: the jobs only read the repository. Docker Hub and the droplet use their own secrets.
+permissions:
+  contents: read
+
+# One deploy at a time. A newer push waits for the running deploy instead of cancelling it:
+# cancelling halfway through the SSH step could leave the server between two versions.
 concurrency:
   group: deploy-production
-  cancel-in-progress: true
+  cancel-in-progress: false
+
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.77.0
 
 jobs:
-  # ── Build & push Docker images to Docker Hub ─────────────────────────────────
+  # ── Build, scan, then push Docker images to Docker Hub ────────────────────────
   build-and-push:
-    name: Build & push images
+    name: Build, scan & push images
     runs-on: ubuntu-latest
     if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha }}
 
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # Build into the local Docker engine first so the images can be scanned before anything is
+      # pushed. The push steps below reuse the build cache, so they don't build twice.
+      - name: Build backend (for scanning)
+        uses: docker/build-push-action@v7
+        with:
+          context: ./dgh-tech-solutions-api
+          load: true
+          tags: dgh-backend:scan
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build frontend (for scanning)
+        uses: docker/build-push-action@v7
+        with:
+          context: ./dgh-tech-solutions-client
+          load: true
+          tags: dgh-frontend:scan
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Cache the vulnerability database
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ github.run_id }}
+          restore-keys: trivy-db-
+
+      # Report HIGH and CRITICAL; fail only on CRITICAL issues that already have a fix
+      # (an unfixable finding would block every deploy with nothing to do about it).
+      - name: Scan images (Trivy)
+        run: |
+          mkdir -p ~/.cache/trivy
+          for img in dgh-backend:scan dgh-frontend:scan; do
+            echo "::group::Trivy report for $img"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v ~/.cache/trivy:/root/.cache/trivy \
+              "$TRIVY_IMAGE" image --scanners vuln --severity HIGH,CRITICAL --no-progress "$img"
+            echo "::endgroup::"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v ~/.cache/trivy:/root/.cache/trivy \
+              "$TRIVY_IMAGE" image --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 \
+              --skip-db-update --no-progress --quiet "$img"
+          done
 
       - name: Log in to Docker Hub
         uses: docker/login-action@v4
@@ -31,30 +86,25 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Build & push backend
+      - name: Push backend
         uses: docker/build-push-action@v7
         with:
           context: ./dgh-tech-solutions-api
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/dgh-backend:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/dgh-backend:${{ github.event.workflow_run.head_sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/dgh-backend:${{ env.SHA }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
 
-      - name: Build & push frontend
+      - name: Push frontend
         uses: docker/build-push-action@v7
         with:
           context: ./dgh-tech-solutions-client
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/dgh-frontend:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/dgh-frontend:${{ github.event.workflow_run.head_sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/dgh-frontend:${{ env.SHA }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
 
   # ── Deploy to the DigitalOcean droplet ───────────────────────────────────────
   deploy:
@@ -68,60 +118,135 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
-      # Keep the server's compose/Caddy config in step with the commit being deployed.
-      - name: Copy stack config to the droplet
+      # The new compose/Caddy config goes to a staging folder first. The script below backs up the
+      # running config before applying it, so a rollback restores config and images together.
+      - name: Upload stack config to the droplet
         uses: appleboy/scp-action@v0.1.7
         with:
           host:     ${{ secrets.DO_HOST }}
           username: ${{ secrets.DO_USER }}
           key:      ${{ secrets.DO_SSH_KEY }}
           source:   "docker-compose.yml,deploy/Caddyfile"
-          target:   /opt/dghtechsolutions
+          target:   /opt/dghtechsolutions/.incoming
+          rm:       true
 
-      - name: Pull images and restart
+      - name: Deploy, verify, roll back on failure
         uses: appleboy/ssh-action@v1
         with:
           host:     ${{ secrets.DO_HOST }}
           username: ${{ secrets.DO_USER }}
           key:      ${{ secrets.DO_SSH_KEY }}
+          command_timeout: 15m
           script: |
             set -euo pipefail
             cd /opt/dghtechsolutions
             TAG="${{ github.event.workflow_run.head_sha }}"
-
-            # Record the version being deployed (and the previous one, for rollback).
             touch .env
-            PREV=$(grep -E '^IMAGE_TAG=' .env | cut -d= -f2 || true)
-            sed -i '/^IMAGE_TAG=/d;/^PREVIOUS_IMAGE_TAG=/d' .env
-            echo "IMAGE_TAG=$TAG" >> .env
-            echo "PREVIOUS_IMAGE_TAG=${PREV:-latest}" >> .env
 
-            docker compose pull
+            env_get() { grep -E "^$1=" .env | tail -n1 | cut -d= -f2- || true; }
+            set_tags() {   # set_tags <IMAGE_TAG> <PREVIOUS_IMAGE_TAG>
+              sed -i '/^IMAGE_TAG=/d;/^PREVIOUS_IMAGE_TAG=/d' .env
+              printf 'IMAGE_TAG=%s\nPREVIOUS_IMAGE_TAG=%s\n' "$1" "$2" >> .env
+            }
+
+            # Healthy = the backend container's health check passes (database connected), the full
+            # chain Caddy (HTTPS) → nginx → API answers, and nginx serves the Angular app. The check
+            # runs on the droplet and bypasses Cloudflare, so DNS/CDN trouble can't trigger a rollback.
+            verify() {
+              local domain status page
+              domain="$(env_get DOMAIN)"; domain="${domain:-localhost}"
+              for _ in $(seq 1 40); do
+                status=$(docker inspect --format '{{.State.Health.Status}}' dgh-backend 2>/dev/null || echo starting)
+                if [ "$status" = "healthy" ] \
+                  && curl -fsSk --max-time 5 --resolve "$domain:443:127.0.0.1" "https://$domain/api/health" >/dev/null \
+                  && page=$(curl -fsSk --max-time 5 --resolve "$domain:443:127.0.0.1" "https://$domain/") \
+                  && [[ "$page" == *"<app-root"* ]]; then
+                  return 0
+                fi
+                sleep 3
+              done
+              echo "Not healthy (backend container: $status)."
+              return 1
+            }
+
+            # ── Versions ────────────────────────────────────────────────────────────
+            CURRENT="$(env_get IMAGE_TAG)"
+            PREVIOUS="$(env_get PREVIOUS_IMAGE_TAG)"
+            if [ "$CURRENT" = "$TAG" ]; then
+              ROLLBACK_TO="$PREVIOUS"          # re-running the same commit: keep the real previous one
+              KEEP_PREVIOUS=""
+            else
+              ROLLBACK_TO="$CURRENT"
+              KEEP_PREVIOUS="$PREVIOUS"        # restored as PREVIOUS_IMAGE_TAG after a rollback
+            fi
+
+            # ── Back up the running config, apply the new one ───────────────────────
+            # cp (not mv) keeps the file's inode, which matters for Caddy's single-file bind mount.
+            mkdir -p .rollback deploy
+            if [ -f docker-compose.yml ]; then cp docker-compose.yml .rollback/docker-compose.yml; fi
+            if [ -f deploy/Caddyfile ];   then cp deploy/Caddyfile   .rollback/Caddyfile; fi
+            CADDY_CHANGED=0
+            cmp -s .incoming/deploy/Caddyfile deploy/Caddyfile 2>/dev/null || CADDY_CHANGED=1
+            cp .incoming/docker-compose.yml docker-compose.yml
+            cp .incoming/deploy/Caddyfile   deploy/Caddyfile
+
+            set_tags "$TAG" "${ROLLBACK_TO:-latest}"
+            docker compose pull --quiet
             docker compose up -d --remove-orphans
+            # Caddy doesn't watch its config file: recreate it when the Caddyfile changed (a 1–2 s
+            # blip; certificates are kept in the caddy_data volume).
+            if [ "$CADDY_CHANGED" = 1 ]; then docker compose up -d --force-recreate caddy; fi
 
-            # Wait for the backend health check (database connected) before declaring success.
-            status=starting
-            for i in $(seq 1 40); do
-              status=$(docker inspect --format '{{.State.Health.Status}}' dgh-backend 2>/dev/null || echo starting)
-              [ "$status" = "healthy" ] && break
-              sleep 3
-            done
-            if [ "$status" != "healthy" ]; then
-              echo "Backend is not healthy (status: $status). Recent logs:"
-              docker compose logs --tail=100 backend
-              echo "Roll back with: sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=${PREV:-latest}/' .env && docker compose up -d"
+            if verify; then
+              echo "Deployed $TAG (rollback target: ${ROLLBACK_TO:-none})."
+              # Keep the running and the rollback images; remove every other dgh image.
+              NS="$(env_get DOCKERHUB_USERNAME)"; NS="${NS:-dghtech}"
+              for repo in "$NS/dgh-backend" "$NS/dgh-frontend"; do
+                docker image ls "$repo" --format '{{.Tag}}' | while read -r t; do
+                  case "$t" in "$TAG"|"$ROLLBACK_TO"|"<none>") ;; *) docker image rm "$repo:$t" >/dev/null || true ;; esac
+                done
+              done
+              docker image prune -f >/dev/null
+              exit 0
+            fi
+
+            # ── Automatic rollback ──────────────────────────────────────────────────
+            # Rolls back images and compose/Caddy config. It never touches the database or the .env
+            # secrets: every release must work with the data the previous one wrote (deploys never
+            # run migrations; see DEPLOYMENT.md "Rollback").
+            echo "::group::Backend logs"; docker compose logs --tail=150 backend || true; echo "::endgroup::"
+            if [ -z "$ROLLBACK_TO" ] || [ "$ROLLBACK_TO" = "$TAG" ]; then
+              echo "::error::Deploy of $TAG failed and there is no earlier version to roll back to."
               exit 1
             fi
-            docker image prune -f
+            echo "Rolling back to $ROLLBACK_TO …"
+            if [ -f .rollback/docker-compose.yml ]; then cp .rollback/docker-compose.yml docker-compose.yml; fi
+            if [ -f .rollback/Caddyfile ];          then cp .rollback/Caddyfile deploy/Caddyfile; fi
+            set_tags "$ROLLBACK_TO" "$KEEP_PREVIOUS"   # the failed release is never a rollback target
+            docker compose pull --quiet || true
+            docker compose up -d --remove-orphans
+            if [ "$CADDY_CHANGED" = 1 ]; then docker compose up -d --force-recreate caddy; fi
+            if verify; then
+              echo "::error::Deploy of $TAG failed its health checks. Rolled back to $ROLLBACK_TO, which is healthy."
+            else
+              echo "::error::Deploy of $TAG failed AND the rollback to $ROLLBACK_TO is not healthy. Manual action needed (DEPLOYMENT.md, Troubleshooting)."
+            fi
+            exit 1
 
-      # End-to-end check through Caddy (HTTPS) → nginx → API. Set the repository variable
-      # PUBLIC_URL (e.g. https://dghtechsolutions.com) to enable it.
+      # End-to-end check from outside, through DNS and Cloudflare. Set the repository variable
+      # PUBLIC_URL (e.g. https://dghtechsolutions.com) to enable it. It runs after the server-side
+      # checks passed, so a failure here points at DNS/Cloudflare rather than at the release.
       - name: Smoke test the public site
         if: ${{ vars.PUBLIC_URL != '' }}
+        env:
+          PUBLIC_URL: ${{ vars.PUBLIC_URL }}
         run: |
-          for i in $(seq 1 10); do
-            if curl -fsS --max-time 10 "${{ vars.PUBLIC_URL }}/api/health"; then exit 0; fi
+          for _ in $(seq 1 10); do
+            if curl -fsS --max-time 10 "$PUBLIC_URL/api/health" >/dev/null \
+              && page=$(curl -fsS --max-time 10 "$PUBLIC_URL/") && [[ "$page" == *"<app-root"* ]]; then
+              echo "Public site OK"; exit 0
+            fi
             sleep 6
           done
-          echo "Public health check failed: ${{ vars.PUBLIC_URL }}/api/health"
+          echo "::error::Public check failed for $PUBLIC_URL (server-side checks passed: look at DNS/Cloudflare)."
           exit 1

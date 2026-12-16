@@ -1,6 +1,6 @@
 /**
- * System Design, Medium level: 25 questions in three parts: data, performance and APIs (1–10),
- * queues, events and workflows (11–20), reliability and trade-offs (21–25).
+ * System Design, Medium level: 27 questions in four parts: data, performance and APIs (1–10),
+ * queues, events and workflows (11–20), reliability and trade-offs (21–25), interview classics (26–27).
  */
 import { D, DesignExercise, E, N, question, tNeed, tQueue, test } from './build';
 
@@ -21,6 +21,7 @@ export const mediumQuestions: DesignExercise[] = [
   // ── Data, performance and APIs ─────────────────────────────────────────
   q({
     n: 1, slug: 'url-shortener-analytics', topic: 'performance', title: 'URL shortener: aliases, expiry and click analytics',
+    keywords: ['tinyurl', 'bitly', 'short link', 'click analytics', 'interview'],
     summary: 'Count every click without slowing the redirect: analytics goes through a queue.',
     scenario: 'The URL shortener now supports custom aliases, expiry dates and click analytics. Today every redirect writes a click row to the analytics store before redirecting, and redirects have become slow.',
     requirements: { readRps: 20000, writeRps: 50, p99Ms: 50 },
@@ -51,11 +52,12 @@ export const mediumQuestions: DesignExercise[] = [
 
   q({
     n: 2, slug: 'autocomplete', topic: 'performance', title: 'Search autocomplete',
+    keywords: ['typeahead', 'search suggestions', 'interview'],
     summary: 'Suggestions on every keystroke in under 50 ms: cache popular prefixes, search the rest.',
     scenario: 'A search box suggests completions as people type: 20,000 keystrokes a second. Suggestions currently come from a LIKE \'prefix%\' query on the products table.',
     requirements: { readRps: 20000, writeRps: 10, p99Ms: 50 },
     task: ['Serve popular prefixes from a **cache** (hit rate at least 90%).', 'Answer the rest from a **Search index** built for prefixes, not the SQL database.', 'Keep p99 under 50 ms.'],
-    think: ['How would you rank suggestions (popularity, personalisation)?', 'How can the client cut requests (debounce, minimum prefix length, caching in the browser)?'],
+    think: ['How would you rank suggestions (popularity, personalization)?', 'How can the client cut requests (debounce, minimum prefix length, caching in the browser)?'],
     answer: ['Precompute top-10 suggestions per prefix (a trie or an edge-n-gram index) from search logs; cache prefix → suggestions.', 'Popular prefixes repeat constantly ("ip", "iph"…), so 90%+ hits is realistic; misses go to the search index.', 'Client: debounce ~100 ms, start after 2 characters, cache responses locally, cancel stale requests.', 'Rebuild rankings hourly from logs; suggestions can lag a little.'],
     starter: D([C, LB, app(26), db()], web),
     solution: D([C, LB, app(26), N('cache', 'cache', { hitRate: 0.9 }), N('search', 'searchIndex', { instances: 2 }), db()],
@@ -105,6 +107,7 @@ export const mediumQuestions: DesignExercise[] = [
 
   q({
     n: 5, slug: 'catalog-caching', topic: 'caching', title: 'Caching a product catalog',
+    keywords: ['caching', 'cache'],
     summary: 'Many reads, occasional changes: choose how updates refresh the cache.',
     scenario: 'A product catalog gets 12,000 reads a second; prices and stock text change a few times a minute. Customers must never see a wrong price for long.',
     requirements: { readRps: 12000, writeRps: 50, p99Ms: 80, availability: 99.9 },
@@ -123,6 +126,7 @@ export const mediumQuestions: DesignExercise[] = [
 
   q({
     n: 6, slug: 'large-uploads', topic: 'apis', title: 'Large file uploads',
+    keywords: ['file upload', 'resumable upload', 'multipart'],
     summary: 'Upload straight to storage in resumable parts, and make "upload complete" safe to repeat.',
     scenario: 'Users upload videos up to 5 GB, often on flaky mobile connections. Today the bytes stream through the app servers; failed uploads start over and retries sometimes create duplicate records.',
     requirements: { readRps: 500, writeRps: 200, p99Ms: 300 },
@@ -145,6 +149,7 @@ export const mediumQuestions: DesignExercise[] = [
 
   q({
     n: 7, slug: 'rate-limiter', topic: 'apis', title: 'A rate limiter for a public API',
+    keywords: ['rate limiting', 'throttling', 'token bucket', 'interview'],
     summary: 'Limit each client\'s requests at the gateway, with counters shared by every gateway instance.',
     scenario: 'A public API is being hammered by a few clients\' runaway scripts, which slows it down for everyone. You need per-client rate limits.',
     requirements: { readRps: 5000, writeRps: 200, p99Ms: 100 },
@@ -199,6 +204,7 @@ export const mediumQuestions: DesignExercise[] = [
 
   q({
     n: 10, slug: 'sessions', topic: 'data', title: 'Storing user sessions',
+    keywords: ['session store', 'login'],
     summary: 'Sessions in a shared, replicated store, so restarts and scaling don\'t sign people out.',
     scenario: 'Every request checks the user\'s session. Sessions live in each app server\'s memory, so deployments sign everyone out and users bounce between "signed in" and "signed out".',
     requirements: { readRps: 8000, writeRps: 200, p99Ms: 50, availability: 99.9 },
@@ -218,6 +224,7 @@ export const mediumQuestions: DesignExercise[] = [
   // ── Queues, events and workflows ───────────────────────────────────────
   q({
     n: 11, slug: 'notification-service', topic: 'queues', title: 'A notification service that drains a backlog',
+    keywords: ['push notifications', 'notification system', 'interview'],
     summary: 'Send 4,000 push and email notifications a second without slowing the main app.',
     scenario: 'A notification service sends push and email messages for the whole company: 4,000 a second at peak, and campaigns can add a big backlog. Right now the queue grows all evening.',
     requirements: { writeRps: 4000, p99Ms: 100 },
@@ -301,6 +308,7 @@ export const mediumQuestions: DesignExercise[] = [
 
   q({
     n: 15, slug: 'webhooks', topic: 'workflows', title: 'Delivering webhooks',
+    keywords: ['webhook', 'callbacks'],
     summary: 'Retry failed deliveries without hammering customers or causing duplicate effects.',
     scenario: 'Your platform notifies customers\' servers of events by webhook (2,000 a second). Some customer endpoints are slow or down for hours; when you retry, some customers process the same event twice.',
     requirements: { writeRps: 2000, p99Ms: 100 },
@@ -324,6 +332,7 @@ export const mediumQuestions: DesignExercise[] = [
 
   q({
     n: 16, slug: 'chat', topic: 'realtime', title: 'Direct-message chat',
+    keywords: ['whatsapp', 'messenger', 'messaging', 'chat system', 'interview'],
     summary: 'Deliver live over WebSockets, store by conversation, and push to offline users.',
     scenario: 'A direct-message chat: 5,000 messages sent a second and 20,000 history loads a second. Online users must get messages instantly; offline users get a push notification.',
     requirements: { readRps: 20000, writeRps: 5000, p99Ms: 100 },
@@ -348,6 +357,7 @@ export const mediumQuestions: DesignExercise[] = [
 
   q({
     n: 17, slug: 'news-feed', topic: 'feeds', title: 'A social news feed',
+    keywords: ['twitter', 'timeline', 'instagram feed', 'facebook feed', 'social media', 'interview'],
     summary: 'Precompute feeds when people post, so opening the app is one fast lookup.',
     scenario: 'A social app: 1,000 posts a second, 45,000 feed opens a second. The feed is built on request with a big SQL join across follows and posts, and the database can\'t keep up.',
     requirements: { readRps: 45000, writeRps: 1000, p99Ms: 100 },
@@ -371,6 +381,7 @@ export const mediumQuestions: DesignExercise[] = [
 
   q({
     n: 18, slug: 'document-presence', topic: 'realtime', title: 'Shared documents with live presence',
+    keywords: ['google docs', 'collaborative editing', 'real-time collaboration'],
     summary: 'Show who\'s editing and push changes to everyone in the document.',
     scenario: 'A shared document editor: people see each other\'s cursors ("Ada is editing") and changes appear live. Presence is stored in the database and polled every second, which overloads it.',
     requirements: { readRps: 3000, writeRps: 500, p99Ms: 100 },
@@ -392,6 +403,7 @@ export const mediumQuestions: DesignExercise[] = [
 
   q({
     n: 19, slug: 'job-scheduler', topic: 'workflows', title: 'A job scheduling system',
+    keywords: ['cron', 'task scheduler', 'distributed scheduler'],
     summary: 'Run jobs at the requested time, retry failures and record the outcome.',
     scenario: 'Customers schedule jobs ("run this report at 06:00 every day"). 200 jobs fall due every second. Jobs currently run on the web servers, and failures vanish without a trace.',
     requirements: { readRps: 300, writeRps: 50, jobsRps: 200, p99Ms: 150 },
@@ -414,6 +426,7 @@ export const mediumQuestions: DesignExercise[] = [
 
   q({
     n: 20, slug: 'async-payments', topic: 'workflows', title: 'Asynchronous payments with a visible status',
+    keywords: ['payment system', 'stripe', 'checkout'],
     summary: 'Charge in the background, and let the user see pending, completed or failed.',
     scenario: 'Payments take up to 3 seconds at the provider. Users stare at a spinner, and when the page times out they pay again.',
     requirements: { readRps: 2000, writeRps: 200, p99Ms: 150 },
@@ -444,7 +457,7 @@ export const mediumQuestions: DesignExercise[] = [
     requirements: { readRps: 4000, writeRps: 200, p99Ms: 100, availability: 99.95 },
     task: ['Give the database **replicas and automatic failover**.', 'Put a **cache** in front, so most reads succeed even while the database is switching over.', 'Remove every single point of failure.'],
     think: ['What should users see during the 30 seconds of a failover (reads vs writes)?', 'What\'s acceptable: stale data, a read-only mode, a friendly error?'],
-    answer: ['Failover promotes a replica in ~30 s; clients reconnect via the database endpoint.', 'Reads: served from the cache (possibly slightly stale) during the switch. Writes: retried briefly, then "We couldn\'t save, please try again" (or queued if safe).', 'Show a read-only banner rather than a broken page.', 'Practise failover regularly so it\'s routine.'],
+    answer: ['Failover promotes a replica in ~30 s; clients reconnect via the database endpoint.', 'Reads: served from the cache (possibly slightly stale) during the switch. Writes: retried briefly, then "We couldn\'t save, please try again" (or queued if safe).', 'Show a read-only banner rather than a broken page.', 'Practice failover regularly so it\'s routine.'],
     starter: D([C, LB, app(6), db()], web),
     solution: D([C, LB, app(6), N('cache', 'cache', { hitRate: 0.8, nodes: 2 }), db({ replicas: 2, failover: true })], [...web, 'app>cache']),
     standard: ['load', 'latency', 'availability', 'spof'],
@@ -535,5 +548,71 @@ export const mediumQuestions: DesignExercise[] = [
       test('Reads see the latest write', "var d = one('sqlDatabase'); assert(prop(d, 'replication') === 'sync' || prop(d, 'readFrom') === 'primary', 'Use synchronous replication, or send reads to the primary only.');"),
     ],
     hints: ['Reads from the primary only: 3,000 reads on one copy is 100% before writes. Check the load.', 'Synchronous replication keeps replicas fresh.'],
+  }),
+  // ── Interview classics ──────────────────────────────────────────────────
+  q({
+    n: 26, slug: 'api-gateway', topic: 'apis', title: 'An API gateway for microservices',
+    keywords: ['api gateway', 'gateway', 'microservices', 'backend for frontend', 'reverse proxy', 'interview'],
+    summary: 'One front door for three services: the gateway checks tokens, limits clients and routes each request.',
+    scenario: 'A mobile app and a website call three backend services (users, orders and catalog) directly. Each service checks login tokens in its own way, every client must know every address, and one buggy client can flood any service.',
+    requirements: { readRps: 6000, writeRps: 600, p99Ms: 100, availability: 99.9 },
+    task: [
+      'Put an **API gateway** in front of the three services, so clients only know one address.',
+      'Turn on **Checks authentication** on the gateway, and set a **rate limit per client**.',
+      'Keep the rate-limit counters in a shared **Cache** connected to the gateway.',
+      'Give each service enough app servers and a database with failover.',
+    ],
+    think: ['What belongs in the gateway (auth, limits, routing, TLS) and what must stay in the services (business rules, permissions on data)?', 'The gateway is now on every request: how do you keep it from becoming a single point of failure or a bottleneck?'],
+    answer: [
+      'Gateway: TLS, token check (signature + expiry), rate limit per client, routing by path (/users, /orders, /catalog), request ids.',
+      'Services keep their own permission checks: the gateway proves who the caller is, the service decides what they may do.',
+      'Load: 6,600 requests/s split over three services, about 2,200 each: 3 app servers per service (73%).',
+      'The gateway is a managed, multi-instance service; it must stay thin, with no business logic.',
+    ],
+    starter: D([C, N('users', 'appServer', { instances: 3 }, 'Users service'), N('orders', 'appServer', { instances: 3 }, 'Orders service'), N('catalog', 'appServer', { instances: 3 }, 'Catalog service'),
+      N('udb', 'sqlDatabase', HA, 'Users DB'), N('odb', 'sqlDatabase', HA, 'Orders DB'), N('cdb', 'sqlDatabase', HA, 'Catalog DB')],
+      ['c>users', 'c>orders', 'c>catalog', 'users>udb', 'orders>odb', 'catalog>cdb']),
+    solution: D([C, N('gw', 'apiGateway', { auth: true, rateLimit: 50 }), N('rl', 'cache', { nodes: 2 }, 'Rate-limit counters'),
+      N('users', 'appServer', { instances: 3 }, 'Users service'), N('orders', 'appServer', { instances: 3 }, 'Orders service'), N('catalog', 'appServer', { instances: 3 }, 'Catalog service'),
+      N('udb', 'sqlDatabase', HA, 'Users DB'), N('odb', 'sqlDatabase', HA, 'Orders DB'), N('cdb', 'sqlDatabase', HA, 'Catalog DB')],
+      ['c>gw', 'gw>rl', 'gw>users', 'gw>orders', 'gw>catalog', 'users>udb', 'orders>odb', 'catalog>cdb']),
+    tests: [
+      test('Every request enters through the API gateway', "assert(has('apiGateway') && onlyThrough('apiGateway', 'appServer'), 'Route every request Client → API gateway → services.');"),
+      test('The gateway checks authentication', "assert(prop(one('apiGateway'), 'auth') === true, 'Turn on Checks authentication on the API gateway, so services don\\'t each verify tokens their own way.');"),
+      test('Each client has a rate limit', "var r = prop(one('apiGateway'), 'rateLimit'); assert(r >= 1 && r <= 1000, 'Set a rate limit per client between 1 and 1,000 requests/s on the API gateway.');"),
+      test('Rate-limit counters are shared', "assert(linked('apiGateway', 'cache'), 'Connect the API gateway to a Cache that holds the counters, so every gateway instance sees the same counts.');"),
+    ],
+    hints: ['The gateway splits traffic evenly between the services it connects to.', 'Remove the Client → service connections once the gateway is in place.'],
+  }),
+
+  q({
+    n: 27, slug: 'leaderboard', topic: 'performance', title: 'A real-time game leaderboard',
+    keywords: ['leaderboard', 'ranking', 'top k', 'sorted set', 'game', 'scores', 'interview'],
+    summary: 'Keep scores in an in-memory sorted set for instant top-100 and "my rank"; save history in the background.',
+    scenario: 'An online game shows a global leaderboard (top 100) and each player\'s own rank. Players submit 5,000 scores a second and open the leaderboard 20,000 times a second. Today the page runs ORDER BY score on a SQL table with 10 million rows, and it takes seconds.',
+    requirements: { readRps: 20000, writeRps: 5000, p99Ms: 50 },
+    task: [
+      'Keep the live leaderboard in a **Cache** (a sorted set, for example Redis): set **Survives restarts** and at least **2 nodes**.',
+      'Send each score to a **Queue**; **Workers** save the score history in a **NoSQL store**, so SQL is off the hot path.',
+      'Size the app servers, queue, workers and store.',
+    ],
+    think: ['How does a sorted set give "top 100" and "my rank" in O(log n)?', 'What happens to the leaderboard if the cache restarts, and how do you rebuild it?'],
+    answer: [
+      'A sorted set keyed by player: ZADD on each score, ZREVRANGE 0 99 for the top 100, ZREVRANK for my rank: all O(log n).',
+      'Scores also go through a queue to workers that store the history (NoSQL), which is the source for rebuilding the set.',
+      'Load: 25,000 operations/s on the cache: 2 nodes at 25%. 25 app servers at 100%; use 32 (78%).',
+      'Persistence (snapshots + append-only log) so a restart doesn\'t empty the board; rebuild from history if both copies are lost.',
+    ],
+    starter: D([C, LB, app(10), db({ indexed: false })], web),
+    solution: D([C, LB, app(32), N('board', 'cache', { nodes: 2, persistent: true, hitRate: 0.99 }, 'Leaderboard (sorted set)'),
+      N('q', 'queue', { partitions: 2 }), N('w', 'worker', { instances: 13, jobRate: 500 }, 'Score writers'), N('hist', 'nosqlStore', { nodes: 3, partitionKey: 'player_id' }, 'Score history')],
+      ['c>lb', 'lb>app', 'app>board', 'app>q', 'q>w', 'w>hist']),
+    tests: [
+      test('The leaderboard lives in a cache that survives restarts', "var b = one('cache'); assert(b && linked('appServer', 'cache'), 'Add a Cache for the leaderboard and connect the app servers to it.'); assert(prop(b, 'persistent') === true && prop(b, 'nodes') >= 2, 'Set Survives restarts and at least 2 nodes on the leaderboard cache.');"),
+      test('Score history is saved in the background', "assert(linked('appServer', 'queue') && linked('queue', 'worker') && linked('worker', 'nosqlStore'), 'Send scores App server → Queue → Workers → NoSQL store.');"),
+      test('SQL is off the hot path', "assert(!has('sqlDatabase'), 'Remove the SQL database: ORDER BY over 10 million rows on every page is what made it slow.');"),
+      tQueue,
+    ],
+    hints: ['5,000 scores ÷ 500 per worker (batched writes) = 10 workers at 100%.', 'The NoSQL store writes every score 3 times (3 copies).'],
   }),
 ];

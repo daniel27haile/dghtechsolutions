@@ -38,14 +38,14 @@ type FormMode = 'create' | 'edit' | null;
                 [disabled]="formMode() === 'edit'" style="text-transform:uppercase" />
             </div>
             <div class="form-group">
-              <label>Discount Type *</label>
+              <label>Discount type *</label>
               <select class="form-control" [(ngModel)]="f.discountType">
                 <option value="percentage">Percentage (%)</option>
                 <option value="fixed">Fixed ($)</option>
               </select>
             </div>
             <div class="form-group">
-              <label>Discount Value *</label>
+              <label>Discount value *</label>
               <input class="form-control" [(ngModel)]="f.discountValue" type="number" min="1"
                 [placeholder]="f.discountType === 'percentage' ? '20' : '5.00'" />
             </div>
@@ -60,11 +60,11 @@ type FormMode = 'create' | 'edit' | null;
               </select>
             </div>
             <div class="form-group">
-              <label>Max Redemptions <span class="hint">(blank = unlimited)</span></label>
+              <label>Max redemptions <span class="hint">(blank = unlimited)</span></label>
               <input class="form-control" [(ngModel)]="f.maxRedemptions" type="number" min="1" placeholder="Unlimited" />
             </div>
             <div class="form-group">
-              <label>Min Cart Amount ($) <span class="hint">(blank = none)</span></label>
+              <label>Min cart amount ($) <span class="hint">(blank = none)</span></label>
               <input class="form-control" [(ngModel)]="f.minimumCartAmount" type="number" min="0" placeholder="0" />
             </div>
           </div>
@@ -121,7 +121,7 @@ type FormMode = 'create' | 'edit' | null;
 
           <div class="row-3">
             <div class="form-group">
-              <label>Expires At <span class="hint">(blank = never)</span></label>
+              <label>Expires at <span class="hint">(blank = never)</span></label>
               <input class="form-control" [(ngModel)]="f.expiresAt" type="date" />
             </div>
             <div class="form-group check-group">
@@ -141,7 +141,7 @@ type FormMode = 'create' | 'edit' | null;
           @if (formError()) { <div class="alert-error">{{ formError() }}</div> }
           <div class="form-actions">
             <button class="btn btn-primary btn-sm" [disabled]="formSaving()" (click)="submitForm()">
-              {{ formSaving() ? 'Saving...' : (formMode() === 'create' ? 'Create Coupon' : 'Save Changes') }}
+              {{ formSaving() ? 'Saving...' : (formMode() === 'create' ? 'Create Coupon' : 'Save changes') }}
             </button>
             <button class="btn btn-ghost btn-sm" (click)="closeForm()">Cancel</button>
           </div>

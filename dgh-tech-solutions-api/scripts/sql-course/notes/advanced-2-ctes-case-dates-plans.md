@@ -126,7 +126,7 @@ EXPLAIN
 SELECT * FROM employees WHERE hire_date > DATE '2024-01-01';
 ```
 
-```
+```sql
 Seq Scan on employees  (cost=0.00..1.30 rows=8 width=...)
   Filter: (hire_date > '2024-01-01'::date)
 ```
@@ -151,7 +151,7 @@ WHERE e.salary > 70000;
 
 - Each node shows `actual time=…` (milliseconds) and `rows=…`, the real count. Compare it with the estimate: a big difference means the planner's statistics are off.
 - Join nodes show the join method the planner chose: **Hash Join** (builds a hash table of one side), **Nested Loop** (for each row on one side, look up the other) or **Merge Join** (walks two sorted inputs together).
-- Because it really runs the statement, `EXPLAIN ANALYZE` on an `UPDATE` or `DELETE` changes data. Wrap it in `BEGIN; … ROLLBACK;` if you need to analyse one.
+- Because it really runs the statement, `EXPLAIN ANALYZE` on an `UPDATE` or `DELETE` changes data. Wrap it in `BEGIN; … ROLLBACK;` if you need to analyze one.
 
 ## Worked examples
 

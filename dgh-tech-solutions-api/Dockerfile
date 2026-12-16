@@ -22,8 +22,13 @@ COPY . .
 # Compile TypeScript to dist/
 RUN npm run build
 
-# Remove dev dependencies after build
-RUN npm prune --omit=dev
+# Remove dev dependencies after build, then the npm CLI itself: the container only runs
+# `node dist/...`, and the npm bundled with the base image carries its own vulnerable
+# dependencies (tar, cross-spawn, …) that the image scan in CI flags as CRITICAL.
+# Run scripts with node directly, e.g. `node dist/scripts/preflight.js`.
+RUN npm prune --omit=dev && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 # Never bake .env into the image — secrets are injected at runtime via env_file
 ENV NODE_ENV=production

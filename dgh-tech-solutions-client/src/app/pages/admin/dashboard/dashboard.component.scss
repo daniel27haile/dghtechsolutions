@@ -116,6 +116,8 @@ h1 { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.01em; color: 
 }
 
 // ── Panel rows ────────────────────────────────────────────────────────────────
+.growth { margin-bottom: 1.25rem; }
+
 .panels-row {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -31,7 +31,7 @@ export class WorkspaceService {
     return this.http.delete<ApiResponse<unknown>>(`${this.tasksBase}/${id}`);
   }
 
-  // ── Job Applications ──────────────────────────────────────────────────────
+  // ── Job applications ──────────────────────────────────────────────────────
 
   getApplications(): Observable<ApiResponse<JobApplication[]>> {
     return this.http.get<ApiResponse<JobApplication[]>>(this.appsBase);

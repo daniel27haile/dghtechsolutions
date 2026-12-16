@@ -17,6 +17,8 @@ interface Entry {
   pct: number;
   lastOpened: string | null;
   completedAt: string | null;
+  /** Items finished (questions, cards), when the material counts them. */
+  done: number;
 }
 
 const TYPE_LABEL: Record<string, string> = {
@@ -31,7 +33,7 @@ const TYPE_LABEL: Record<string, string> = {
     <div class="lib">
       <header class="lib__head">
         <div>
-          <h1 class="lib__title">My Library</h1>
+          <h1 class="lib__title">My library</h1>
           @if (!loading() && entries().length) {
             <p class="lib__sub">
               {{ entries().length }} {{ entries().length === 1 ? 'item' : 'items' }}
@@ -63,26 +65,25 @@ const TYPE_LABEL: Record<string, string> = {
         <!-- Pick up where you left off -->
         @if (resume(); as e) {
           <section class="resume" aria-labelledby="resume-title">
-            <span class="resume__icon" [attr.data-type]="e.item.resource.type" aria-hidden="true">
-              <ng-container [ngTemplateOutlet]="typeIcon" [ngTemplateOutletContext]="{ $implicit: e.item.resource.type }" />
-            </span>
             <div class="resume__body">
-              <p class="resume__eyebrow" id="resume-title">Pick up where you left off</p>
-              <p class="resume__name">{{ e.item.resource.title }}</p>
+              <p class="resume__eyebrow">Continue where you left off</p>
+              <p class="resume__name" id="resume-title">{{ e.item.resource.title }}</p>
               <div class="resume__progress">
-                <div class="bar"><div class="bar__fill" [style.width.%]="e.pct"></div></div>
-                <span>{{ e.pct }}%</span>
+                <div class="meter" role="progressbar" [attr.aria-valuenow]="e.pct" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="e.item.resource.title + ' progress'">
+                  <span [style.width.%]="e.pct"></span>
+                </div>
+                <span class="resume__meta">{{ progressText(e) }}@if (e.lastOpened) { · opened {{ e.lastOpened | date:'MMM d' }} }</span>
               </div>
             </div>
             <button class="btn btn--primary" type="button" (click)="open(e)">Continue</button>
           </section>
         }
 
-        <div class="filters" role="group" aria-label="Show">
+        <div class="tabs" role="group" aria-label="Show">
           @for (f of filters; track f.value) {
-            <button type="button" class="filters__btn" [class.is-active]="filter() === f.value"
+            <button type="button" class="tabs__btn" [class.is-active]="filter() === f.value"
                     [attr.aria-pressed]="filter() === f.value" (click)="filter.set(f.value)">
-              {{ f.label }} <span>{{ f.value === 'all' ? entries().length : counts()[f.value] }}</span>
+              {{ f.label }} <span class="tabs__count">{{ f.value === 'all' ? entries().length : counts()[f.value] }}</span>
             </button>
           }
         </div>
@@ -101,39 +102,44 @@ const TYPE_LABEL: Record<string, string> = {
           <ul class="lib__grid">
             @for (e of visible(); track e.id) {
               <li class="lc">
-                <div class="lc__top">
-                  <span class="lc__icon" [attr.data-type]="e.item.resource.type" aria-hidden="true">
-                    <ng-container [ngTemplateOutlet]="typeIcon" [ngTemplateOutletContext]="{ $implicit: e.item.resource.type }" />
-                  </span>
-                  <div class="lc__meta">
-                    <span>{{ summary(e) }}</span>
-                    <span class="lc__source">{{ source(e) }}</span>
-                  </div>
+                <div class="lc__body">
+                  <p class="lc__kind">
+                    <span class="lc__icon" aria-hidden="true">
+                      <ng-container [ngTemplateOutlet]="typeIcon" [ngTemplateOutletContext]="{ $implicit: e.item.resource.type }" />
+                    </span>
+                    {{ summary(e) }}
+                  </p>
+                  <h2 class="lc__title"><a [routerLink]="['/resources', e.id]">{{ e.item.resource.title }}</a></h2>
+                  <p class="lc__source">{{ source(e) }}</p>
                 </div>
 
-                <h2 class="lc__title"><a [routerLink]="['/resources', e.id]">{{ e.item.resource.title }}</a></h2>
-
-                @if (e.status !== 'none') {
-                  <div class="lc__progress" [attr.data-status]="e.status">
-                    <p class="lc__status">
-                      @switch (e.status) {
-                        @case ('completed') {
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-                          Completed@if (e.completedAt) { <span> · {{ e.completedAt | date:'MMM d' }}</span> }
-                        }
-                        @case ('in_progress') { {{ e.pct }}% complete@if (e.lastOpened) { <span> · opened {{ e.lastOpened | date:'MMM d' }}</span> } }
-                        @default { Not started }
-                      }
-                    </p>
-                    <div class="bar" role="progressbar" [attr.aria-valuenow]="e.pct" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="e.item.resource.title + ' progress'">
-                      <div class="bar__fill" [style.width.%]="e.pct"></div>
-                    </div>
-                  </div>
-                }
+                <div class="lc__status" [attr.data-status]="e.status">
+                  @switch (e.status) {
+                    @case ('in_progress') {
+                      <p class="lc__line">
+                        <span class="lc__state">{{ progressText(e) }}</span>
+                        @if (e.lastOpened) { <span class="lc__date">Opened {{ e.lastOpened | date:'MMM d' }}</span> }
+                      </p>
+                      <div class="meter" role="progressbar" [attr.aria-valuenow]="e.pct" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="e.item.resource.title + ' progress'">
+                        <span [style.width.%]="e.pct"></span>
+                      </div>
+                    }
+                    @case ('completed') {
+                      <p class="lc__line">
+                        <span class="lc__state">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                          Completed
+                        </span>
+                        @if (e.completedAt) { <span class="lc__date">{{ e.completedAt | date:'MMM d' }}</span> }
+                      </p>
+                    }
+                    @case ('not_started') { <p class="lc__line"><span class="lc__state">Not started</span></p> }
+                  }
+                </div>
 
                 <div class="lc__foot">
                   <button class="btn btn--sm" type="button" (click)="open(e)"
-                          [class.btn--primary]="e.status !== 'completed'" [class.btn--secondary]="e.status === 'completed'">
+                          [class.btn--primary]="e.status === 'in_progress'" [class.btn--secondary]="e.status !== 'in_progress'">
                     {{ actionLabel(e) }}
                   </button>
                   @if (e.item.accessType === 'SAVED_FREE') {
@@ -149,10 +155,10 @@ const TYPE_LABEL: Record<string, string> = {
 
     <ng-template #typeIcon let-type>
       @switch (type) {
-        @case ('PDF') { <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg> }
-        @case ('SHORT_ANSWER') { <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="16" height="14" rx="2"/><path d="M6 2h14a2 2 0 0 1 2 2v12"/></svg> }
-        @case ('BUNDLE') { <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg> }
-        @default { <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> }
+        @case ('PDF') { <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg> }
+        @case ('SHORT_ANSWER') { <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="16" height="14" rx="2"/><path d="M6 2h14a2 2 0 0 1 2 2v12"/></svg> }
+        @case ('BUNDLE') { <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg> }
+        @default { <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> }
       }
     </ng-template>
 
@@ -171,7 +177,7 @@ const TYPE_LABEL: Record<string, string> = {
   `,
   styles: [`
     :host { display: block; }
-    .lib { padding: 1.25rem 1.75rem 3rem; }
+    .lib { min-width: 0; padding: 1.25rem 1.75rem 3rem; }
     .lib__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
     .lib__title { margin: 0; font-family: var(--font-display); font-size: var(--fs-3xl); font-weight: var(--fw-bold); color: var(--ink); }
     .lib__sub { margin: .25rem 0 0; color: var(--muted); font-size: var(--fs-md); }
@@ -185,71 +191,63 @@ const TYPE_LABEL: Record<string, string> = {
     .lib__state--small { padding: 2rem 1rem; }
     .lib__state-title { color: var(--ink) !important; font-weight: var(--fw-semibold); font-size: var(--fs-lg); }
 
-    .bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
-    .bar__fill { height: 100%; border-radius: 3px; background: var(--brand); transition: width .3s ease; }
+    /* Progress meter: thin and quiet, shown only while something is in progress. */
+    .meter { height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+    .meter > span { display: block; height: 100%; background: var(--brand); }
 
-    /* Pick up where you left off */
+    /* Continue where you left off */
     .resume {
-      display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; padding: 1rem 1.25rem;
-      background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-xs);
+      display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1.75rem; padding: 1.1rem 1.25rem;
+      background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md);
     }
     .resume__body { flex: 1; min-width: 0; }
-    .resume__eyebrow { margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--brand); }
-    .resume__name { margin: .15rem 0 .5rem; font-weight: var(--fw-semibold); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .resume__progress { display: flex; align-items: center; gap: .6rem; max-width: 360px; font-size: var(--fs-sm); color: var(--muted); .bar { flex: 1; } }
+    .resume__eyebrow { margin: 0; font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--muted); }
+    .resume__name { margin: .3rem 0 .65rem; font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .resume__progress { display: flex; align-items: center; gap: .85rem; .meter { width: 220px; flex-shrink: 0; } }
+    .resume__meta { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* Filters */
-    .filters { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
-    .filters__btn {
-      display: inline-flex; align-items: center; gap: .4rem; height: 34px; padding: 0 .8rem; border-radius: 999px;
-      border: 1px solid var(--line); background: #fff; cursor: pointer;
-      font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--body);
-      span { font-size: var(--fs-xs); color: var(--muted); }
-      &:hover { border-color: var(--line-2); }
-      &.is-active { background: var(--navy-900); border-color: var(--navy-900); color: #fff; span { color: rgba(255,255,255,.75); } }
-      &:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+    /* Filters: an underlined tab bar */
+    .tabs { display: flex; gap: 1.5rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--line); overflow-x: auto; }
+    .tabs__btn {
+      display: inline-flex; align-items: center; gap: .4rem; padding: .6rem 0; margin-bottom: -1px;
+      border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; white-space: nowrap;
+      font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--muted);
+      &:hover { color: var(--ink); }
+      &.is-active { color: var(--ink); border-bottom-color: var(--ink); }
+      &:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 2px; }
     }
+    .tabs__count { font-size: var(--fs-sm); font-weight: var(--fw-regular); color: var(--muted); font-variant-numeric: tabular-nums; }
 
     /* Cards */
-    .lib__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1rem; }
+    .lib__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 1rem; }
     .lc {
-      display: flex; flex-direction: column; gap: .75rem; padding: 1.1rem 1.15rem;
+      display: flex; flex-direction: column; min-width: 0; padding: 1.1rem 1.15rem 1rem;
       background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md);
-      transition: border-color var(--transition), box-shadow var(--transition);
-      &:hover { border-color: var(--line-2); box-shadow: var(--shadow-sm); }
+      transition: border-color var(--transition);
+      &:hover { border-color: var(--line-2); }
     }
     .lc--skeleton { height: 210px; background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
     @keyframes shimmer { to { background-position: -200% 0; } }
 
-    .lc__top { display: flex; align-items: center; gap: .7rem; }
-    .lc__icon, .resume__icon {
-      flex-shrink: 0; width: 38px; height: 38px; border-radius: var(--radius);
-      display: flex; align-items: center; justify-content: center;
-      background: var(--brand-50); color: var(--brand);
-      &[data-type='SHORT_ANSWER'] { background: var(--self-bg); color: var(--self); }
-      &[data-type='PDF'] { background: var(--surface-2); color: var(--ink-2); }
-      &[data-type='BUNDLE'] { background: #fdf3e2; color: var(--warning); }
-    }
-    .resume__icon { width: 44px; height: 44px; }
-    .lc__meta { display: flex; flex-direction: column; min-width: 0; font-size: var(--fs-sm); color: var(--body); }
-    .lc__source { color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
+    .lc__body { flex: 1; }
+    .lc__kind { display: flex; align-items: center; gap: .4rem; margin: 0 0 .5rem; font-size: var(--fs-sm); color: var(--muted); }
+    .lc__icon { display: inline-flex; color: var(--muted); }
     .lc__title {
       margin: 0; font-size: var(--fs-base); line-height: var(--lh-snug); font-weight: var(--fw-semibold);
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-      a { color: var(--ink); text-decoration: none; &:hover { color: var(--brand); } }
+      a { color: var(--ink); text-decoration: none; &:hover { text-decoration: underline; text-underline-offset: 2px; } }
     }
+    .lc__source { margin: .3rem 0 0; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .lc__progress { margin-top: auto; }
-    .lc__status {
-      display: flex; align-items: center; gap: .3rem; margin: 0 0 .4rem; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--body);
-      span { color: var(--muted); font-weight: var(--fw-regular); }
-    }
-    .lc__progress[data-status='completed'] { .lc__status { color: var(--success); } .bar__fill { background: var(--success); } }
-    .lc__progress[data-status='not_started'] .lc__status { color: var(--muted); }
+    .lc__status { margin-top: 1rem; &:empty { display: none; } }
+    .lc__line { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin: 0 0 .45rem; font-size: var(--fs-sm); }
+    .lc__state { display: inline-flex; align-items: center; gap: .3rem; font-weight: var(--fw-medium); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    .lc__date { color: var(--muted); white-space: nowrap; }
+    .lc__status[data-status='completed'] .lc__state { color: var(--success); }
+    .lc__status[data-status='not_started'] .lc__state { color: var(--muted); font-weight: var(--fw-regular); }
+    .lc__status:not([data-status='in_progress']) .lc__line { margin-bottom: 0; }
 
-    .lc__foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .25rem; }
-    .lc:not(:has(.lc__progress)) .lc__foot { margin-top: auto; }
+    .lc__foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: 1rem; padding-top: .85rem; border-top: 1px solid var(--line); }
     .lc__remove {
       border: 0; background: none; padding: .35rem .5rem; border-radius: var(--radius-sm); cursor: pointer;
       font-size: var(--fs-sm); color: var(--muted);
@@ -267,9 +265,10 @@ const TYPE_LABEL: Record<string, string> = {
     @media (max-width: 640px) {
       .lib { padding: 1rem 1rem 2.5rem; }
       .resume { flex-wrap: wrap; .btn { width: 100%; } }
+      .resume__progress { flex-direction: column; align-items: stretch; gap: .45rem; .meter { width: 100%; } }
       .lib__head .btn { display: none; }
     }
-    @media (prefers-reduced-motion: reduce) { .bar__fill { transition: none; } .lc--skeleton { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .lc--skeleton { animation: none; } }
   `],
 })
 export class WorkspaceLibraryComponent implements OnInit {
@@ -307,6 +306,7 @@ export class WorkspaceLibraryComponent implements OnInit {
         pct: status === 'completed' ? 100 : Math.round(p?.progressPercentage ?? 0),
         lastOpened: p?.lastAccessedAt ?? null,
         completedAt: p?.completedAt ?? null,
+        done: p?.completedItemIds?.length ?? 0,
       });
     }
     // In progress first (most recently opened on top), then not started, then completed.
@@ -371,6 +371,17 @@ export class WorkspaceLibraryComponent implements OnInit {
       ? (r.includedResourceIds?.length ? `${r.includedResourceIds.length} items` : '')
       : (r.lessonCount && noun ? `${r.lessonCount} ${noun}` : '');
     return [TYPE_LABEL[r.type] ?? r.type, count].filter(Boolean).join(' · ');
+  }
+
+  /** "30 of 65 questions" for quizzes and flashcards; "75% read" for PDFs. */
+  progressText(e: Entry): string {
+    const r = e.item.resource;
+    const noun = r.type === 'MULTIPLE_CHOICE' ? 'questions' : r.type === 'SHORT_ANSWER' ? 'cards' : '';
+    if (noun && r.lessonCount) {
+      const done = Math.min(r.lessonCount, e.done || Math.round((e.pct / 100) * r.lessonCount));
+      return `${done} of ${r.lessonCount} ${noun}`;
+    }
+    return r.type === 'PDF' ? `${e.pct}% read` : `${e.pct}% complete`;
   }
 
   source(e: Entry): string {

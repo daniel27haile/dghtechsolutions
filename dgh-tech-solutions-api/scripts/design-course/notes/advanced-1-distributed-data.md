@@ -100,7 +100,7 @@ One auto-increment counter is a bottleneck and a single point of failure. Altern
 Running in several regions brings users closer (lower latency) and survives a region outage (higher availability). The hard part is data:
 
 - **One primary region**, with replicas elsewhere: simple, but writes from far away are slow (~80 ms across an ocean) and failover needs promotion.
-- **Partitioned ownership**: each user's data has a home region. Writes stay local; travelling users are routed home.
+- **Partitioned ownership**: each user's data has a home region. Writes stay local; traveling users are routed home.
 - **Multi-leader / active-active**: every region accepts writes and replicates to the others; you must handle conflicts.
 
 Static content goes on a CDN; each region gets its own load balancer, app servers and cache. Latency-based DNS sends users to the nearest healthy region.

@@ -3,7 +3,7 @@ import { calendarDay } from './dates';
 import { daysBetween, localDay } from './due-alerts';
 
 /**
- * Numbers for the Job Search Insights page. Pure (callers pass "today") so it is easy to test.
+ * Numbers for the Job search insights page. Pure (callers pass "today") so it is easy to test.
  *
  *  - Applications: by application date (created date when none was entered); "Preparing" ones
  *    haven't been sent, so they're left out.

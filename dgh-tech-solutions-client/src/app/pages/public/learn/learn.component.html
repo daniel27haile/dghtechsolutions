@@ -7,7 +7,7 @@
       <p>Lessons and class details are available after you enroll.</p>
       <div class="lx-state__actions">
         <a [routerLink]="['/courses', courseSlug]" class="btn btn--primary">View course &amp; enroll</a>
-        <a routerLink="/workspace/courses" class="btn btn--secondary">My Courses</a>
+        <a routerLink="/workspace/courses" class="btn btn--secondary">My courses</a>
       </div>
     } @else if (error() === 'not-found') {
       <h1>Course not found</h1>
@@ -22,20 +22,19 @@
   <div class="lx">
     <!-- Top bar -->
     <header class="lx-top">
-      <a routerLink="/workspace/courses" class="lx-top__back" aria-label="Back to My Courses">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-        <span>My Courses</span>
+      <a routerLink="/workspace/courses" class="lx-top__back" aria-label="Back to my courses">
+        <app-icon name="arrow-left" [size]="16" />
+        <span>My courses</span>
       </a>
       <div class="lx-top__title">
         <strong>{{ d.course.title }}</strong>
-        <span class="lx-top__fmts">
-          @for (f of d.formats; track f) { <span class="fmt" [class.fmt--live]="f === 'LIVE'" [class.fmt--self]="f === 'SELF_PACED'">{{ f === 'LIVE' ? 'Live online' : 'Self-paced' }}</span> }
-        </span>
       </div>
-      <div class="lx-top__progress" [attr.aria-label]="percent() + '% complete'">
-        <span class="lx-bar"><span [style.width.%]="percent()"></span></span>
-        <span>{{ percent() }}%</span>
-      </div>
+      @if (lessons().length) {
+        <div class="lx-top__progress" role="progressbar" [attr.aria-valuenow]="percent()" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'Course progress, ' + percent() + '%'">
+          <span class="lx-top__count">{{ doneCount() }} of {{ lessons().length }} lessons complete</span>
+          <span class="lx-bar"><span [style.width.%]="percent()"></span></span>
+        </div>
+      }
       <button type="button" class="btn btn--secondary btn--sm lx-top__nav" (click)="navOpen.set(!navOpen())" [attr.aria-expanded]="navOpen()" aria-controls="lx-nav">Contents</button>
     </header>
 
@@ -48,6 +47,7 @@
             Live class details
           </button>
         }
+        <p class="lx-nav__head">Course contents</p>
         @for (m of d.course.curriculum; track m._id; let mi = $index) {
           <div class="lx-mod">
             <p class="lx-mod__title"><span>Module {{ mi + 1 }}</span>{{ m.title }}</p>
@@ -55,12 +55,9 @@
               @for (l of m.lessons; track l._id) {
                 <li>
                   <button type="button" class="lx-les" [class.is-active]="l._id === currentId()" [class.is-done]="completed().has(l._id)" (click)="open(l)" [attr.aria-current]="l._id === currentId() ? 'true' : null">
-                    <span class="lx-les__check" aria-hidden="true">
-                      @if (completed().has(l._id)) { <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> }
-                    </span>
                     <span class="lx-les__title">{{ l.title }}</span>
-                    @if (l.duration) { <span class="lx-les__dur">{{ l.duration }}</span> }
-                    <span class="sr-only">{{ completed().has(l._id) ? '(completed)' : '' }}</span>
+                    @if (completed().has(l._id)) { <span class="lx-les__state">Completed</span> }
+                    @else if (l.duration) { <span class="lx-les__dur">{{ l.duration }}</span> }
                   </button>
                 </li>
               }
@@ -113,7 +110,7 @@
         } @else {
           @let l = current()!;
           <article class="lx-lesson">
-            <p class="lx-lesson__crumb">{{ moduleOf()?.title }} <span aria-hidden="true">·</span> Lesson {{ index() + 1 }} of {{ lessons().length }}</p>
+            <p class="lx-lesson__crumb">Module {{ moduleNumber() }}: {{ moduleOf()?.title }}</p>
             <h1>{{ l.title }}</h1>
 
             @if (video(); as v) {
@@ -135,25 +132,33 @@
 
             @if (l.resource; as r) {
               <a class="lx-res" [routerLink]="['/resources', r._id]">
-                <span class="lx-res__ico" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-                </span>
+                <span class="lx-res__ico" aria-hidden="true"><app-icon name="file-text" [size]="20" /></span>
                 <span class="lx-res__body"><span>{{ resourceLabel(r.type) }}</span><strong>{{ r.title }}</strong></span>
-                <span class="lx-res__cta">Open</span>
+                <span class="lx-res__cta">Open <app-icon name="arrow-right" [size]="14" /></span>
               </a>
             }
 
             <footer class="lx-lesson__foot">
-              <button type="button" class="btn btn--secondary" [disabled]="!prev()" (click)="open(prev())">Previous</button>
-              <button type="button" class="btn" [class.btn--primary]="!completed().has(l._id)" [class.btn--secondary]="completed().has(l._id)" [disabled]="saving()" (click)="toggleComplete()">
-                @if (completed().has(l._id)) { Mark as not complete } @else if (next()) { Mark complete &amp; continue } @else { Mark complete }
+              <button type="button" class="btn btn--secondary lx-lesson__prev" [disabled]="!prev()" (click)="open(prev())">
+                <app-icon name="arrow-left" [size]="16" /> Previous
               </button>
-              @if (completed().has(l._id) && next()) {
-                <button type="button" class="btn btn--primary" (click)="open(next())">Next lesson</button>
-              }
+              <span class="lx-lesson__pos">Lesson {{ index() + 1 }} of {{ lessons().length }}</span>
+              <div class="lx-lesson__actions">
+                @if (completed().has(l._id)) {
+                  <span class="lx-lesson__status">Completed</span>
+                  <button type="button" class="lx-lesson__undo" [disabled]="saving()" (click)="toggleComplete()">Mark as incomplete</button>
+                  @if (next()) {
+                    <button type="button" class="btn btn--primary" (click)="open(next())">Next lesson <app-icon name="arrow-right" [size]="16" /></button>
+                  }
+                } @else {
+                  <button type="button" class="btn btn--primary" [disabled]="saving()" (click)="toggleComplete()">
+                    @if (next()) { Complete and continue <app-icon name="arrow-right" [size]="16" /> } @else { Mark lesson complete }
+                  </button>
+                }
+              </div>
             </footer>
             @if (percent() === 100) {
-              <div class="lx-done">You've completed every lesson in this course.@if (d.course.certificate) { Contact us to receive your certificate of completion.}</div>
+              <div class="lx-done" role="status"><strong>Course complete.</strong> You've finished every lesson.@if (d.course.certificate) { Contact us to receive your certificate of completion.}</div>
             }
           </article>
         }

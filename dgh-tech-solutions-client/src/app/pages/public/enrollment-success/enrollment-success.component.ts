@@ -19,7 +19,7 @@ import { MyLearningService } from '../../../core/services/my-learning.service';
           <h1>We couldn't confirm your enrollment</h1>
           <p class="ok__muted">{{ error() }}</p>
           <div class="ok__actions">
-            <a routerLink="/workspace/courses" class="btn btn--primary">Check My Courses</a>
+            <a routerLink="/workspace/courses" class="btn btn--primary">Check My courses</a>
             <a routerLink="/contact" class="btn btn--secondary">Contact support</a>
           </div>
         } @else if (enrollment()) {
@@ -46,14 +46,14 @@ import { MyLearningService } from '../../../core/services/my-learning.service';
             </dl>
             <div class="ok__actions">
               <a [routerLink]="['/learn', e.courseSlug]" class="btn btn--primary">{{ e.format === 'LIVE' ? 'View class details' : 'Start learning' }}</a>
-              <a routerLink="/workspace/courses" class="btn btn--secondary">My Courses</a>
+              <a routerLink="/workspace/courses" class="btn btn--secondary">My courses</a>
             </div>
           } @else {
             <h1>Payment is processing</h1>
-            <p class="ok__muted">Your payment hasn't been confirmed yet. This usually takes a few seconds — refresh this page, or check My Courses shortly.</p>
+            <p class="ok__muted">Your payment hasn't been confirmed yet. This usually takes a few seconds — refresh this page, or check My courses shortly.</p>
             <div class="ok__actions">
               <button type="button" class="btn btn--primary" (click)="load()">Refresh status</button>
-              <a routerLink="/workspace/courses" class="btn btn--secondary">My Courses</a>
+              <a routerLink="/workspace/courses" class="btn btn--secondary">My courses</a>
             </div>
           }
         }
@@ -103,7 +103,7 @@ export class EnrollmentSuccessComponent implements OnInit {
     this.error.set('');
     req.subscribe({
       next: r => { this.enrollment.set(r.data!.enrollment); this.course.set(r.data!.course); this.loading.set(false); this.learning.refresh(); },
-      error: () => { this.loading.set(false); this.error.set('If you were charged, your enrollment will appear in My Courses within a few minutes.'); },
+      error: () => { this.loading.set(false); this.error.set('If you were charged, your enrollment will appear in My courses within a few minutes.'); },
     });
   }
 }

@@ -428,7 +428,7 @@ _eq(a.getBalance(), 10, 'getBalance() after setting a.balance from outside');`),
   }),
   q({
     n: 33, title: 'Vehicle and Car', slug: 'vehicle-car', topic: 'classes',
-    summary: 'Extend a base class and reuse its behaviour with super.',
+    summary: 'Extend a base class and reuse its behavior with super.',
     question: 'Write a class that inherits from a base Vehicle class and adds properties and methods for a Car.',
     details: [
       '`Vehicle` has `constructor(make, model, year)` and `describe()` returning `"2020 Toyota Corolla"`',
@@ -636,7 +636,7 @@ _eq([g(1), g('1')], ['number', 'string'], '1 and "1" are different arguments');`
       'Write `debounce(fn, wait)` that returns a new function',
       'Each call restarts a timer; `fn` runs only after `wait` ms pass with no new calls, with the arguments of the **last** call',
       'While calls keep arriving faster than `wait`, `fn` never runs. That is what you want for a search box: search once the user stops typing',
-      'Add a short comment in your code explaining this behaviour',
+      'Add a short comment in your code explaining this behavior',
     ],
     example: js`const save = debounce(text => console.log('saved', text), 300);
 save('h'); save('he'); save('hello');

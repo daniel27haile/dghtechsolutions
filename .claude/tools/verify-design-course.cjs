@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Verifies the System Design path: for every question, the SOLUTION must pass every test and the
+ * Verifies a design path (System Design, or AI System Design with --course=ai): for every question, the SOLUTION must pass every test and the
  * STARTER must fail at least one. Uses the real checks engine and test prelude from the client
  * (hands-on/runtime/design/), run the same way the browser does: requirements come from the
  * starter design.json, then each test runs after the prelude with `design` and `analysis`.
  *
- *   cd dgh-tech-solutions-api && node --require ts-node/register/transpile-only ../.claude/tools/verify-design-course.cjs [--verbose] [slug-filter]
+ *   cd dgh-tech-solutions-api && node --require ts-node/register/transpile-only ../.claude/tools/verify-design-course.cjs [--course=ai] [--verbose] [slug-filter]
  *
  * Exit code 1 if anything is wrong.
  */
@@ -14,9 +14,13 @@ const root = path.resolve(__dirname, '..', '..');
 const design = path.join(root, 'dgh-tech-solutions-client/src/app/pages/public/hands-on/runtime/design');
 const { parseDesign, analyseDesign } = require(path.join(design, 'model.ts'));
 const { DESIGN_TEST_PRELUDE } = require(path.join(design, 'prelude.ts'));
-const { QUESTIONS, LEVELS } = require(path.join(root, 'dgh-tech-solutions-api/scripts/design-course/folder.ts'));
-
 const args = process.argv.slice(2);
+// --course=ai checks the AI System Design path (scripts/ai-design-course); default: System Design.
+const course = (args.find(a => a.startsWith('--course=')) || '--course=design').slice(9);
+const COURSE_DIR = { design: 'design-course', ai: 'ai-design-course' }[course];
+if (!COURSE_DIR) { console.error(`Unknown course "${course}" (use design or ai).`); process.exit(1); }
+const { QUESTIONS, LEVELS } = require(path.join(root, 'dgh-tech-solutions-api/scripts', COURSE_DIR, 'folder.ts'));
+
 const verbose = args.includes('--verbose');
 const filter = args.find(a => !a.startsWith('--'));
 

@@ -26,8 +26,10 @@ services:
     env_file:
       - ./dgh-tech-solutions-api/.env
     environment:
-      # Two proxies in front of the API (Caddy → nginx); used for client IPs / rate limiting.
-      TRUST_PROXY: ${TRUST_PROXY:-2}
+      # Proxies in front of the API, for client IPs / rate limiting: Cloudflare → Caddy → nginx.
+      # 3 is also right without Cloudflare: Caddy drops X-Forwarded-For from anyone who isn't
+      # Cloudflare (deploy/Caddyfile, trusted_proxies), so the extra hop can't be forged.
+      TRUST_PROXY: ${TRUST_PROXY:-3}
     # Not published to the host — only nginx reaches it on the internal network.
     expose:
       - "8000"
@@ -44,6 +46,15 @@ services:
       options:
         max-size: "10m"
         max-file: "5"
+    # The API finishes in-flight requests for up to 10 s on shutdown (server.ts); give it 15.
+    stop_grace_period: 15s
+    # Memory ceilings stop one runaway container from starving the others (and sshd) on a small
+    # droplet. Measured: the API uses ~125 MB under load, plus up to 40 MB of PDF previews.
+    # Set for a 2 GB droplet; raise them with the droplet, never lower them below the measurements.
+    deploy:
+      resources:
+        limits:
+          memory: 1g
 
   # ── Frontend (Angular + nginx) ───────────────────────────────────────────────
   frontend:
@@ -61,6 +72,10 @@ services:
     networks:
       - dgh-network
     logging: *logging
+    deploy:
+      resources:
+        limits:
+          memory: 256m
 
   # ── HTTPS reverse proxy ──────────────────────────────────────────────────────
   caddy:
@@ -83,6 +98,10 @@ services:
     networks:
       - dgh-network
     logging: *logging
+    deploy:
+      resources:
+        limits:
+          memory: 256m
 
 networks:
   dgh-network:

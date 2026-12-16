@@ -3,13 +3,13 @@
   <!-- ─── Page Header ─────────────────────────────────────────────────────── -->
   <div class="page-header">
     <div>
-      <button class="back-btn" (click)="back()">&#8592; Resources</button>
+      <button class="back-btn" (click)="back()"><app-icon name="arrow-left" [size]="15" /> Study materials</button>
       <h1>{{ isEditing() ? 'Edit Resource' : 'New Resource' }}</h1>
     </div>
     <div class="header-actions">
       @if (form.dirty && !saving()) { <span class="unsaved">Unsaved changes</span> }
       <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
-        {{ saving() ? 'Saving…' : (isEditing() ? 'Save Changes' : 'Create Resource') }}
+        {{ saving() ? 'Saving…' : (isEditing() ? 'Save changes' : 'Create Resource') }}
       </button>
     </div>
   </div>
@@ -32,7 +32,7 @@
         <!-- Left column -->
         <div class="form-col">
           <div class="form-card">
-            <h2 class="card-heading">Basic Info</h2>
+            <h2 class="card-heading">Basic info</h2>
 
             <div class="form-group">
               <label class="form-label" for="f-title">Title <span class="required">*</span></label>
@@ -76,7 +76,7 @@
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="f-level">Difficulty Level</label>
+              <label class="form-label" for="f-level">Difficulty level</label>
               <select id="f-level" class="form-control" formControlName="level">
                 @for (lv of levels; track lv) {
                   <option [value]="lv">{{ lv }}</option>
@@ -122,7 +122,7 @@
             <div class="form-group">
               <label class="form-label" for="f-full">About (full description)</label>
               <textarea id="f-full" class="form-control" formControlName="fullDescription" rows="5"
-                        placeholder="What learners will get, how it is organised, how to use it…"></textarea>
+                        placeholder="What learners will get, how it is organized, how to use it…"></textarea>
             </div>
 
             <div class="form-group">
@@ -155,22 +155,22 @@
                   <div class="toc-edit__head">
                     <input type="text" class="form-control" [value]="sec.sectionTitle" (input)="updateSection(i, 'sectionTitle', $any($event.target).value)"
                            placeholder="Section title, e.g. Beginner" [attr.aria-label]="'Section ' + (i + 1) + ' title'" />
-                    <button type="button" class="btn-icon" (click)="moveSection(i, -1)" [disabled]="i === 0" aria-label="Move section up">&#8593;</button>
-                    <button type="button" class="btn-icon" (click)="moveSection(i, 1)" [disabled]="last" aria-label="Move section down">&#8595;</button>
-                    <button type="button" class="btn-icon danger" (click)="removeSection(i)" aria-label="Remove section">&#10005;</button>
+                    <button type="button" class="btn-icon" (click)="moveSection(i, -1)" [disabled]="i === 0" aria-label="Move section up"><app-icon name="arrow-up" [size]="15" /></button>
+                    <button type="button" class="btn-icon" (click)="moveSection(i, 1)" [disabled]="last" aria-label="Move section down"><app-icon name="arrow-down" [size]="15" /></button>
+                    <button type="button" class="btn-icon danger" (click)="removeSection(i)" aria-label="Remove section"><app-icon name="x" [size]="16" /></button>
                   </div>
                   <textarea class="form-control" rows="3" [value]="sec.lessonsText" (input)="updateSection(i, 'lessonsText', $any($event.target).value)"
                             placeholder="Topics, one per line" [attr.aria-label]="'Section ' + (i + 1) + ' topics'"></textarea>
                 </div>
               }
-              <button type="button" class="btn-upload" (click)="addSection()">+ Add section</button>
+              <button type="button" class="btn-upload" (click)="addSection()"><app-icon name="plus" [size]="15" /> Add section</button>
             </div>
           </div>
 
           <!-- Bundle resource picker -->
           @if (showBundlePicker()) {
             <div class="form-card">
-              <h2 class="card-heading">Included Resources</h2>
+              <h2 class="card-heading">Included resources</h2>
               <p class="form-hint" style="margin-bottom:1rem;">
                 Select the resources that will be unlocked when a user purchases this bundle.
                 Bundles cannot be nested inside other bundles.
@@ -190,7 +190,7 @@
                       />
                       <span class="bundle-item-info">
                         <span class="bundle-item-title">{{ res.title }}</span>
-                        <span class="bundle-item-meta">{{ res.type }} &bull; {{ res.isPaid ? ('$' + res.price) : 'Free' }}</span>
+                        <span class="bundle-item-meta">{{ res.type }} · {{ res.isPaid ? ('$' + res.price) : 'Free' }}</span>
                       </span>
                     </label>
                   }
@@ -259,7 +259,7 @@
               <p class="publish-warning">{{ missingContent() }}</p>
             }
             <div class="form-group">
-              <label class="form-label" for="f-order">Display Order</label>
+              <label class="form-label" for="f-order">Display order</label>
               <input id="f-order" type="number" class="form-control" formControlName="displayOrder" min="0" />
               <span class="form-hint">Lower numbers appear first in the default "Recommended" order. Featured items always come first.</span>
             </div>
@@ -280,7 +280,7 @@
               <div class="form-row">
                 <div class="form-group">
                   <label class="form-label" for="f-sale-price">
-                    Sale Price <span class="required">*</span>
+                    Sale price <span class="required">*</span>
                   </label>
                   <input id="f-sale-price" type="number" class="form-control"
                          formControlName="pricingSalePrice" min="0" step="0.01"
@@ -288,7 +288,7 @@
                   <span class="form-hint">Current price shown to users.</span>
                 </div>
                 <div class="form-group">
-                  <label class="form-label" for="f-old-price">Old Price</label>
+                  <label class="form-label" for="f-old-price">Old price</label>
                   <input id="f-old-price" type="number" class="form-control"
                          formControlName="pricingOldPrice" min="0" step="0.01"
                          placeholder="e.g. 30.00" />
@@ -410,7 +410,7 @@
           <!-- Thumbnail preview -->
           @if (form.get('thumbnailUrl')?.value) {
             <div class="form-card">
-              <h2 class="card-heading">Thumbnail Preview</h2>
+              <h2 class="card-heading">Thumbnail preview</h2>
               <img [src]="form.get('thumbnailUrl')?.value" alt="Thumbnail preview" class="thumb-preview" />
             </div>
           }
@@ -420,7 +420,7 @@
       <div class="form-footer">
         <button type="button" class="btn btn-ghost" (click)="back()">Cancel</button>
         <button type="submit" class="btn btn-primary" [disabled]="saving()">
-          {{ saving() ? 'Saving…' : (isEditing() ? 'Save Changes' : 'Create Resource') }}
+          {{ saving() ? 'Saving…' : (isEditing() ? 'Save changes' : 'Create Resource') }}
         </button>
       </div>
     </form>
@@ -432,7 +432,7 @@
         <div class="content-section-header">
           <div>
             @if (currentType() === 'MULTIPLE_CHOICE') {
-              <h2>Multiple Choice Questions</h2>
+              <h2>Multiple choice questions</h2>
               <p class="page-sub">{{ questions().length }} question{{ questions().length !== 1 ? 's' : '' }}</p>
             } @else {
               <h2>Flashcards</h2>
@@ -440,9 +440,9 @@
             }
           </div>
           @if (currentType() === 'MULTIPLE_CHOICE') {
-            <button class="btn btn-primary" (click)="openAddQuestion()" [disabled]="showAddQ()">+ Add Question</button>
+            <button class="btn btn-primary" (click)="openAddQuestion()" [disabled]="showAddQ()"><app-icon name="plus" [size]="15" /> Add question</button>
           } @else {
-            <button class="btn btn-primary" (click)="openAddCard()" [disabled]="showAddCard()">+ Add Card</button>
+            <button class="btn btn-primary" (click)="openAddCard()" [disabled]="showAddCard()"><app-icon name="plus" [size]="15" /> Add card</button>
           }
         </div>
 
@@ -453,7 +453,7 @@
         <!-- ── ADD QUESTION FORM ──────────────────────────────────────────── -->
         @if (showAddQ()) {
           <div class="content-form-card" [formGroup]="addQForm">
-            <h3 class="content-form-title">New Question</h3>
+            <h3 class="content-form-title">New question</h3>
             <div class="form-group">
               <label class="form-label">Question <span class="required">*</span></label>
               <textarea class="form-control" formControlName="question" rows="3"
@@ -472,7 +472,7 @@
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label class="form-label">Correct Answer <span class="required">*</span></label>
+                <label class="form-label">Correct answer <span class="required">*</span></label>
                 <select class="form-control" formControlName="correctAnswer">
                   <option value="A">A</option>
                   <option value="B">B</option>
@@ -511,7 +511,7 @@
         <!-- ── ADD CARD FORM ──────────────────────────────────────────────── -->
         @if (showAddCard()) {
           <div class="content-form-card" [formGroup]="addCardForm">
-            <h3 class="content-form-title">New Flashcard</h3>
+            <h3 class="content-form-title">New flashcard</h3>
             <div class="form-group">
               <label class="form-label">Question <span class="required">*</span></label>
               <textarea class="form-control" formControlName="question" rows="3"
@@ -559,7 +559,7 @@
             <div class="loading-row"><div class="spinner"></div><span>Loading questions...</span></div>
           } @else if (questions().length === 0 && !showAddQ()) {
             <div class="content-empty">
-              <p>No questions yet. Click <strong>+ Add Question</strong> to create the first one.</p>
+              <p>No questions yet. Click <strong>Add question</strong> to create the first one.</p>
             </div>
           } @else {
             <div class="content-list">
@@ -568,7 +568,7 @@
                 @if (editingQId() === q._id) {
                   <!-- Inline edit form -->
                   <div class="content-form-card" [formGroup]="editQForm">
-                    <h3 class="content-form-title">Edit Question {{ i + 1 }}</h3>
+                    <h3 class="content-form-title">Edit question {{ i + 1 }}</h3>
                     <div class="form-group">
                       <label class="form-label">Question <span class="required">*</span></label>
                       <textarea class="form-control" formControlName="question" rows="3"></textarea>
@@ -583,7 +583,7 @@
                     </div>
                     <div class="form-row">
                       <div class="form-group">
-                        <label class="form-label">Correct Answer</label>
+                        <label class="form-label">Correct answer</label>
                         <select class="form-control" formControlName="correctAnswer">
                           <option value="A">A</option><option value="B">B</option>
                           <option value="C">C</option><option value="D">D</option>
@@ -635,8 +635,8 @@
                       }
                     </div>
                     <div class="content-item-actions">
-                      <button class="btn-icon" (click)="startEditQuestion(q)" title="Edit">&#9998;</button>
-                      <button class="btn-icon danger" (click)="deleteQuestion(q._id!)" title="Delete">&#10005;</button>
+                      <button class="btn-icon" (click)="startEditQuestion(q)" title="Edit" aria-label="Edit"><app-icon name="pencil" [size]="15" /></button>
+                      <button class="btn-icon danger" (click)="deleteQuestion(q._id!)" title="Delete" aria-label="Delete"><app-icon name="trash" [size]="15" /></button>
                     </div>
                   </div>
                 }
@@ -652,7 +652,7 @@
             <div class="loading-row"><div class="spinner"></div><span>Loading cards...</span></div>
           } @else if (cards().length === 0 && !showAddCard()) {
             <div class="content-empty">
-              <p>No cards yet. Click <strong>+ Add Card</strong> to create the first one.</p>
+              <p>No cards yet. Click <strong>Add card</strong> to create the first one.</p>
             </div>
           } @else {
             <div class="content-list">
@@ -660,7 +660,7 @@
 
                 @if (editingCardId() === c._id) {
                   <div class="content-form-card" [formGroup]="editCardForm">
-                    <h3 class="content-form-title">Edit Card {{ i + 1 }}</h3>
+                    <h3 class="content-form-title">Edit card {{ i + 1 }}</h3>
                     <div class="form-group">
                       <label class="form-label">Question <span class="required">*</span></label>
                       <textarea class="form-control" formControlName="question" rows="3"></textarea>
@@ -709,8 +709,8 @@
                       }
                     </div>
                     <div class="content-item-actions">
-                      <button class="btn-icon" (click)="startEditCard(c)" title="Edit">&#9998;</button>
-                      <button class="btn-icon danger" (click)="deleteCard(c._id!)" title="Delete">&#10005;</button>
+                      <button class="btn-icon" (click)="startEditCard(c)" title="Edit" aria-label="Edit"><app-icon name="pencil" [size]="15" /></button>
+                      <button class="btn-icon danger" (click)="deleteCard(c._id!)" title="Delete" aria-label="Delete"><app-icon name="trash" [size]="15" /></button>
                     </div>
                   </div>
                 }

@@ -19,7 +19,7 @@ Here the editor adds styles.css to the page for you. On a real site you connect 
 - Links, images, lists and tables done right
 - Landmarks: header, nav, main, article, aside, footer
 - Forms with labels, the right input types and real buttons
-- CSS foundations (in the next note): selectors, colour and contrast, type, the box model, units, display, centring, the cascade and focus styles
+- CSS foundations (in the next note): selectors, color and contrast, type, the box model, units, display, centring, the cascade and focus styles
 
 ## The page skeleton
 
@@ -116,7 +116,7 @@ Tables are for data with rows and columns, never for layout:
 </table>
 ```
 
-`<caption>` names the table; `<th>` with `scope` lets screen readers announce "Monday, Morning: Maths" for each cell.
+`<caption>` names the table; `<th>` with `scope` lets screen readers announce "Monday, Morning: Math" for each cell.
 
 ## Landmarks and semantic structure
 

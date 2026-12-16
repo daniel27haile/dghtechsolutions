@@ -9,6 +9,7 @@ import {
 } from '../../../../core/services/affiliate.service';
 import { CouponEditorComponent } from '../coupon-editor.component';
 
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 type Tab = 'requests' | 'payments' | 'commissions' | 'profile';
 const today = () => {
   const d = new Date();
@@ -18,20 +19,20 @@ const today = () => {
 @Component({
   selector: 'app-affiliate-detail',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, CouponEditorComponent],
+  imports: [IconComponent, FormsModule, RouterLink, DatePipe, CouponEditorComponent],
   template: `
     <div class="aff">
       @if (loading()) {
         <p class="text-muted">Loading…</p>
       } @else if (!b()) {
-        <a routerLink="/admin/affiliates" class="aff__back">← Affiliates</a>
+        <a routerLink="/admin/affiliates" class="aff__back"><app-icon name="arrow-left" [size]="15" /> Affiliates</a>
         <div class="alert alert--error" role="alert">{{ error() || 'Affiliate not found.' }}</div>
       } @else {
         @let a = b()!.affiliate;
         @let bal = b()!.balance;
         <header class="aff__head">
           <div>
-            <a routerLink="/admin/affiliates" class="aff__back">← Affiliates</a>
+            <a routerLink="/admin/affiliates" class="aff__back"><app-icon name="arrow-left" [size]="15" /> Affiliates</a>
             <h1>{{ a.fullName }} @if (!a.isActive) { <span class="badge badge--muted">Deactivated</span> }</h1>
             <p>{{ a.email }} · {{ a.username }}@if (a.phone) { · {{ a.phone }} }@if (a.lastLogin) { · last signed in {{ a.lastLogin | date:'mediumDate' }} }</p>
           </div>

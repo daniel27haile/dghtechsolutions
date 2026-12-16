@@ -6,10 +6,11 @@ import { SettingsService } from '../../../core/services/settings.service';
 import { ContactMessage, SiteSettings } from '../../../core/models';
 import { INQUIRY_LABELS } from '../../../core/data/contact-options';
 
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 @Component({
   selector: 'app-messages',
   standalone: true,
-  imports: [DatePipe],
+  imports: [IconComponent, DatePipe],
   template: `
     <div class="admin-page">
       <div class="page-header">
@@ -17,7 +18,7 @@ import { INQUIRY_LABELS } from '../../../core/data/contact-options';
         @if (counts().new > 0) {
           <span class="unread-badge">{{ counts().new }} new</span>
         }
-        <button class="refresh-btn" (click)="load()" [disabled]="loading()">&#8635; Refresh</button>
+        <button class="refresh-btn" (click)="load()" [disabled]="loading()"><app-icon name="refresh" [size]="15" /> Refresh</button>
       </div>
 
       <div class="tabs" role="tablist" aria-label="Filter messages by status">
@@ -40,7 +41,7 @@ import { INQUIRY_LABELS } from '../../../core/data/contact-options';
         </div>
       } @else if (messages().length === 0) {
         <div class="empty-state">
-          <div class="empty-icon">&#9993;</div>
+          <app-icon class="empty-icon" name="inbox" [size]="32" [stroke]="1.5" />
           <p>{{ status() ? 'No ' + status() + ' messages.' : 'No messages yet.' }}</p>
           <span>{{ status() ? 'Try another filter.' : 'Contact form submissions will appear here.' }}</span>
         </div>
@@ -61,7 +62,7 @@ import { INQUIRY_LABELS } from '../../../core/data/contact-options';
                   @if (m.serviceInterest && !(m.inquiryType && m.serviceInterest === inquiryLabel(m.inquiryType))) { <span class="service-tag">{{ m.serviceInterest }}</span> }
                   <span class="date">{{ m.createdAt | date:'MMM d, y' }}</span>
                   <span class="status-badge status-{{ m.status }}">{{ m.status }}</span>
-                  <span class="expand-icon" aria-hidden="true">{{ expandedId() === m._id ? '▲' : '▼' }}</span>
+                  <app-icon class="expand-icon" [name]="expandedId() === m._id ? 'chevron-up' : 'chevron-down'" [size]="16" />
                 </div>
               </div>
 
@@ -69,7 +70,7 @@ import { INQUIRY_LABELS } from '../../../core/data/contact-options';
                 <div class="msg-body">
                   @if (m.subject) { <p class="msg-subject"><strong>Subject:</strong> {{ m.subject }}</p> }
                   <p class="msg-text">{{ m.message }}</p>
-                  @if (m.phone) { <p class="msg-detail">&#128222; {{ m.phone }}</p> }
+                  @if (m.phone) { <p class="msg-detail"><app-icon name="phone" [size]="14" /> {{ m.phone }}</p> }
                   @if (detailRows(m).length) {
                     <dl class="msg-details">
                       @for (row of detailRows(m); track row[0]) { <div><dt>{{ row[0] }}</dt><dd>{{ row[1] }}</dd></div> }
@@ -85,7 +86,7 @@ import { INQUIRY_LABELS } from '../../../core/data/contact-options';
                     <button class="btn-action btn-reply"
                             [disabled]="actionLoading()[m._id]"
                             (click)="openReply(m, $event)">
-                      &#9993; Reply via Gmail
+                      <app-icon name="mail" [size]="15" /> Reply via Gmail
                     </button>
 
                     <!-- Mark as Read -->
@@ -93,7 +94,7 @@ import { INQUIRY_LABELS } from '../../../core/data/contact-options';
                       <button class="btn-action btn-read"
                               [disabled]="actionLoading()[m._id]"
                               (click)="doStatus(m._id, 'read', $event)">
-                        {{ actionLoading()[m._id] ? '…' : '&#10003; Mark Read' }}
+                        <app-icon name="eye" [size]="15" /> {{ actionLoading()[m._id] ? '…' : 'Mark read' }}
                       </button>
                     }
 
@@ -102,7 +103,7 @@ import { INQUIRY_LABELS } from '../../../core/data/contact-options';
                       <button class="btn-action btn-replied"
                               [disabled]="actionLoading()[m._id]"
                               (click)="doStatus(m._id, 'replied', $event)">
-                        {{ actionLoading()[m._id] ? '…' : '&#8617; Mark Replied' }}
+                        <app-icon name="reply" [size]="15" /> {{ actionLoading()[m._id] ? '…' : 'Mark replied' }}
                       </button>
                     }
 
@@ -111,13 +112,13 @@ import { INQUIRY_LABELS } from '../../../core/data/contact-options';
                       <button class="btn-action btn-read"
                               [disabled]="actionLoading()[m._id]"
                               (click)="doStatus(m._id, 'new', $event)">
-                        &#8635; Restore
+                        <app-icon name="rotate-ccw" [size]="15" /> Restore
                       </button>
                     } @else {
                       <button class="btn-action btn-archive"
                               [disabled]="actionLoading()[m._id]"
                               (click)="doStatus(m._id, 'archived', $event)">
-                        &#128452; Archive
+                        <app-icon name="archive" [size]="15" /> Archive
                       </button>
                     }
 
@@ -125,7 +126,7 @@ import { INQUIRY_LABELS } from '../../../core/data/contact-options';
                     <button class="btn-action btn-delete"
                             [disabled]="actionLoading()[m._id]"
                             (click)="remove(m._id, $event)">
-                      &#128465; Delete
+                      <app-icon name="trash" [size]="15" /> Delete
                     </button>
                   </div>
                 </div>
@@ -135,9 +136,9 @@ import { INQUIRY_LABELS } from '../../../core/data/contact-options';
         </div>
         @if (pages() > 1) {
           <nav class="pager" aria-label="Messages pages">
-            <button type="button" class="refresh-btn" (click)="goPage(page() - 1)" [disabled]="page() <= 1 || loading()">&#8249; Newer</button>
+            <button type="button" class="refresh-btn" (click)="goPage(page() - 1)" [disabled]="page() <= 1 || loading()"><app-icon name="chevron-left" [size]="15" /> Newer</button>
             <span>Page {{ page() }} of {{ pages() }} · {{ total() }} messages</span>
-            <button type="button" class="refresh-btn" (click)="goPage(page() + 1)" [disabled]="page() >= pages() || loading()">Older &#8250;</button>
+            <button type="button" class="refresh-btn" (click)="goPage(page() + 1)" [disabled]="page() >= pages() || loading()">Older <app-icon name="chevron-right" [size]="15" /></button>
           </nav>
         }
       }
@@ -199,7 +200,7 @@ import { INQUIRY_LABELS } from '../../../core/data/contact-options';
     .expand-icon { font-size:var(--fs-xs); color:var(--clr-text-muted); }
 
     /* Status badges */
-    .status-badge { font-size:var(--fs-xs); font-weight:700; padding:.2rem .65rem; border-radius:999px; text-transform:uppercase; letter-spacing:.06em; white-space:nowrap; }
+    .status-badge { font-size:var(--fs-xs); font-weight:700; padding:.2rem .65rem; border-radius:999px; text-transform:capitalize; white-space:nowrap; }
     .status-new      { background:rgba(var(--clr-primary-rgb),.12); color:var(--clr-primary); }
     .status-read     { background:rgba(16,185,129,.12); color:#065f46; }
     .status-replied  { background:rgba(245,158,11,.12); color:#92400e; }
@@ -209,7 +210,7 @@ import { INQUIRY_LABELS } from '../../../core/data/contact-options';
     .msg-body { padding:1.25rem 1.5rem; border-top:1px solid rgba(0,0,0,.06); cursor:default; }
     .type-tag { font-size:var(--fs-xs); font-weight:600; padding:.15rem .5rem; border-radius:4px; background:var(--brand-50); color:var(--brand); }
     .msg-details { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:.5rem 1.5rem; margin:.75rem 0; padding:.75rem 1rem; background:var(--surface); border-radius:8px; }
-    .msg-details dt { font-size:var(--fs-xs); font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+    .msg-details dt { font-size:var(--fs-xs); font-weight:600; color:var(--muted); }
     .msg-details dd { margin:0; font-size:var(--fs-md); color:var(--ink); }
     .msg-subject { font-size:var(--fs-sm); color:var(--clr-text-muted); margin:0 0 .75rem; }
     .msg-text    { color:var(--clr-dark); line-height:1.75; margin:0 0 .75rem; font-size:var(--fs-md); white-space:pre-wrap; }

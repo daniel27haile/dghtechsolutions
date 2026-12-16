@@ -44,8 +44,6 @@ h1 { font-size: var(--fs-2xl); font-weight: 700; color: var(--clr-dark); margin:
 .card-heading {
   font-size: var(--fs-sm);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .07em;
   color: var(--clr-text-muted);
   margin-bottom: 1.25rem;
   padding-bottom: .75rem;
@@ -266,8 +264,6 @@ h1 { font-size: var(--fs-2xl); font-weight: 700; color: var(--clr-dark); margin:
 .bundle-item-meta {
   font-size: var(--fs-xs);
   color: var(--clr-text-muted, #6b7280);
-  text-transform: uppercase;
-  letter-spacing: .04em;
 }
 
 .content-item-hint {
@@ -399,8 +395,6 @@ h1 { font-size: var(--fs-2xl); font-weight: 700; color: var(--clr-dark); margin:
   display: inline-block;
   font-size: var(--fs-xs);
   font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: uppercase;
   background: rgba(37,99,235,.1);
   color: #1b5bd9;
   padding: .15rem .5rem;
