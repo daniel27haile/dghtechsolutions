@@ -66,11 +66,11 @@ export class AutosizeDirective implements AfterViewInit {
                 }
               </div>
               <div class="qe__actions">
-                <button type="button" class="qe__btn" [class.is-open]="answerShown(i)" (click)="toggleAnswer(i)"
+                <button type="button" class="qe__btn" (click)="toggleAnswer(i)"
                         [attr.aria-expanded]="answerShown(i)" [attr.aria-controls]="answerShown(i) ? 'qe-a' + i : null"
                         [attr.aria-label]="answerLabel(i)">
                   @if (!q.answer?.trim() && !answerShown(i)) { <app-icon name="plus" [size]="14" /> Answer }
-                  @else { {{ answerShown(i) ? 'Hide' : 'Answer' }} <app-icon class="qe__chev" name="chevron-down" [size]="14" /> }
+                  @else { {{ answerShown(i) ? 'Hide' : 'View answer' }} }
                 </button>
                 <button type="button" class="qe__icon" (click)="remove(i)" [attr.aria-label]="'Remove question ' + (i + 1)">
                   <app-icon name="x" [size]="16" />
@@ -154,8 +154,6 @@ export class AutosizeDirective implements AfterViewInit {
       font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--brand); cursor: pointer; white-space: nowrap;
     }
     .qe__btn:hover { background: var(--brand-50); }
-    .qe__chev { transition: transform .15s ease; }
-    .qe__btn.is-open .qe__chev { transform: rotate(180deg); }
     .qe__pager { display: flex; align-items: center; gap: .35rem; margin: 0 0 .6rem; }
     .qe__range { font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; padding: 0 .2rem; }
     .qe__nav {
