@@ -33,6 +33,7 @@ export interface IFollowUp {
   _id?: Types.ObjectId;
   recruiterName?: string;
   recruiterEmail?: string;
+  recruiterPhone?: string;
   contactMethod?: string;
   date: Date;
   notes?: string;
@@ -89,6 +90,7 @@ const followUpSchema = new Schema<IFollowUp>(
   {
     recruiterName:      { type: String, maxlength: 200 },
     recruiterEmail:     { type: String, maxlength: 200 },
+    recruiterPhone:     { type: String, maxlength: 40 },
     contactMethod:      { type: String, maxlength: 100 },
     date:               { type: Date, required: true },
     notes:              { type: String, maxlength: 2000 },

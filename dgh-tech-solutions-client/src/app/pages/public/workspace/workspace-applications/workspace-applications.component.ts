@@ -19,6 +19,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import { RoundQuestionsComponent } from './round-questions/round-questions.component';
 import { QuestionsEditorComponent } from './questions-editor/questions-editor.component';
 import { roundQuestions } from '../../../../core/utils/interview-questions';
+import { CONTACT_METHODS, caretAfterFormat, contactFields, emailError, formatPhone, knownMethod, phoneError, telHref } from '../../../../core/utils/contact';
 const ALL_STATUSES: ApplicationStatus[] = [
   'Preparing', 'Applied', 'Interview scheduled', 'Interviewed', 'Offer', 'Rejected', 'Withdrawn', 'No Response',
 ];
@@ -454,25 +455,43 @@ export function withSavedIds(local: AskedQuestion[], saved: AskedQuestion[]): As
                   <h4 class="sub-form-heading">{{ editingFollowUp() ? 'Edit Follow-Up' : 'Add Follow-Up' }}</h4>
                   <div class="form-grid form-grid--2">
                     <div class="form-field">
-                      <label class="form-label">Date <span class="req">*</span></label>
-                      <input class="form-input" type="date"
+                      <label class="form-label" for="fu-date">Date <span class="req">*</span></label>
+                      <input id="fu-date" class="form-input" type="date"
                              [value]="fuDate()" (input)="fuDate.set($any($event.target).value)" />
                     </div>
                     <div class="form-field">
-                      <label class="form-label">Contact method</label>
-                      <input class="form-input" type="text" placeholder="Email, LinkedIn, Phone..."
-                             [value]="fuMethod()" (input)="fuMethod.set($any($event.target).value)" />
+                      <label class="form-label" for="fu-method">Contact method</label>
+                      <select id="fu-method" class="form-input form-select" (change)="setFuMethod($any($event.target).value)">
+                        <option value="" [selected]="!fuMethod()">Not set</option>
+                        @for (m of fuMethodOptions(); track m) { <option [value]="m" [selected]="m === fuMethod()">{{ m }}</option> }
+                      </select>
                     </div>
-                    <div class="form-field">
-                      <label class="form-label">Recruiter name</label>
-                      <input class="form-input" type="text"
+                    <div class="form-field" [class.form-field--full]="!fuFields().email && !fuFields().phone">
+                      <label class="form-label" for="fu-name">Recruiter name</label>
+                      <input id="fu-name" class="form-input" type="text" autocomplete="off"
                              [value]="fuName()" (input)="fuName.set($any($event.target).value)" />
                     </div>
-                    <div class="form-field">
-                      <label class="form-label">Recruiter email</label>
-                      <input class="form-input" type="email"
-                             [value]="fuEmail()" (input)="fuEmail.set($any($event.target).value)" />
-                    </div>
+                    @if (fuFields().email) {
+                      <div class="form-field">
+                        <label class="form-label" for="fu-email">Recruiter email</label>
+                        <input id="fu-email" class="form-input" type="email" inputmode="email" autocomplete="off" placeholder="name@company.com"
+                               maxlength="200" [class.is-invalid]="fuEmailErr()" [attr.aria-invalid]="fuEmailErr() ? 'true' : null"
+                               [attr.aria-describedby]="fuEmailErr() ? 'fu-email-err' : null"
+                               [value]="fuEmail()" (input)="fuEmail.set($any($event.target).value)" (blur)="fuEmailTouched.set(true)" />
+                        @if (fuEmailErr()) { <p id="fu-email-err" class="field-error">{{ fuEmailErr() }}</p> }
+                      </div>
+                    }
+                    @if (fuFields().phone) {
+                      <div class="form-field">
+                        <label class="form-label" for="fu-phone">Recruiter phone</label>
+                        <input id="fu-phone" class="form-input" type="tel" inputmode="tel" autocomplete="off" placeholder="(206) 555-0123"
+                               maxlength="24" [class.is-invalid]="fuPhoneErr()" [attr.aria-invalid]="fuPhoneErr() ? 'true' : null"
+                               [attr.aria-describedby]="fuPhoneErr() ? 'fu-phone-err' : 'fu-phone-hint'"
+                               [value]="fuPhone()" (input)="onFuPhoneInput($event)" (blur)="fuPhoneTouched.set(true)" />
+                        @if (fuPhoneErr()) { <p id="fu-phone-err" class="field-error">{{ fuPhoneErr() }}</p> }
+                        @else { <p id="fu-phone-hint" class="field-hint">Outside the US and Canada, start with + and the country code.</p> }
+                      </div>
+                    }
                     <div class="form-field form-field--full">
                       <label class="form-label">Notes</label>
                       <textarea class="form-input form-textarea" rows="3"
@@ -517,9 +536,11 @@ export function withSavedIds(local: AskedQuestion[], saved: AskedQuestion[]): As
                           </button>
                         </div>
                       </div>
-                      @if (fu.recruiterName || fu.recruiterEmail) {
+                      @if (fu.recruiterName || fu.recruiterEmail || fu.recruiterPhone) {
                         <p class="followup-recruiter">
-                          {{ fu.recruiterName }}@if (fu.recruiterEmail) { &nbsp;·&nbsp;{{ fu.recruiterEmail }} }
+                          @if (fu.recruiterName) { <span>{{ fu.recruiterName }}</span> }
+                          @if (fu.recruiterEmail) { <a [href]="'mailto:' + fu.recruiterEmail">{{ fu.recruiterEmail }}</a> }
+                          @if (fu.recruiterPhone) { <a [href]="tel(fu.recruiterPhone)">{{ fu.recruiterPhone }}</a> }
                         </p>
                       }
                       @if (fu.notes) { <p class="followup-notes">{{ fu.notes }}</p> }
@@ -996,9 +1017,12 @@ export function withSavedIds(local: AskedQuestion[], saved: AskedQuestion[]): As
     .followup-future   { font-size: var(--fs-sm); color: #d97706; margin-left: auto; }
 
     .followup-recruiter {
+      display: flex; flex-wrap: wrap; gap: .2rem 1rem;
       color: #6b7280;
       font-size: var(--fs-md);
       margin: 0 0 0.3rem;
+      a { color: var(--brand); text-decoration: none; overflow-wrap: anywhere; }
+      a:hover { text-decoration: underline; }
     }
 
     .followup-notes {
@@ -1085,6 +1109,10 @@ export function withSavedIds(local: AskedQuestion[], saved: AskedQuestion[]): As
     .form-input::placeholder { color: var(--muted); }
 
     .form-textarea { resize: vertical; min-height: 80px; }
+    .form-input.is-invalid { border-color: #dc2626; }
+    .form-input.is-invalid:focus { box-shadow: 0 0 0 3px rgba(220, 38, 38, .12); }
+    .field-error { margin: .3rem 0 0; font-size: var(--fs-sm); color: #b91c1c; }
+    .field-hint { margin: .3rem 0 0; font-size: var(--fs-xs); color: var(--muted); }
 
     .form-error {
       color: #dc2626;
@@ -1426,6 +1454,23 @@ export class WorkspaceApplicationsComponent implements OnInit {
   fuMethod          = signal('');
   fuName            = signal('');
   fuEmail           = signal('');
+  fuPhone           = signal('');
+  fuEmailTouched    = signal(false);
+  fuPhoneTouched    = signal(false);
+  /** Save was pressed: every shown field shows its error. */
+  fuSubmitted       = signal(false);
+  /** Which recruiter fields the contact method uses. Hidden fields are not checked or sent. */
+  readonly fuFields = computed(() => contactFields(this.fuMethod()));
+  /** The list, plus an older free-text method being edited (so it is not lost). */
+  readonly fuMethodOptions = computed<string[]>(() => {
+    const m = this.fuMethod();
+    return m && !(CONTACT_METHODS as readonly string[]).includes(m) ? [...CONTACT_METHODS, m] : [...CONTACT_METHODS];
+  });
+  readonly fuEmailErr = computed(() =>
+    this.fuFields().email && (this.fuEmailTouched() || this.fuSubmitted()) ? emailError(this.fuEmail()) : null);
+  readonly fuPhoneErr = computed(() =>
+    this.fuFields().phone && (this.fuPhoneTouched() || this.fuSubmitted()) ? phoneError(this.fuPhone()) : null);
+  readonly tel = telHref;
   fuNotes           = signal('');
   fuFutureDate      = signal('');
 
@@ -1859,6 +1904,7 @@ export class WorkspaceApplicationsComponent implements OnInit {
     this.editingFollowUp.set(null);
     this.fuDate.set(''); this.fuMethod.set(''); this.fuName.set('');
     this.fuEmail.set(''); this.fuNotes.set(''); this.fuFutureDate.set('');
+    this.fuPhone.set(''); this.resetFuChecks();
     this.subFormError.set('');
     this.followUpFormOpen.set(true);
     this.closeRoundForm();
@@ -1867,9 +1913,11 @@ export class WorkspaceApplicationsComponent implements OnInit {
   openEditFollowUp(fu: FollowUp): void {
     this.editingFollowUp.set(fu);
     this.fuDate.set(fu.date.substring(0, 10));
-    this.fuMethod.set(fu.contactMethod ?? '');
+    this.fuMethod.set(knownMethod(fu.contactMethod, fu.recruiterEmail, fu.recruiterPhone));
     this.fuName.set(fu.recruiterName ?? '');
     this.fuEmail.set(fu.recruiterEmail ?? '');
+    this.fuPhone.set(fu.recruiterPhone ? formatPhone(fu.recruiterPhone) : '');
+    this.resetFuChecks();
     this.fuNotes.set(fu.notes ?? '');
     this.fuFutureDate.set(fu.futureFollowUpDate ? fu.futureFollowUpDate.substring(0, 10) : '');
     this.subFormError.set('');
@@ -1879,15 +1927,53 @@ export class WorkspaceApplicationsComponent implements OnInit {
 
   cancelFollowUpForm(): void { this.followUpFormOpen.set(false); this.editingFollowUp.set(null); }
 
+  private resetFuChecks(): void {
+    this.fuEmailTouched.set(false);
+    this.fuPhoneTouched.set(false);
+    this.fuSubmitted.set(false);
+  }
+
+  /** A new method shows its own fields; values typed in fields that hide stay until saving, then are left out. */
+  setFuMethod(method: string): void {
+    this.fuMethod.set(method);
+    this.fuSubmitted.set(false);
+  }
+
+  /** Formats the phone number as it is typed, keeping the cursor after the same digit. */
+  onFuPhoneInput(e: Event): void {
+    const el = e.target as HTMLInputElement;
+    const caret = el.selectionStart ?? el.value.length;
+    const digitsBefore = el.value.slice(0, caret).replace(/\D/g, '').length;
+    const formatted = formatPhone(el.value);
+    this.fuPhone.set(formatted);
+    if (el.value !== formatted) {
+      el.value = formatted;
+      const pos = caretAfterFormat(formatted, digitsBefore);
+      el.setSelectionRange(pos, pos);
+    }
+  }
+
   submitFollowUp(): void {
     if (!this.fuDate()) { this.subFormError.set('Date is required.'); return; }
+    const shown = this.fuFields();
+    this.fuSubmitted.set(true);
+    const firstBad = shown.email && emailError(this.fuEmail()) ? 'fu-email' : shown.phone && phoneError(this.fuPhone()) ? 'fu-phone' : null;
+    if (firstBad) {
+      this.subFormError.set('');
+      document.getElementById(firstBad)?.focus();
+      return;
+    }
     this.subFormError.set('');
     this.saving.set(true);
+    const isEdit = !!this.editingFollowUp();
+    // Fields the method does not use are not sent; when editing, they are cleared instead.
+    const contact = (show: boolean, value: string) => (show && value.trim()) || (isEdit ? '' : undefined);
     const data: Partial<FollowUp> = {
       date: this.fuDate(),
-      contactMethod: this.fuMethod() || undefined,
+      contactMethod: this.fuMethod() || (isEdit ? '' : undefined),
       recruiterName: this.fuName() || undefined,
-      recruiterEmail: this.fuEmail() || undefined,
+      recruiterEmail: contact(shown.email, this.fuEmail()),
+      recruiterPhone: contact(shown.phone, this.fuPhone()),
       notes: this.fuNotes() || undefined,
       futureFollowUpDate: this.fuFutureDate() || undefined,
     };

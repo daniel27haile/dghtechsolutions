@@ -193,16 +193,43 @@ export const deleteInterviewRound = async (req: Request, res: Response, next: Ne
 
 // ── Follow-Ups ───────────────────────────────────────────────────────────────
 
+const EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+
+/**
+ * Recruiter email and phone from a request body, checked: only the ones present, trimmed;
+ * an empty string means "clear it". Returns an error message instead when one is malformed.
+ */
+export function followUpContact(body: any): { recruiterEmail?: string; recruiterPhone?: string } | string {
+  const out: { recruiterEmail?: string; recruiterPhone?: string } = {};
+  const { recruiterEmail, recruiterPhone } = body ?? {};
+  if (recruiterEmail !== undefined && recruiterEmail !== null) {
+    const v = String(recruiterEmail).trim();
+    if (v && (!EMAIL.test(v) || v.length > 200)) return 'Enter a valid recruiter email address.';
+    out.recruiterEmail = v;
+  }
+  if (recruiterPhone !== undefined && recruiterPhone !== null) {
+    const v = String(recruiterPhone).trim();
+    const digits = v.replace(/\D/g, '').length;
+    if (v && (!/^\+?[\d\s().-]+$/.test(v) || digits < 7 || digits > 15 || v.length > 40)) return 'Enter a valid recruiter phone number.';
+    out.recruiterPhone = v;
+  }
+  return out;
+}
+
+const stripEmpty = (o: Record<string, string | undefined>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v));
+
 export const addFollowUp = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const app = await JobApplication.findOne({ _id: req.params.id, userId: ownerId(req) });
     if (!app) { res.status(404).json({ success: false, message: 'Application not found.' }); return; }
-    const { recruiterName, recruiterEmail, contactMethod, date, notes, futureFollowUpDate } = req.body;
+    const { recruiterName, contactMethod, date, notes, futureFollowUpDate } = req.body;
     if (!date) {
       res.status(400).json({ success: false, message: 'Date is required.' });
       return;
     }
-    app.followUps.push({ recruiterName, recruiterEmail, contactMethod, date, notes, futureFollowUpDate } as any);
+    const contact = followUpContact(req.body);
+    if (typeof contact === 'string') { res.status(400).json({ success: false, message: contact }); return; }
+    app.followUps.push({ recruiterName, contactMethod, date, notes, futureFollowUpDate, ...stripEmpty(contact) } as any);
     await app.save();
     res.status(201).json({ success: true, data: toClient(app) });
   } catch (err) { next(err); }
@@ -214,9 +241,13 @@ export const updateFollowUp = async (req: Request, res: Response, next: NextFunc
     if (!app) { res.status(404).json({ success: false, message: 'Application not found.' }); return; }
     const fu = app.followUps.id(req.params.fid);
     if (!fu) { res.status(404).json({ success: false, message: 'Follow-up not found.' }); return; }
-    const { recruiterName, recruiterEmail, contactMethod, date, notes, futureFollowUpDate } = req.body;
+    const { recruiterName, contactMethod, date, notes, futureFollowUpDate } = req.body;
+    const contact = followUpContact(req.body);
+    if (typeof contact === 'string') { res.status(400).json({ success: false, message: contact }); return; }
     if (recruiterName !== undefined) fu.recruiterName = recruiterName;
-    if (recruiterEmail !== undefined) fu.recruiterEmail = recruiterEmail;
+    // An empty string clears a field (the learner switched to a method that does not use it).
+    if (contact.recruiterEmail !== undefined) fu.recruiterEmail = contact.recruiterEmail || undefined;
+    if (contact.recruiterPhone !== undefined) fu.recruiterPhone = contact.recruiterPhone || undefined;
     if (contactMethod !== undefined) fu.contactMethod = contactMethod;
     if (date !== undefined) fu.date = date;
     if (notes !== undefined) fu.notes = notes;

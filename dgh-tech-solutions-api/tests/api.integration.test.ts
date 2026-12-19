@@ -322,6 +322,29 @@ test('job applications: a logged round keeps its questions as a list, each with 
   assert.equal(notList.status, 400);
 });
 
+test('job applications: follow-ups keep a checked recruiter email and phone, and clear the one no longer used', { skip }, async () => {
+  const a = await api('POST', '/job-applications', tokens.visitor, { company: 'Contoso', jobTitle: 'Engineer', status: 'Applied' });
+  const id = a.body.data._id;
+  const day = new Date().toISOString().slice(0, 10);
+
+  const bad = await api('POST', `/job-applications/${id}/follow-ups`, tokens.visitor, { date: day, contactMethod: 'Email', recruiterEmail: 'not-an-email' });
+  assert.equal(bad.status, 400);
+  const badPhone = await api('POST', `/job-applications/${id}/follow-ups`, tokens.visitor, { date: day, contactMethod: 'Phone', recruiterPhone: '12ab' });
+  assert.equal(badPhone.status, 400);
+
+  let r = await api('POST', `/job-applications/${id}/follow-ups`, tokens.visitor,
+    { date: day, contactMethod: 'Email and phone', recruiterEmail: ' jane@contoso.com ', recruiterPhone: '(206) 555-0123' });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const fu = r.body.data.followUps[0];
+  assert.equal(fu.recruiterEmail, 'jane@contoso.com');
+  assert.equal(fu.recruiterPhone, '(206) 555-0123');
+
+  r = await api('PATCH', `/job-applications/${id}/follow-ups/${fu._id}`, tokens.visitor, { contactMethod: 'Phone', recruiterEmail: '', recruiterPhone: '+44 20 7946 0958' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.data.followUps[0].recruiterEmail, undefined, 'the email is cleared');
+  assert.equal(r.body.data.followUps[0].recruiterPhone, '+44 20 7946 0958');
+});
+
 test('job applications: interview rounds drive the stage (scheduled → interviewed), Offer is never overridden', { skip }, async () => {
   const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
   const a = await api('POST', '/job-applications', tokens.visitor, { company: 'Stripe', jobTitle: 'Engineer', status: 'Applied' });

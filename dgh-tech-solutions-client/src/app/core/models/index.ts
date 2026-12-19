@@ -514,6 +514,7 @@ export interface FollowUp {
   _id?: string;
   recruiterName?: string;
   recruiterEmail?: string;
+  recruiterPhone?: string;
   contactMethod?: string;
   date: string;
   notes?: string;
