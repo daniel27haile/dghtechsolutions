@@ -420,13 +420,19 @@ export function withSavedIds(local: AskedQuestion[], saved: AskedQuestion[]): As
                           }
                           @if (round.questions) { <p class="timeline-meta"><strong>To prepare:</strong> {{ round.questions }}</p> }
                           @let saved = askedByRound().get(round._id!) ?? [];
-                          @if (saved.length) { <app-round-questions [questions]="saved" /> }
+                          @if (saved.length) {
+                            <app-round-questions [questions]="saved" [editable]="cardEditable(round)" [saveState]="cardSaveFor(round)"
+                                                 (answerChange)="onCardAnswer(round, $event)" (commit)="saveCard()" (retry)="retryCard()" />
+                          }
                           <button class="btn-log" (click)="openLogRound(round)">{{ saved.length ? 'Finish logging' : 'Log how it went' }}</button>
                         } @else if (round.status === 'completed') {
                           @let asked = askedByRound().get(round._id!) ?? [];
                           @if (round.outcome) { <p class="timeline-meta"><strong>Outcome:</strong> {{ round.outcome }}</p> }
                           @if (round.lessonsLearned) { <p class="timeline-meta"><strong>Lessons:</strong> {{ round.lessonsLearned }}</p> }
-                          @if (asked.length) { <app-round-questions [questions]="asked" /> }
+                          @if (asked.length) {
+                            <app-round-questions [questions]="asked" [editable]="cardEditable(round)" [saveState]="cardSaveFor(round)"
+                                                 (answerChange)="onCardAnswer(round, $event)" (commit)="saveCard()" (retry)="retryCard()" />
+                          }
                           @if (!asked.length && !round.outcome && !round.lessonsLearned) { <p class="timeline-meta">No notes yet.</p> }
                         }
                       </div>
@@ -1340,7 +1346,75 @@ export class WorkspaceApplicationsComponent implements OnInit {
   /** Questions asked (a completed round), each with an optional answer. */
   rAsked         = signal<AskedQuestion[]>([]);
   /** Each completed round's questions; rounds logged as text are read one per line. */
-  readonly askedByRound = computed(() => new Map((this.selected()?.interviewRounds ?? []).map(r => [r._id!, roundQuestions(r)])));
+  readonly askedByRound = computed(() => {
+    const draft = this.cardDraft();
+    return new Map((this.selected()?.interviewRounds ?? []).map(r => [r._id!, draft && draft.roundId === r._id ? draft.list : roundQuestions(r)]));
+  });
+
+  // ── Answers added on the round card save as you type ──────────────────────
+  /** Answers typed on a round card and not saved yet (shown at once, saved after a pause). */
+  readonly cardDraft = signal<{ appId: string; roundId: string; list: AskedQuestion[] } | null>(null);
+  readonly cardSave = signal<{ roundId: string; state: 'idle' | 'saving' | 'saved' | 'error' } | null>(null);
+  private cardDirty = false;
+  private cardInFlight = false;
+  private cardTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** A round being edited in the form is answered there, not on its card. */
+  cardEditable(round: InterviewRound): boolean {
+    return !(this.roundFormOpen() && this.editingRound()?._id === round._id);
+  }
+
+  cardSaveFor(round: InterviewRound): 'idle' | 'saving' | 'saved' | 'error' {
+    const s = this.cardSave();
+    return s && s.roundId === round._id ? s.state : 'idle';
+  }
+
+  onCardAnswer(round: InterviewRound, e: { index: number; answer: string }): void {
+    const app = this.selected();
+    if (!app?._id || !round._id) return;
+    const draft = this.cardDraft();
+    if (draft && draft.roundId !== round._id) this.saveCard();          // another round: save that one first
+    const base = this.cardDraft()?.roundId === round._id ? this.cardDraft()!.list : roundQuestions(round);
+    const list = base.map((q, k) => (k === e.index ? { ...q, answer: e.answer } : q));
+    this.cardDraft.set({ appId: app._id, roundId: round._id, list });
+    this.cardDirty = true;
+    if (this.cardSave()?.state !== 'saving') this.cardSave.set({ roundId: round._id, state: 'idle' });
+    clearTimeout(this.cardTimer);
+    this.cardTimer = setTimeout(() => this.saveCard(), ASKED_SAVE_DELAY_MS);
+  }
+
+  retryCard(): void { this.cardDirty = true; this.saveCard(); }
+
+  saveCard(): void {
+    clearTimeout(this.cardTimer);
+    const draft = this.cardDraft();
+    if (!draft || !this.cardDirty || this.cardInFlight) return;
+    this.cardDirty = false;
+    this.cardInFlight = true;
+    this.cardSave.set({ roundId: draft.roundId, state: 'saving' });
+    const seq = ++this.roundWriteSeq;
+    const round = this.applications().find(a => a._id === draft.appId)?.interviewRounds.find(r => r._id === draft.roundId);
+    // A round logged as text keeps its questions in the list from now on.
+    const legacyText = round && !round.askedQuestions?.length && round.status === 'completed' ? { questions: '' } : {};
+    this.workspaceSvc.updateInterviewRound(draft.appId, draft.roundId, { askedQuestions: cleanAsked(draft.list), ...legacyText } as Partial<InterviewRound>).subscribe({
+      next: (r) => {
+        this.cardInFlight = false;
+        const updated = r.data!;
+        if (seq === this.roundWriteSeq) {
+          this.applications.update(list => list.map(a => (a._id === updated._id ? updated : a)));
+          if (this.selected()?._id === updated._id) this.selected.set(updated);
+        }
+        this.cardSave.set({ roundId: draft.roundId, state: this.cardDirty ? 'idle' : 'saved' });
+        if (this.cardDirty) { this.saveCard(); return; }
+        if (this.cardDraft() === draft) this.cardDraft.set(null);     // the saved round now shows the same answers
+      },
+      error: () => {
+        this.cardInFlight = false;
+        this.cardDirty = true;
+        this.cardSave.set({ roundId: draft.roundId, state: 'error' });
+      },
+    });
+  }
   rOutcome       = signal('');
   rLessons       = signal('');
   subFormError   = signal('');
@@ -1408,7 +1482,7 @@ export class WorkspaceApplicationsComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
-  private readonly saveOnLeave = this.destroyRef.onDestroy(() => this.saveAsked());
+  private readonly saveOnLeave = this.destroyRef.onDestroy(() => { this.saveAsked(); this.saveCard(); });
   private pendingAppId: string | null = null;
 
   private applyFocus(): void {
@@ -1438,6 +1512,7 @@ export class WorkspaceApplicationsComponent implements OnInit {
 
   selectApp(app: JobApplication): void {
     this.closeRoundForm();
+    this.saveCard();
     this.selected.set(app);
     this.appFormOpen.set(false);
     this.followUpFormOpen.set(false);
@@ -1607,6 +1682,12 @@ export class WorkspaceApplicationsComponent implements OnInit {
   }
 
   private fillRoundForm(round: InterviewRound | null, status: InterviewRoundStatus): void {
+    const draft = this.cardDraft();
+    if (round && draft && draft.roundId === round._id) {
+      // Answers typed on the card are part of this round: start the form from them and save them.
+      round = { ...round, askedQuestions: draft.list };
+      this.saveCard();
+    }
     this.rDate.set(round?.date?.substring(0, 10) ?? '');
     this.rTime.set(round?.time ?? '');
     this.rType.set(round?.type ?? '');

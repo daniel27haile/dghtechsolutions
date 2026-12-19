@@ -61,4 +61,54 @@ describe('RoundQuestionsComponent', () => {
     expect(el().querySelector('.rq__search')).toBeNull();
     expect(el().querySelector('.rq__pager')).toBeNull();
   });
+
+  describe('answering on the card', () => {
+    let changes: { index: number; answer: string }[];
+    let commits: number;
+    function renderEditable(questions: AskedQuestion[]): void {
+      render(questions);
+      changes = []; commits = 0;
+      fixture.componentInstance.answerChange.subscribe(e => changes.push(e));
+      fixture.componentInstance.commit.subscribe(() => commits++);
+      fixture.componentRef.setInput('editable', true);
+      fixture.detectChanges();
+    }
+    const ten = () => Array.from({ length: 10 }, (_, i) => ({ question: `Q${i + 1}`, ...(i < 2 ? { answer: `A${i + 1}` } : {}) }));
+
+    it('offers Add answer only when editable', () => {
+      render([{ question: 'Q1' }]);
+      expect(el().querySelector('.rq__add-btn')).toBeNull();
+      fixture.componentRef.setInput('editable', true); fixture.detectChanges();
+      expect(el().querySelector('.rq__add-btn')).not.toBeNull();
+    });
+
+    it('filters to the questions that still need an answer', () => {
+      renderEditable(ten());
+      const chips = Array.from(el().querySelectorAll<HTMLButtonElement>('.rq__chip'));
+      expect(chips.map(c => c.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['All 10', 'Needs an answer 8', 'Answered 2']);
+      chips[1].click(); fixture.detectChanges();
+      expect(texts()).toEqual(['Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8', 'Q9', 'Q10']);
+    });
+
+    it('reports typing, saves on Done, and Save and next moves to the next open question', () => {
+      renderEditable(ten());
+      click('.rq__add-btn');                                  // Q3
+      const box = el().querySelector<HTMLTextAreaElement>('.rq__input')!;
+      box.value = 'A3'; box.dispatchEvent(new Event('input')); fixture.detectChanges();
+      expect(changes).toEqual([{ index: 2, answer: 'A3' }]);
+      click('.rq__next');
+      expect(commits).toBe(1);
+      expect(el().querySelector<HTMLTextAreaElement>('.rq__input')!.getAttribute('aria-label')).toBe('Answer to question 4');
+      click('.rq__done');
+      expect(commits).toBe(2);
+      expect(el().querySelector('.rq__input')).toBeNull();
+    });
+
+    it('edits a saved answer from its answer view', () => {
+      renderEditable(ten());
+      click('.rq__ans-btn');
+      click('.rq__edit-btn');
+      expect(el().querySelector<HTMLTextAreaElement>('.rq__input')!.value).toBe('A1');
+    });
+  });
 });
