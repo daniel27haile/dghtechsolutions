@@ -26,6 +26,26 @@ const ALL_STATUSES: ApplicationStatus[] = [
 type FilterPeriod    = 'all' | 'week' | 'month' | 'year';
 type FilterDateField = 'application' | 'interview';
 
+/** Pause in typing before questions and answers save. */
+export const ASKED_SAVE_DELAY_MS = 900;
+
+/** Questions to send: blank ones dropped, text trimmed, empty answers left out. */
+export function cleanAsked(list: AskedQuestion[]): AskedQuestion[] {
+  return list
+    .filter(q => q.question.trim())
+    .map(q => ({ ...(q._id ? { _id: q._id } : {}), question: q.question.trim(), ...(q.answer?.trim() ? { answer: q.answer.trim() } : {}) }));
+}
+
+/** The local list with ids from the saved one (blank local questions were not sent, so they are skipped). */
+export function withSavedIds(local: AskedQuestion[], saved: AskedQuestion[]): AskedQuestion[] {
+  let k = 0;
+  return local.map(q => {
+    if (!q.question.trim()) return q;
+    const id = saved[k++]?._id;
+    return id && q._id !== id ? { ...q, _id: id } : q;
+  });
+}
+
 @Component({
   selector: 'app-workspace-applications',
   standalone: true,
@@ -348,7 +368,8 @@ type FilterDateField = 'application' | 'interview';
                                [value]="rLessons()" (input)="rLessons.set($any($event.target).value)" />
                       </div>
                       <div class="form-field form-field--full">
-                        <app-questions-editor [(items)]="rAsked" />
+                        <app-questions-editor [(items)]="rAsked" [saveState]="askedTarget() ? askedSave() : 'off'"
+                                              (edited)="onAskedEdited()" (focusout)="saveAsked()" (commit)="saveAsked()" (retry)="retryAsked()" />
                       </div>
                     } @else if (rStatus() === 'scheduled') {
                       <div class="form-field form-field--full">
@@ -398,7 +419,9 @@ type FilterDateField = 'application' | 'interview';
                             <p class="round-due">This interview date has passed. How did it go?</p>
                           }
                           @if (round.questions) { <p class="timeline-meta"><strong>To prepare:</strong> {{ round.questions }}</p> }
-                          <button class="btn-log" (click)="openLogRound(round)">Log how it went</button>
+                          @let saved = askedByRound().get(round._id!) ?? [];
+                          @if (saved.length) { <app-round-questions [questions]="saved" /> }
+                          <button class="btn-log" (click)="openLogRound(round)">{{ saved.length ? 'Finish logging' : 'Log how it went' }}</button>
                         } @else if (round.status === 'completed') {
                           @let asked = askedByRound().get(round._id!) ?? [];
                           @if (round.outcome) { <p class="timeline-meta"><strong>Outcome:</strong> {{ round.outcome }}</p> }
@@ -1385,6 +1408,7 @@ export class WorkspaceApplicationsComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private readonly saveOnLeave = this.destroyRef.onDestroy(() => this.saveAsked());
   private pendingAppId: string | null = null;
 
   private applyFocus(): void {
@@ -1413,9 +1437,9 @@ export class WorkspaceApplicationsComponent implements OnInit {
   }
 
   selectApp(app: JobApplication): void {
+    this.closeRoundForm();
     this.selected.set(app);
     this.appFormOpen.set(false);
-    this.roundFormOpen.set(false);
     this.followUpFormOpen.set(false);
     this.mobileShowDetail.set(true);
   }
@@ -1590,6 +1614,9 @@ export class WorkspaceApplicationsComponent implements OnInit {
     this.rDifficulty.set(round?.difficulty ?? '');
     this.rQuestions.set(round?.questions ?? '');
     this.rAsked.set(round ? roundQuestions(round).map(q => ({ ...q })) : []);
+    this.askedTarget.set(round?._id && this.selected()?._id ? { appId: this.selected()!._id!, roundId: round._id } : null);
+    this.askedSave.set('idle');
+    this.askedDirty = false;
     this.rOutcome.set(round?.outcome ?? '');
     this.rLessons.set(round?.lessonsLearned ?? '');
     this.subFormError.set('');
@@ -1609,12 +1636,90 @@ export class WorkspaceApplicationsComponent implements OnInit {
     return !!d && d < startOfToday();
   }
 
-  cancelRoundForm(): void { this.roundFormOpen.set(false); this.editingRound.set(null); }
+  cancelRoundForm(): void { this.closeRoundForm(); this.editingRound.set(null); }
+
+  /** Closing the form saves questions and answers typed since the last save. */
+  private closeRoundForm(): void {
+    this.saveAsked();
+    this.askedTarget.set(null);
+    this.roundFormOpen.set(false);
+  }
+
+  // ── Questions and answers save as you type ─────────────────────────────────
+  // Only for a round that already exists (logging or editing it). A new round is saved by Save Round.
+
+  /** The round whose questions are being edited, or null when there is nothing to save to yet. */
+  readonly askedTarget = signal<{ appId: string; roundId: string } | null>(null);
+  readonly askedSave = signal<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  private askedDirty = false;
+  private askedInFlight = false;
+  private askedTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Save Round was pressed while a save was running: it runs when that save ends. */
+  private submitWhenSaved = false;
+  /** Bumped by every write to a round, so an older reply never replaces a newer one on screen. */
+  private roundWriteSeq = 0;
+
+  /** A pause in typing saves; leaving the questions saves at once (focusout). */
+  onAskedEdited(): void {
+    if (!this.askedTarget()) return;
+    this.askedDirty = true;
+    if (this.askedSave() !== 'saving') this.askedSave.set('idle');
+    clearTimeout(this.askedTimer);
+    this.askedTimer = setTimeout(() => this.saveAsked(), ASKED_SAVE_DELAY_MS);
+  }
+
+  retryAsked(): void { this.askedDirty = true; this.saveAsked(); }
+
+  saveAsked(): void {
+    clearTimeout(this.askedTimer);
+    const target = this.askedTarget();
+    if (!target || !this.askedDirty) return;
+    if (this.askedInFlight) return;               // runs again when the current save ends
+    this.askedDirty = false;
+    this.askedInFlight = true;
+    this.askedSave.set('saving');
+    const seq = ++this.roundWriteSeq;
+    const local = this.rAsked();
+    this.workspaceSvc.updateInterviewRound(target.appId, target.roundId, { askedQuestions: cleanAsked(local) } as Partial<InterviewRound>).subscribe({
+      next: (r) => {
+        this.askedInFlight = false;
+        const updated = r.data!;
+        if (seq === this.roundWriteSeq) {
+          this.applications.update(list => list.map(a => (a._id === updated._id ? updated : a)));
+          if (this.selected()?._id === updated._id) this.selected.set(updated);
+        }
+        // New questions get their ids, so later saves keep them (only when nothing changed meanwhile).
+        if (!this.askedDirty && this.rAsked() === local && this.askedTarget()?.roundId === target.roundId) {
+          const saved = updated.interviewRounds.find(x => x._id === target.roundId)?.askedQuestions ?? [];
+          this.rAsked.set(withSavedIds(local, saved));
+        }
+        this.askedSave.set(this.askedDirty ? 'idle' : 'saved');
+        this.afterAskedSave();
+      },
+      error: () => {
+        this.askedInFlight = false;
+        this.askedDirty = true;
+        this.askedSave.set('error');
+        // Save Round was waiting: it sends every question itself, so it goes ahead.
+        if (this.submitWhenSaved) { this.submitWhenSaved = false; this.submitRound(); }
+      },
+    });
+  }
+
+  private afterAskedSave(): void {
+    if (this.submitWhenSaved) { this.submitWhenSaved = false; this.submitRound(); return; }
+    if (this.askedDirty && this.askedTarget()) this.saveAsked();
+  }
 
   submitRound(): void {
     if (!this.rDate()) { this.subFormError.set('Choose the interview date.'); return; }
     if (this.rStatus() === 'completed' && !this.rDifficulty()) { this.subFormError.set('Choose how difficult it was.'); return; }
     this.subFormError.set('');
+    // The form sends every question, so a pending autosave is not needed; a running one finishes first.
+    clearTimeout(this.askedTimer);
+    this.askedDirty = false;
+    if (this.askedInFlight) { this.submitWhenSaved = true; this.saving.set(true); return; }
+    this.roundWriteSeq++;
     this.saving.set(true);
     const done = this.rStatus() === 'completed';
     const data = {
@@ -1626,7 +1731,7 @@ export class WorkspaceApplicationsComponent implements OnInit {
       // Done: the questions asked go in the list (older text questions move into it).
       // Scheduled: the text is topics to prepare. Canceled: both stay as they were.
       questions: this.rStatus() === 'cancelled' ? (this.editingRound()?.questions ?? '') : done ? '' : this.rQuestions().trim(),
-      ...(done ? { askedQuestions: this.rAsked().filter(q => q.question.trim()) } : {}),
+      ...(done ? { askedQuestions: cleanAsked(this.rAsked()) } : {}),
       outcome: done ? this.rOutcome().trim() : '',
       lessonsLearned: done ? this.rLessons().trim() : '',
     } as unknown as Partial<InterviewRound>;
@@ -1675,7 +1780,7 @@ export class WorkspaceApplicationsComponent implements OnInit {
     this.fuEmail.set(''); this.fuNotes.set(''); this.fuFutureDate.set('');
     this.subFormError.set('');
     this.followUpFormOpen.set(true);
-    this.roundFormOpen.set(false);
+    this.closeRoundForm();
   }
 
   openEditFollowUp(fu: FollowUp): void {
@@ -1688,7 +1793,7 @@ export class WorkspaceApplicationsComponent implements OnInit {
     this.fuFutureDate.set(fu.futureFollowUpDate ? fu.futureFollowUpDate.substring(0, 10) : '');
     this.subFormError.set('');
     this.followUpFormOpen.set(true);
-    this.roundFormOpen.set(false);
+    this.closeRoundForm();
   }
 
   cancelFollowUpForm(): void { this.followUpFormOpen.set(false); this.editingFollowUp.set(null); }

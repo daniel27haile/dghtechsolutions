@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, Directive, ElementRef, HostListener, Injector, afterNextRender, computed, inject, model, signal, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, Directive, ElementRef, HostListener, Injector, afterNextRender, computed, inject, input, model, output, signal, viewChild } from '@angular/core';
 import { ASKED_QUESTION_LIMITS, AskedQuestion } from '../../../../../core/models';
 import { parseQuestionLines } from '../../../../../core/utils/interview-questions';
 import { IconComponent } from '../../../../../shared/components/icon/icon.component';
@@ -34,6 +34,16 @@ export class AutosizeDirective implements AfterViewInit {
         @if (items().length) {
           <span class="qe__meta">{{ items().length }} {{ items().length === 1 ? 'question' : 'questions' }}@if (answered()) {, {{ answered() }} with {{ answered() === 1 ? 'an answer' : 'answers' }}}</span>
         }
+        @if (saveState() !== 'off') {
+          <span class="qe__save" [class.is-error]="saveState() === 'error'" role="status" aria-live="polite">
+            @switch (saveState()) {
+              @case ('saving') { Saving… }
+              @case ('saved') { <app-icon name="check" [size]="14" /> Saved }
+              @case ('error') { Couldn’t save. <button type="button" class="qe__retry" (click)="retry.emit()">Try again</button> }
+              @default { Saves as you type }
+            }
+          </span>
+        }
       </div>
 
       @if (items().length) {
@@ -48,7 +58,11 @@ export class AutosizeDirective implements AfterViewInit {
                 @if (answerShown(i)) {
                   <textarea appAutosize class="qe__input qe__answer" rows="2" [id]="'qe-a' + i" [attr.aria-label]="'Answer to question ' + (i + 1)" [maxLength]="limits.answer"
                             placeholder="What you answered, or a better answer to remember"
-                            [value]="q.answer ?? ''" (input)="setAnswer(i, $any($event.target).value)"></textarea>
+                            [value]="q.answer ?? ''" (input)="setAnswer(i, $any($event.target).value)"
+                            (keydown.meta.enter)="doneAnswer(i, $event)" (keydown.control.enter)="doneAnswer(i, $event)"></textarea>
+                  <div class="qe__answer-foot">
+                    <button type="button" class="qe__done" (click)="doneAnswer(i)">Done</button>
+                  </div>
                 }
               </div>
               <div class="qe__actions">
@@ -111,6 +125,9 @@ export class AutosizeDirective implements AfterViewInit {
     .qe__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .6rem; margin-bottom: .45rem; }
     .qe__label { font-size: var(--fs-md); font-weight: 600; color: #374151; }
     .qe__meta { font-size: var(--fs-sm); color: var(--muted); }
+    .qe__save { display: inline-flex; align-items: center; gap: .25rem; margin-left: auto; font-size: var(--fs-sm); color: var(--muted); }
+    .qe__save.is-error { color: #b91c1c; }
+    .qe__retry { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--brand); text-decoration: underline; cursor: pointer; }
 
     .qe__list { list-style: none; margin: 0 0 .5rem; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
     .qe__row { display: flex; align-items: flex-start; gap: .5rem; padding: .5rem .6rem; }
@@ -124,6 +141,13 @@ export class AutosizeDirective implements AfterViewInit {
     .qe__input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(var(--brand-rgb), .12); }
     .qe__answer { background: var(--surface); line-height: var(--lh-body); }
     .qe__answer:focus { background: #fff; }
+    .qe__answer-foot { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; margin-top: -.1rem; }
+    .qe__done {
+      height: 28px; padding: 0 .75rem; border: 0; border-radius: 6px; background: var(--brand); color: #fff;
+      font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
+    }
+    .qe__done:hover { background: var(--brand-hover); }
+    .qe__done:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
     .qe__actions { flex: none; display: flex; align-items: center; gap: .15rem; padding-top: .2rem; }
     .qe__btn {
       display: inline-flex; align-items: center; gap: .25rem; height: 30px; padding: 0 .55rem; border: 0; border-radius: 6px; background: none;
@@ -187,6 +211,13 @@ export class QuestionsEditorComponent {
   private afterRender(fn: () => void): void { afterNextRender(fn, { injector: this.injector }); }
   readonly limits = ASKED_QUESTION_LIMITS;
   readonly items = model.required<AskedQuestion[]>();
+  /** 'off' when the parent saves only with its own Save button. */
+  readonly saveState = input<'off' | 'idle' | 'saving' | 'saved' | 'error'>('off');
+  /** The learner changed the questions (not when the parent replaces them). */
+  readonly edited = output<void>();
+  readonly retry = output<void>();
+  /** The learner finished an answer (Done, or Cmd/Ctrl+Enter): save now. */
+  readonly commit = output<void>();
 
   readonly draft = signal('');
   readonly pasting = signal(false);
@@ -220,13 +251,22 @@ export class QuestionsEditorComponent {
     return this.items()[i]?.answer?.trim() ? `View the answer to question ${i + 1}` : `Add an answer to question ${i + 1}`;
   }
 
+  /** Done closes the answer and asks the parent to save it now; focus returns to its button. */
+  doneAnswer(i: number, e?: Event): void {
+    e?.preventDefault();
+    this.commit.emit();
+    this.answerOpen.update(s => { const n = new Set(s); n.delete(i); return n; });
+    this.afterRender(() => (this.host.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>(`.qe__row:has(textarea[aria-label="Question ${i + 1}"]) .qe__btn`)?.focus());
+  }
+
   toggleAnswer(i: number): void {
     if (this.answerShown(i)) { this.answerOpen.update(s => { const n = new Set(s); n.delete(i); return n; }); return; }
     this.showAnswer(i);
   }
 
-  setQuestion(i: number, question: string): void { this.items.update(list => list.map((q, k) => (k === i ? { ...q, question } : q))); }
-  setAnswer(i: number, answer: string): void { this.items.update(list => list.map((q, k) => (k === i ? { ...q, answer } : q))); }
+  setQuestion(i: number, question: string): void { this.items.update(list => list.map((q, k) => (k === i ? { ...q, question } : q))); this.edited.emit(); }
+  setAnswer(i: number, answer: string): void { this.items.update(list => list.map((q, k) => (k === i ? { ...q, answer } : q))); this.edited.emit(); }
 
   showAnswer(i: number): void {
     this.answerOpen.update(s => new Set(s).add(i));
@@ -235,6 +275,7 @@ export class QuestionsEditorComponent {
 
   remove(i: number): void {
     this.items.update(list => list.filter((_, k) => k !== i));
+    this.edited.emit();
     // Open answer boxes after the removed row move up one place.
     this.answerOpen.update(s => new Set([...s].filter(k => k !== i).map(k => (k > i ? k - 1 : k))));
   }
@@ -245,6 +286,7 @@ export class QuestionsEditorComponent {
     const text = this.draft().trim();
     if (!text || !this.room()) return;
     this.items.update(list => [...list, { question: text }]);
+    this.edited.emit();
     this.toLastPage();
     this.draft.set('');
     this.afterRender(() => this.addBox()?.nativeElement.focus());
@@ -263,6 +305,7 @@ export class QuestionsEditorComponent {
     const lines = parseQuestionLines(this.pasteText()).slice(0, this.room());
     if (!lines.length) return;
     this.items.update(list => [...list, ...lines.map(question => ({ question }))]);
+    this.edited.emit();
     this.toLastPage();
     this.cancelPaste();
     this.afterRender(() => this.addBox()?.nativeElement.focus());

@@ -6,9 +6,15 @@ import { AskedQuestion } from '../../../../../core/models';
 @Component({
   standalone: true,
   imports: [QuestionsEditorComponent],
-  template: `<app-questions-editor [(items)]="items" />`,
+  template: `<app-questions-editor [(items)]="items" [saveState]="state()" (edited)="edits = edits + 1" (retry)="retries = retries + 1" (commit)="commits = commits + 1" />`,
 })
-class HostComponent { items = signal<AskedQuestion[]>([]); }
+class HostComponent {
+  items = signal<AskedQuestion[]>([]);
+  state = signal<'off' | 'idle' | 'saving' | 'saved' | 'error'>('off');
+  edits = 0;
+  retries = 0;
+  commits = 0;
+}
 
 describe('QuestionsEditorComponent', () => {
   let fixture: ComponentFixture<HostComponent>;
@@ -68,5 +74,44 @@ describe('QuestionsEditorComponent', () => {
     type(box, 'Q13');
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); fixture.detectChanges();
     expect(rows().map(r => r.querySelector('textarea')!.value)).toEqual(['Q11', 'Q12', 'Q13']);
+  });
+
+  it('reports edits by the learner, not when the list is replaced', () => {
+    fixture.componentInstance.items.set([{ question: 'A' }]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.edits).toBe(0);
+    type(rows()[0].querySelector<HTMLTextAreaElement>('textarea')!, 'A2');
+    expect(fixture.componentInstance.edits).toBe(1);
+  });
+
+  it('shows the save state, and offers a retry after a failed save', () => {
+    expect(el().querySelector('.qe__save')).toBeNull();
+    fixture.componentInstance.items.set([{ question: 'A' }]);
+    fixture.componentInstance.state.set('saved'); fixture.detectChanges();
+    expect(el().querySelector('.qe__save')!.textContent).toContain('Saved');
+    fixture.componentInstance.state.set('error'); fixture.detectChanges();
+    el().querySelector<HTMLButtonElement>('.qe__retry')!.click();
+    expect(fixture.componentInstance.retries).toBe(1);
+  });
+
+  it('Done saves the answer at once and closes its box', () => {
+    fixture.componentInstance.items.set([{ question: 'A' }]);
+    fixture.detectChanges();
+    rows()[0].querySelector<HTMLButtonElement>('.qe__btn')!.click(); fixture.detectChanges();
+    type(rows()[0].querySelector<HTMLTextAreaElement>('.qe__answer')!, 'My answer');
+    rows()[0].querySelector<HTMLButtonElement>('.qe__done')!.click(); fixture.detectChanges();
+    expect(fixture.componentInstance.commits).toBe(1);
+    expect(rows()[0].querySelector('.qe__answer')).toBeNull();
+    expect(fixture.componentInstance.items()[0].answer).toBe('My answer');
+  });
+
+  it('Cmd or Ctrl+Enter in an answer works like Done', () => {
+    fixture.componentInstance.items.set([{ question: 'A', answer: 'Saved' }]);
+    fixture.detectChanges();
+    rows()[0].querySelector<HTMLButtonElement>('.qe__btn')!.click(); fixture.detectChanges();
+    rows()[0].querySelector('.qe__answer')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.commits).toBe(1);
+    expect(rows()[0].querySelector('.qe__answer')).toBeNull();
   });
 });
