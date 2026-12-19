@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { WorkspaceService } from '../../../../core/services/workspace.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
-  JobApplication, InterviewRound, FollowUp, ApplicationStatus, INTERVIEW_ROUND_TYPES, InterviewRoundStatus, InterviewRoundType,
+  AskedQuestion, JobApplication, InterviewRound, FollowUp, ApplicationStatus, INTERVIEW_ROUND_TYPES, InterviewRoundStatus, InterviewRoundType,
 } from '../../../../core/models';
 import { HighlightPipe } from '../../../../shared/pipes/highlight.pipe';
 import { StatusPickerComponent } from './status-picker/status-picker.component';
@@ -16,6 +16,9 @@ import { endedStageNote, isEndedStage } from '../../../../core/utils/application
 import { localDay } from '../../../../core/utils/due-alerts';
 
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { RoundQuestionsComponent } from './round-questions/round-questions.component';
+import { QuestionsEditorComponent } from './questions-editor/questions-editor.component';
+import { roundQuestions } from '../../../../core/utils/interview-questions';
 const ALL_STATUSES: ApplicationStatus[] = [
   'Preparing', 'Applied', 'Interview scheduled', 'Interviewed', 'Offer', 'Rejected', 'Withdrawn', 'No Response',
 ];
@@ -26,7 +29,7 @@ type FilterDateField = 'application' | 'interview';
 @Component({
   selector: 'app-workspace-applications',
   standalone: true,
-  imports: [IconComponent, FormsModule, HighlightPipe, OfferCelebrationComponent, StatusPickerComponent],
+  imports: [IconComponent, FormsModule, HighlightPipe, OfferCelebrationComponent, StatusPickerComponent, RoundQuestionsComponent, QuestionsEditorComponent],
   template: `
     <div class="apps-page">
 
@@ -311,7 +314,7 @@ type FilterDateField = 'application' | 'interview';
                       <label class="form-label" for="r-type">Type</label>
                       <select id="r-type" class="form-input form-select" [value]="rType()" (change)="rType.set($any($event.target).value)">
                         <option value="">Not set</option>
-                        @for (t of roundTypes; track t) { <option [value]="t">{{ t }}</option> }
+                        @for (t of roundTypes; track t) { <option [value]="t" [selected]="t === rType()">{{ t }}</option> }
                       </select>
                     </div>
                     <div class="form-field">
@@ -340,14 +343,12 @@ type FilterDateField = 'application' | 'interview';
                         <datalist id="r-outcomes"><option value="Passed"></option><option value="Not passed"></option><option value="Waiting to hear back"></option></datalist>
                       </div>
                       <div class="form-field form-field--full">
-                        <label class="form-label" for="r-q">Questions asked</label>
-                        <textarea id="r-q" class="form-input form-textarea" rows="4" placeholder="What were you asked?"
-                                  [value]="rQuestions()" (input)="rQuestions.set($any($event.target).value)"></textarea>
-                      </div>
-                      <div class="form-field form-field--full">
                         <label class="form-label" for="r-lessons">Lessons learned</label>
                         <input id="r-lessons" class="form-input" type="text" placeholder="What would you do differently?"
                                [value]="rLessons()" (input)="rLessons.set($any($event.target).value)" />
+                      </div>
+                      <div class="form-field form-field--full">
+                        <app-questions-editor [(items)]="rAsked" />
                       </div>
                     } @else if (rStatus() === 'scheduled') {
                       <div class="form-field form-field--full">
@@ -399,10 +400,11 @@ type FilterDateField = 'application' | 'interview';
                           @if (round.questions) { <p class="timeline-meta"><strong>To prepare:</strong> {{ round.questions }}</p> }
                           <button class="btn-log" (click)="openLogRound(round)">Log how it went</button>
                         } @else if (round.status === 'completed') {
-                          @if (round.questions) { <p class="timeline-questions">{{ round.questions }}</p> }
+                          @let asked = askedByRound().get(round._id!) ?? [];
                           @if (round.outcome) { <p class="timeline-meta"><strong>Outcome:</strong> {{ round.outcome }}</p> }
                           @if (round.lessonsLearned) { <p class="timeline-meta"><strong>Lessons:</strong> {{ round.lessonsLearned }}</p> }
-                          @if (!round.questions && !round.outcome) { <p class="timeline-meta">No notes yet.</p> }
+                          @if (asked.length) { <app-round-questions [questions]="asked" /> }
+                          @if (!asked.length && !round.outcome && !round.lessonsLearned) { <p class="timeline-meta">No notes yet.</p> }
                         }
                       </div>
                     </div>
@@ -934,12 +936,6 @@ type FilterDateField = 'application' | 'interview';
     .diff-badge--medium { background: #fefce8; color: #92400e; }
     .diff-badge--hard   { background: #fee2e2; color: #991b1b; }
 
-    .timeline-questions {
-      color: #374151;
-      font-size: var(--fs-md);
-      margin: 0 0 0.4rem;
-      white-space: pre-wrap;
-    }
 
     .timeline-meta {
       color: #6b7280;
@@ -1318,6 +1314,10 @@ export class WorkspaceApplicationsComponent implements OnInit {
   rStatus        = signal<InterviewRoundStatus>('scheduled');
   rDifficulty    = signal<'Easy' | 'Medium' | 'Hard' | ''>('');
   rQuestions     = signal('');
+  /** Questions asked (a completed round), each with an optional answer. */
+  rAsked         = signal<AskedQuestion[]>([]);
+  /** Each completed round's questions; rounds logged as text are read one per line. */
+  readonly askedByRound = computed(() => new Map((this.selected()?.interviewRounds ?? []).map(r => [r._id!, roundQuestions(r)])));
   rOutcome       = signal('');
   rLessons       = signal('');
   subFormError   = signal('');
@@ -1589,6 +1589,7 @@ export class WorkspaceApplicationsComponent implements OnInit {
     this.rStatus.set(status);
     this.rDifficulty.set(round?.difficulty ?? '');
     this.rQuestions.set(round?.questions ?? '');
+    this.rAsked.set(round ? roundQuestions(round).map(q => ({ ...q })) : []);
     this.rOutcome.set(round?.outcome ?? '');
     this.rLessons.set(round?.lessonsLearned ?? '');
     this.subFormError.set('');
@@ -1622,7 +1623,10 @@ export class WorkspaceApplicationsComponent implements OnInit {
       type: this.rType(),
       status: this.rStatus(),
       difficulty: done ? this.rDifficulty() : '',
-      questions: this.rStatus() === 'cancelled' ? (this.editingRound()?.questions ?? '') : this.rQuestions().trim(),
+      // Done: the questions asked go in the list (older text questions move into it).
+      // Scheduled: the text is topics to prepare. Canceled: both stay as they were.
+      questions: this.rStatus() === 'cancelled' ? (this.editingRound()?.questions ?? '') : done ? '' : this.rQuestions().trim(),
+      ...(done ? { askedQuestions: this.rAsked().filter(q => q.question.trim()) } : {}),
       outcome: done ? this.rOutcome().trim() : '',
       lessonsLearned: done ? this.rLessons().trim() : '',
     } as unknown as Partial<InterviewRound>;

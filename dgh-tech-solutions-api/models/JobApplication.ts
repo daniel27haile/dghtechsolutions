@@ -1,6 +1,16 @@
 import mongoose, { Schema, Document, Types } from 'mongoose';
 import { ROUND_STATUSES, ROUND_TYPES, STORED_STAGES } from '../services/applicationStages';
 
+/** One question from an interview, with what the learner answered (or wants to remember). */
+export interface IAskedQuestion {
+  _id?: Types.ObjectId;
+  question: string;
+  answer?: string;
+}
+
+/** Limits for a round's question list (checked in the controller with clear messages). */
+export const ASKED_QUESTION_LIMITS = { count: 200, question: 1000, answer: 5000 } as const;
+
 export interface IInterviewRound {
   _id?: Types.ObjectId;
   date: Date;
@@ -11,7 +21,10 @@ export interface IInterviewRound {
   status?: typeof ROUND_STATUSES[number];
   /** Known after the interview. */
   difficulty?: 'Easy' | 'Medium' | 'Hard';
+  /** Before the interview: topics to prepare. Older completed rounds keep their questions here as text. */
   questions: string;
+  /** After the interview: the questions asked, one item each, with optional answers. */
+  askedQuestions?: IAskedQuestion[];
   outcome?: string;
   lessonsLearned?: string;
 }
@@ -43,6 +56,14 @@ export interface IJobApplicationDocument extends Document {
   updatedAt: Date;
 }
 
+const askedQuestionSchema = new Schema<IAskedQuestion>(
+  {
+    question: { type: String, required: true, trim: true, maxlength: ASKED_QUESTION_LIMITS.question },
+    answer:   { type: String, trim: true, maxlength: ASKED_QUESTION_LIMITS.answer },
+  },
+  { _id: true }
+);
+
 const interviewRoundSchema = new Schema<IInterviewRound>(
   {
     date:           { type: Date, required: true },
@@ -53,6 +74,11 @@ const interviewRoundSchema = new Schema<IInterviewRound>(
     difficulty:     { type: String, enum: ['Easy', 'Medium', 'Hard'] },
     // Optional: an upcoming interview is logged before anyone knows the questions.
     questions:      { type: String, default: '', maxlength: 10000 },
+    askedQuestions: {
+      type: [askedQuestionSchema],
+      default: undefined,
+      validate: { validator: (v: unknown[] | undefined) => !v || v.length <= ASKED_QUESTION_LIMITS.count, message: 'Too many questions.' },
+    },
     outcome:        { type: String, maxlength: 2000 },
     lessonsLearned: { type: String, maxlength: 2000 },
   },

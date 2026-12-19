@@ -283,6 +283,45 @@ test('job applications: an upcoming interview can be logged before the questions
   assert.equal(app.interviewRounds[0].date.slice(0, 10), tomorrow, 'the overview reads interview rounds from this list');
 });
 
+test('job applications: a logged round keeps its questions as a list, each with an optional answer', { skip }, async () => {
+  const a = await api('POST', '/job-applications', tokens.visitor, { company: 'Acme', jobTitle: 'Engineer', status: 'Applied' });
+  const id = a.body.data._id;
+  const day = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  let r = await api('POST', `/job-applications/${id}/interview-rounds`, tokens.visitor, { date: day, status: 'scheduled', questions: 'System design' });
+  const rid = r.body.data.interviewRounds[0]._id;
+
+  r = await api('PATCH', `/job-applications/${id}/interview-rounds/${rid}`, tokens.visitor, {
+    status: 'completed', difficulty: 'Medium', questions: '',
+    askedQuestions: [
+      { question: '  Design a traffic light  ', answer: 'State machine with timers.' },
+      { question: '   ' },
+      { question: 'switchMap vs mergeMap?', answer: '' },
+    ],
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const saved = r.body.data.interviewRounds[0];
+  assert.deepEqual(saved.askedQuestions.map((q: any) => [q.question, q.answer]), [
+    ['Design a traffic light', 'State machine with timers.'],
+    ['switchMap vs mergeMap?', undefined],
+  ], 'blank questions are dropped and empty answers are left out');
+  assert.equal(saved.questions, '');
+
+  // Editing keeps each question's id, so a reorder or edit does not create new items.
+  const firstId = saved.askedQuestions[0]._id;
+  r = await api('PATCH', `/job-applications/${id}/interview-rounds/${rid}`, tokens.visitor, {
+    askedQuestions: [{ _id: firstId, question: 'Design a traffic light', answer: 'Timers and a state machine.' }],
+  });
+  assert.equal(r.body.data.interviewRounds[0].askedQuestions[0]._id, firstId);
+  assert.equal(r.body.data.interviewRounds[0].askedQuestions.length, 1);
+
+  const tooLong = await api('PATCH', `/job-applications/${id}/interview-rounds/${rid}`, tokens.visitor, { askedQuestions: [{ question: 'Q', answer: 'x'.repeat(5001) }] });
+  assert.equal(tooLong.status, 400);
+  const tooMany = await api('PATCH', `/job-applications/${id}/interview-rounds/${rid}`, tokens.visitor, { askedQuestions: Array.from({ length: 201 }, (_, i) => ({ question: `Q${i}` })) });
+  assert.equal(tooMany.status, 400);
+  const notList = await api('PATCH', `/job-applications/${id}/interview-rounds/${rid}`, tokens.visitor, { askedQuestions: 'Q1' });
+  assert.equal(notList.status, 400);
+});
+
 test('job applications: interview rounds drive the stage (scheduled → interviewed), Offer is never overridden', { skip }, async () => {
   const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
   const a = await api('POST', '/job-applications', tokens.visitor, { company: 'Stripe', jobTitle: 'Engineer', status: 'Applied' });

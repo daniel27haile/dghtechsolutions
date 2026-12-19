@@ -492,10 +492,23 @@ export interface InterviewRound {
   status?: InterviewRoundStatus;
   /** Known after the interview. */
   difficulty?: 'Easy' | 'Medium' | 'Hard';
+  /** Before the interview: topics to prepare. Older completed rounds keep their questions here as text. */
   questions: string;
+  /** After the interview: the questions asked, each with an optional answer. */
+  askedQuestions?: AskedQuestion[];
   outcome?: string;
   lessonsLearned?: string;
 }
+
+/** One question from an interview, with what the learner answered (or wants to remember). */
+export interface AskedQuestion {
+  _id?: string;
+  question: string;
+  answer?: string;
+}
+
+/** Same limits as the API. */
+export const ASKED_QUESTION_LIMITS = { count: 200, question: 1000, answer: 5000 } as const;
 
 export interface FollowUp {
   _id?: string;

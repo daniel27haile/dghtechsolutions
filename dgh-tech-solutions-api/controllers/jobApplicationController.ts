@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import JobApplication from '../models/JobApplication';
+import mongoose from 'mongoose';
+import JobApplication, { ASKED_QUESTION_LIMITS } from '../models/JobApplication';
 import {
   APPLICATION_STAGES, ROUND_STATUSES, ROUND_TYPES, fillRoundStatuses, inferRoundStatus, sortRounds, stageAfterRoundChange, toClient,
 } from '../services/applicationStages';
@@ -79,10 +80,34 @@ export const deleteApplication = async (req: Request, res: Response, next: NextF
 
 // ── Interview Rounds ──────────────────────────────────────────────────────────
 
+/**
+ * A round's question list from a request body: blank questions are dropped, answers are
+ * optional. Returns an error message instead when the list is malformed or too long.
+ */
+export function askedQuestionList(raw: unknown): { _id?: string; question: string; answer?: string }[] | string {
+  if (!Array.isArray(raw)) return 'Questions must be a list.';
+  const L = ASKED_QUESTION_LIMITS;
+  const out: { _id?: string; question: string; answer?: string }[] = [];
+  for (const item of raw) {
+    const question = typeof item?.question === 'string' ? item.question.trim() : '';
+    const answer = typeof item?.answer === 'string' ? item.answer.trim() : '';
+    if (!question) continue;
+    if (question.length > L.question) return `Keep each question under ${L.question} characters.`;
+    if (answer.length > L.answer) return `Keep each answer under ${L.answer} characters.`;
+    out.push({
+      ...(typeof item._id === 'string' && mongoose.isValidObjectId(item._id) ? { _id: item._id } : {}),
+      question,
+      ...(answer ? { answer } : {}),
+    });
+  }
+  if (out.length > L.count) return `A round can hold up to ${L.count} questions.`;
+  return out;
+}
+
 /** Validated round fields from a request body (only the ones present). */
 function roundFields(body: any): { fields: Record<string, unknown>; error?: string } {
   const f: Record<string, unknown> = {};
-  const { date, time, type, status, difficulty, questions, outcome, lessonsLearned } = body ?? {};
+  const { date, time, type, status, difficulty, questions, askedQuestions, outcome, lessonsLearned } = body ?? {};
   if (date !== undefined) {
     if (!date || Number.isNaN(new Date(date).getTime())) return { fields: {}, error: 'A valid date is required.' };
     f.date = date;
@@ -104,6 +129,11 @@ function roundFields(body: any): { fields: Record<string, unknown>; error?: stri
     f.difficulty = difficulty || undefined;
   }
   if (questions !== undefined) f.questions = typeof questions === 'string' ? questions.trim() : '';
+  if (askedQuestions !== undefined) {
+    const parsed = askedQuestionList(askedQuestions);
+    if (typeof parsed === 'string') return { fields: {}, error: parsed };
+    f.askedQuestions = parsed;
+  }
   if (outcome !== undefined) f.outcome = typeof outcome === 'string' ? outcome.trim() : undefined;
   if (lessonsLearned !== undefined) f.lessonsLearned = typeof lessonsLearned === 'string' ? lessonsLearned.trim() : undefined;
   return { fields: f };
