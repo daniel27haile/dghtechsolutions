@@ -19,7 +19,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import { RoundQuestionsComponent } from './round-questions/round-questions.component';
 import { QuestionsEditorComponent } from './questions-editor/questions-editor.component';
 import { roundQuestions } from '../../../../core/utils/interview-questions';
-import { CONTACT_METHODS, caretAfterFormat, contactFields, emailError, formatPhone, knownMethod, phoneError, telHref } from '../../../../core/utils/contact';
+import { CONTACT_METHODS, caretAfterFormat, contactFields, emailError, formatPhone, knownMethod, linkedinError, linkedinUrl, phoneError, telHref } from '../../../../core/utils/contact';
 const ALL_STATUSES: ApplicationStatus[] = [
   'Preparing', 'Applied', 'Interview scheduled', 'Interviewed', 'Offer', 'Rejected', 'Withdrawn', 'No Response',
 ];
@@ -466,7 +466,7 @@ export function withSavedIds(local: AskedQuestion[], saved: AskedQuestion[]): As
                         @for (m of fuMethodOptions(); track m) { <option [value]="m" [selected]="m === fuMethod()">{{ m }}</option> }
                       </select>
                     </div>
-                    <div class="form-field" [class.form-field--full]="!fuFields().email && !fuFields().phone">
+                    <div class="form-field" [class.form-field--full]="!fuFields().email && !fuFields().phone && !fuFields().linkedin">
                       <label class="form-label" for="fu-name">Recruiter name</label>
                       <input id="fu-name" class="form-input" type="text" autocomplete="off"
                              [value]="fuName()" (input)="fuName.set($any($event.target).value)" />
@@ -490,6 +490,17 @@ export function withSavedIds(local: AskedQuestion[], saved: AskedQuestion[]): As
                                [value]="fuPhone()" (input)="onFuPhoneInput($event)" (blur)="fuPhoneTouched.set(true)" />
                         @if (fuPhoneErr()) { <p id="fu-phone-err" class="field-error">{{ fuPhoneErr() }}</p> }
                         @else { <p id="fu-phone-hint" class="field-hint">Outside the US and Canada, start with + and the country code.</p> }
+                      </div>
+                    }
+                    @if (fuFields().linkedin) {
+                      <div class="form-field">
+                        <label class="form-label" for="fu-linkedin">Recruiter LinkedIn</label>
+                        <input id="fu-linkedin" class="form-input" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+                               placeholder="linkedin.com/in/jane-doe" maxlength="300"
+                               [class.is-invalid]="fuLinkedInErr()" [attr.aria-invalid]="fuLinkedInErr() ? 'true' : null"
+                               [attr.aria-describedby]="fuLinkedInErr() ? 'fu-linkedin-err' : null"
+                               [value]="fuLinkedIn()" (input)="fuLinkedIn.set($any($event.target).value)" (blur)="onFuLinkedInBlur()" />
+                        @if (fuLinkedInErr()) { <p id="fu-linkedin-err" class="field-error">{{ fuLinkedInErr() }}</p> }
                       </div>
                     }
                     <div class="form-field form-field--full">
@@ -536,11 +547,12 @@ export function withSavedIds(local: AskedQuestion[], saved: AskedQuestion[]): As
                           </button>
                         </div>
                       </div>
-                      @if (fu.recruiterName || fu.recruiterEmail || fu.recruiterPhone) {
+                      @if (fu.recruiterName || fu.recruiterEmail || fu.recruiterPhone || fu.recruiterLinkedIn) {
                         <p class="followup-recruiter">
                           @if (fu.recruiterName) { <span>{{ fu.recruiterName }}</span> }
                           @if (fu.recruiterEmail) { <a [href]="'mailto:' + fu.recruiterEmail">{{ fu.recruiterEmail }}</a> }
                           @if (fu.recruiterPhone) { <a [href]="tel(fu.recruiterPhone)">{{ fu.recruiterPhone }}</a> }
+                          @if (fu.recruiterLinkedIn) { <a [href]="fu.recruiterLinkedIn" target="_blank" rel="noopener noreferrer">LinkedIn profile</a> }
                         </p>
                       }
                       @if (fu.notes) { <p class="followup-notes">{{ fu.notes }}</p> }
@@ -1457,6 +1469,8 @@ export class WorkspaceApplicationsComponent implements OnInit {
   fuPhone           = signal('');
   fuEmailTouched    = signal(false);
   fuPhoneTouched    = signal(false);
+  fuLinkedIn        = signal('');
+  fuLinkedInTouched = signal(false);
   /** Save was pressed: every shown field shows its error. */
   fuSubmitted       = signal(false);
   /** Which recruiter fields the contact method uses. Hidden fields are not checked or sent. */
@@ -1470,6 +1484,8 @@ export class WorkspaceApplicationsComponent implements OnInit {
     this.fuFields().email && (this.fuEmailTouched() || this.fuSubmitted()) ? emailError(this.fuEmail()) : null);
   readonly fuPhoneErr = computed(() =>
     this.fuFields().phone && (this.fuPhoneTouched() || this.fuSubmitted()) ? phoneError(this.fuPhone()) : null);
+  readonly fuLinkedInErr = computed(() =>
+    this.fuFields().linkedin && (this.fuLinkedInTouched() || this.fuSubmitted()) ? linkedinError(this.fuLinkedIn()) : null);
   readonly tel = telHref;
   fuNotes           = signal('');
   fuFutureDate      = signal('');
@@ -1904,7 +1920,7 @@ export class WorkspaceApplicationsComponent implements OnInit {
     this.editingFollowUp.set(null);
     this.fuDate.set(''); this.fuMethod.set(''); this.fuName.set('');
     this.fuEmail.set(''); this.fuNotes.set(''); this.fuFutureDate.set('');
-    this.fuPhone.set(''); this.resetFuChecks();
+    this.fuPhone.set(''); this.fuLinkedIn.set(''); this.resetFuChecks();
     this.subFormError.set('');
     this.followUpFormOpen.set(true);
     this.closeRoundForm();
@@ -1913,10 +1929,11 @@ export class WorkspaceApplicationsComponent implements OnInit {
   openEditFollowUp(fu: FollowUp): void {
     this.editingFollowUp.set(fu);
     this.fuDate.set(fu.date.substring(0, 10));
-    this.fuMethod.set(knownMethod(fu.contactMethod, fu.recruiterEmail, fu.recruiterPhone));
+    this.fuMethod.set(knownMethod(fu.contactMethod, fu.recruiterEmail, fu.recruiterPhone, fu.recruiterLinkedIn));
     this.fuName.set(fu.recruiterName ?? '');
     this.fuEmail.set(fu.recruiterEmail ?? '');
     this.fuPhone.set(fu.recruiterPhone ? formatPhone(fu.recruiterPhone) : '');
+    this.fuLinkedIn.set(fu.recruiterLinkedIn ?? '');
     this.resetFuChecks();
     this.fuNotes.set(fu.notes ?? '');
     this.fuFutureDate.set(fu.futureFollowUpDate ? fu.futureFollowUpDate.substring(0, 10) : '');
@@ -1930,6 +1947,7 @@ export class WorkspaceApplicationsComponent implements OnInit {
   private resetFuChecks(): void {
     this.fuEmailTouched.set(false);
     this.fuPhoneTouched.set(false);
+    this.fuLinkedInTouched.set(false);
     this.fuSubmitted.set(false);
   }
 
@@ -1937,6 +1955,13 @@ export class WorkspaceApplicationsComponent implements OnInit {
   setFuMethod(method: string): void {
     this.fuMethod.set(method);
     this.fuSubmitted.set(false);
+  }
+
+  /** Leaving the LinkedIn field shows its error, or tidies a good link into one clean form. */
+  onFuLinkedInBlur(): void {
+    this.fuLinkedInTouched.set(true);
+    const clean = linkedinUrl(this.fuLinkedIn());
+    if (clean) this.fuLinkedIn.set(clean);
   }
 
   /** Formats the phone number as it is typed, keeping the cursor after the same digit. */
@@ -1957,7 +1982,9 @@ export class WorkspaceApplicationsComponent implements OnInit {
     if (!this.fuDate()) { this.subFormError.set('Date is required.'); return; }
     const shown = this.fuFields();
     this.fuSubmitted.set(true);
-    const firstBad = shown.email && emailError(this.fuEmail()) ? 'fu-email' : shown.phone && phoneError(this.fuPhone()) ? 'fu-phone' : null;
+    const firstBad = shown.email && emailError(this.fuEmail()) ? 'fu-email'
+      : shown.phone && phoneError(this.fuPhone()) ? 'fu-phone'
+      : shown.linkedin && linkedinError(this.fuLinkedIn()) ? 'fu-linkedin' : null;
     if (firstBad) {
       this.subFormError.set('');
       document.getElementById(firstBad)?.focus();
@@ -1974,6 +2001,7 @@ export class WorkspaceApplicationsComponent implements OnInit {
       recruiterName: this.fuName() || undefined,
       recruiterEmail: contact(shown.email, this.fuEmail()),
       recruiterPhone: contact(shown.phone, this.fuPhone()),
+      recruiterLinkedIn: contact(shown.linkedin, linkedinUrl(this.fuLinkedIn()) ?? ''),
       notes: this.fuNotes() || undefined,
       futureFollowUpDate: this.fuFutureDate() || undefined,
     };

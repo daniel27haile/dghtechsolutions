@@ -199,9 +199,25 @@ const EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
  * Recruiter email and phone from a request body, checked: only the ones present, trimmed;
  * an empty string means "clear it". Returns an error message instead when one is malformed.
  */
-export function followUpContact(body: any): { recruiterEmail?: string; recruiterPhone?: string } | string {
-  const out: { recruiterEmail?: string; recruiterPhone?: string } = {};
-  const { recruiterEmail, recruiterPhone } = body ?? {};
+type FollowUpContact = { recruiterEmail?: string; recruiterPhone?: string; recruiterLinkedIn?: string };
+
+/** A linkedin.com link as https://www.linkedin.com/<path>, or null when it is not one. */
+export function linkedinUrl(raw: string): string | null {
+  let v = raw.trim();
+  if (!/^https?:\/\//i.test(v)) v = 'https://' + v.replace(/^\/+/, '');
+  let u: URL;
+  try { u = new URL(v); } catch { return null; }
+  const host = u.hostname.toLowerCase();
+  if (host !== 'linkedin.com' && !host.endsWith('.linkedin.com')) return null;
+  const path = u.pathname.replace(/\/+$/, '');
+  if (!path) return null;
+  const out = `https://${host === 'linkedin.com' ? 'www.linkedin.com' : host}${path}`;
+  return out.length <= 300 ? out : null;
+}
+
+export function followUpContact(body: any): FollowUpContact | string {
+  const out: FollowUpContact = {};
+  const { recruiterEmail, recruiterPhone, recruiterLinkedIn } = body ?? {};
   if (recruiterEmail !== undefined && recruiterEmail !== null) {
     const v = String(recruiterEmail).trim();
     if (v && (!EMAIL.test(v) || v.length > 200)) return 'Enter a valid recruiter email address.';
@@ -212,6 +228,12 @@ export function followUpContact(body: any): { recruiterEmail?: string; recruiter
     const digits = v.replace(/\D/g, '').length;
     if (v && (!/^\+?[\d\s().-]+$/.test(v) || digits < 7 || digits > 15 || v.length > 40)) return 'Enter a valid recruiter phone number.';
     out.recruiterPhone = v;
+  }
+  if (recruiterLinkedIn !== undefined && recruiterLinkedIn !== null) {
+    const v = String(recruiterLinkedIn).trim();
+    const clean = v ? linkedinUrl(v) : '';
+    if (clean === null) return 'Enter a LinkedIn profile link, like linkedin.com/in/jane-doe.';
+    out.recruiterLinkedIn = clean;
   }
   return out;
 }
@@ -248,6 +270,7 @@ export const updateFollowUp = async (req: Request, res: Response, next: NextFunc
     // An empty string clears a field (the learner switched to a method that does not use it).
     if (contact.recruiterEmail !== undefined) fu.recruiterEmail = contact.recruiterEmail || undefined;
     if (contact.recruiterPhone !== undefined) fu.recruiterPhone = contact.recruiterPhone || undefined;
+    if (contact.recruiterLinkedIn !== undefined) fu.recruiterLinkedIn = contact.recruiterLinkedIn || undefined;
     if (contactMethod !== undefined) fu.contactMethod = contactMethod;
     if (date !== undefined) fu.date = date;
     if (notes !== undefined) fu.notes = notes;

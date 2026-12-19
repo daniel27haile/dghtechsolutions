@@ -343,6 +343,14 @@ test('job applications: follow-ups keep a checked recruiter email and phone, and
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.data.followUps[0].recruiterEmail, undefined, 'the email is cleared');
   assert.equal(r.body.data.followUps[0].recruiterPhone, '+44 20 7946 0958');
+
+  const badLink = await api('PATCH', `/job-applications/${id}/follow-ups/${fu._id}`, tokens.visitor, { contactMethod: 'LinkedIn', recruiterLinkedIn: 'https://evil.example/in/jane' });
+  assert.equal(badLink.status, 400);
+  r = await api('PATCH', `/job-applications/${id}/follow-ups/${fu._id}`, tokens.visitor,
+    { contactMethod: 'LinkedIn', recruiterPhone: '', recruiterLinkedIn: 'linkedin.com/in/jane-doe/?utm_source=share' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.data.followUps[0].recruiterLinkedIn, 'https://www.linkedin.com/in/jane-doe');
+  assert.equal(r.body.data.followUps[0].recruiterPhone, undefined, 'the phone is cleared');
 });
 
 test('job applications: interview rounds drive the stage (scheduled → interviewed), Offer is never overridden', { skip }, async () => {

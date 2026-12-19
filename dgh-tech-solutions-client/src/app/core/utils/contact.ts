@@ -3,15 +3,19 @@ export const CONTACT_METHODS = ['Email', 'Phone', 'Email and phone', 'LinkedIn',
 export type ContactMethod = typeof CONTACT_METHODS[number];
 
 /** Which recruiter fields a contact method uses. */
-export function contactFields(method: string | null | undefined): { email: boolean; phone: boolean } {
-  return { email: method === 'Email' || method === 'Email and phone', phone: method === 'Phone' || method === 'Email and phone' };
+export function contactFields(method: string | null | undefined): { email: boolean; phone: boolean; linkedin: boolean } {
+  return {
+    email: method === 'Email' || method === 'Email and phone',
+    phone: method === 'Phone' || method === 'Email and phone',
+    linkedin: method === 'LinkedIn',
+  };
 }
 
 /**
  * The method an older follow-up meant. Before the list, the method was free text
  * ("email", "Phone call") and could be empty while an email was filled in.
  */
-export function knownMethod(raw: string | null | undefined, email?: string, phone?: string): string {
+export function knownMethod(raw: string | null | undefined, email?: string, phone?: string, linkedin?: string): string {
   const v = (raw ?? '').trim().toLowerCase();
   const hit = CONTACT_METHODS.find(m => m.toLowerCase() === v);
   if (hit) return hit;
@@ -19,7 +23,7 @@ export function knownMethod(raw: string | null | undefined, email?: string, phon
   if (/e-?mail/.test(v)) return 'Email';
   if (/phone|call|text/.test(v)) return 'Phone';
   if (/linked/.test(v)) return 'LinkedIn';
-  if (!v) return email && phone ? 'Email and phone' : email ? 'Email' : phone ? 'Phone' : '';
+  if (!v) return email && phone ? 'Email and phone' : email ? 'Email' : phone ? 'Phone' : linkedin ? 'LinkedIn' : '';
   return (raw ?? '').trim();   // something else they typed: kept as is
 }
 
@@ -89,4 +93,28 @@ export function caretAfterFormat(formatted: string, digitsBeforeCaret: number): 
 export function telHref(value: string): string {
   const v = value.trim();
   return 'tel:' + (v.startsWith('+') ? '+' : '') + digitsOf(v);
+}
+
+/**
+ * A LinkedIn link as one clean form: https://www.linkedin.com/in/jane-doe. Accepts a pasted
+ * link with or without https:// or www., and drops tracking (?…, #…) and a trailing slash.
+ * Returns '' for an empty value and null when it is not a linkedin.com link.
+ */
+export function linkedinUrl(raw: string): string | null {
+  let v = raw.trim();
+  if (!v) return '';
+  if (!/^https?:\/\//i.test(v)) v = 'https://' + v.replace(/^\/+/, '');
+  let u: URL;
+  try { u = new URL(v); } catch { return null; }
+  const host = u.hostname.toLowerCase();
+  if (host !== 'linkedin.com' && !host.endsWith('.linkedin.com')) return null;
+  const path = u.pathname.replace(/\/+$/, '');
+  if (!path) return null;
+  const out = `https://${host === 'linkedin.com' ? 'www.linkedin.com' : host}${path}`;
+  return out.length <= 300 ? out : null;
+}
+
+export function linkedinError(value: string): string | null {
+  if (!value.trim()) return null;
+  return linkedinUrl(value) === null ? 'Paste a LinkedIn profile link, like linkedin.com/in/jane-doe.' : null;
 }
